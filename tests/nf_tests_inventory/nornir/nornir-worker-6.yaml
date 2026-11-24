@@ -52,8 +52,19 @@ hosts:
         port: 2207
       ncclient:
         port: 8307
+        extras:
+          allow_agent: False
+          hostkey_verify: False
+          device_params:
+            name: iosxe
       scrapli_netconf:
         port: 8307
+        extras:
+          transport: paramiko
+          ssh_config_file: True
+          auth_strict_key: False
+          transport_options:
+            netconf_force_pty: False
       napalm:
         port: 2207
     groups:
@@ -92,8 +103,16 @@ hosts:
         port: 2205
       ncclient:
         port: 8305
+        extras:
+          hostkey_verify: false
+          device_params:
+            name: junos
       scrapli_netconf:
         port: 8305
+        extras:
+          transport: system # or paramiko, ssh2
+          ssh_config_file: False
+          auth_strict_key: False
       napalm:
         port: 8305
     groups:
