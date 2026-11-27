@@ -89,7 +89,9 @@ class NetboxVrfsTasks:
 
         Returns:
             Result: Per-device VRF, route-target, routing-policy, and interface actions.
-                Missing collection, and missing mapped interfaces are reported through `resources_failed`.
+                Devices without a matching parser are reported in
+                ``resources_unsupported``. Collection and interface mapping failures
+                are reported in ``resources_failed``.
         """
         # Resolve the selected devices and collect covered live observations.
         instance = instance or self.default_instance
@@ -178,6 +180,10 @@ class NetboxVrfsTasks:
         )
         records_by_device = {}
         for worker, response in (parsed or {}).items():
+            ret.messages.extend(response.get("messages") or [])
+            ret.resources_unsupported.extend(
+                response.get("resources_unsupported") or []
+            )
             worker_failures = response.get("resources_failed") or []
             ret.resources_failed.extend(worker_failures)
             if worker_failures:
@@ -190,6 +196,13 @@ class NetboxVrfsTasks:
             if not response.get("failed"):
                 records_by_device.update(response.get("result") or {})
 
+        # A collection failure takes precedence over a skip.
+        ret.resources_unsupported = sorted(
+            set(ret.resources_unsupported) - set(ret.resources_failed)
+        )
+        # Exit when no devices have VRF parser support.
+        if not ret.errors and set(devices).issubset(ret.resources_unsupported):
+            return ret
         live_vrfs = {}
         live_interfaces = {}
         policy_field_names = sorted(set(policy_fields.values()))
@@ -197,6 +210,8 @@ class NetboxVrfsTasks:
         additive_fields = (*target_fields, *policy_field_names)
         # Keep empty results distinct from missing or invalid device data.
         for device in devices:
+            if device in ret.resources_unsupported:
+                continue
             records = records_by_device.get(device)
             if (
                 device not in nb_devices

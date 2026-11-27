@@ -702,7 +702,7 @@ class TestSyncBgpAsn:
         }
         assert self.nb.ipam.asns.get(asn=4200000301) is None
 
-    def test_can_override_existing_description(self, nfclient: Any) -> None:
+    def test_remote_description_is_preserved(self, nfclient: Any) -> None:
         rir = self.nb.ipam.rirs.get(name=self.RIR)
         self.nb.ipam.asns.create(
             asn=4200000200,
@@ -713,17 +713,37 @@ class TestSyncBgpAsn:
         response = self._sync(nfclient, preserve_description=False)
 
         for result in self._successful_results(response, allow_errors=True):
-            assert result["result"][self.DEVICE_1]["updated"] == [4200000200]
+            assert result["result"][self.DEVICE_1]["updated"] == []
             assert any("no RIR provided" in error for error in result["errors"])
         transit = self.nb.ipam.asns.get(asn=4200000200)
-        assert transit.description == "TRANSIT"
+        assert transit.description == "Old description"
 
-    def test_multiple_devices_are_aggregated(self, nfclient: Any) -> None:
+    def test_multiple_devices_are_aggregated(
+        self, nfclient: Any, request: pytest.FixtureRequest
+    ) -> None:
+        console = "fn-asn-unsupported-console"
+        assert self.nb.dcim.devices.get(name=console) is None
+        device = self.nb.dcim.devices.create(
+            name=console,
+            device_type=self.nb.dcim.device_types.get(model="Arista cEOS").id,
+            role=self.nb.dcim.device_roles.get(name="VirtualRouter").id,
+            site=self.nb.dcim.sites.get(name="SALTNORNIR-LAB").id,
+            status="active",
+        )
+        request.addfinalizer(device.delete)
+        devices = [self.DEVICE_1, self.DEVICE_2, console]
         response = self._sync(
-            nfclient, devices=[self.DEVICE_1, self.DEVICE_2], rir=self.RIR
+            nfclient,
+            devices=devices,
+            rir=self.RIR,
+            batch_size=1,
+            ignore_asn_by_range=["4294967295-4200001000"],
         )
 
         for result in self._successful_results(response):
+            assert result["resources_unsupported"] == [console]
+            assert result["resources_failed"] == []
+            assert any(console in message for message in result["messages"])
             assert set(result["result"]) == {self.DEVICE_1, self.DEVICE_2}
             assert set(result["result"][self.DEVICE_1]["created"]) == self.DEVICE_1_ASNS
             assert set(result["result"][self.DEVICE_2]["created"]) == self.DEVICE_2_ASNS
@@ -745,7 +765,7 @@ class TestSyncBgpAsn:
             "sync_all",
             workers="any",
             kwargs={
-                "devices": [self.DEVICE_1, self.DEVICE_2],
+                "devices": devices,
                 "sync_kwargs": {
                     **{
                         task: False
@@ -766,6 +786,9 @@ class TestSyncBgpAsn:
             },
         )
         for result in self._successful_results(coordinated):
+            assert result["result"][console]["bgp_asns"] is None
+            assert result["resources_unsupported"] == result["resources_failed"] == []
+            assert any(console in message for message in result["messages"])
             assert (
                 set(result["result"][self.DEVICE_1]["bgp_asns"]["in_sync"])
                 == self.DEVICE_1_ASNS
@@ -783,7 +806,7 @@ class TestSyncBgpAsn:
             "check_device_sync",
             workers="any",
             kwargs={
-                "devices": [self.DEVICE_1, self.DEVICE_2],
+                "devices": devices,
                 **{
                     f"check_{category}": False
                     for category in (
@@ -802,6 +825,10 @@ class TestSyncBgpAsn:
             },
         )
         for result in self._successful_results(checks):
+            assert result["result"][console]["bgp_asns"] is None
+            assert result["resources_unsupported"] == result["resources_failed"] == []
+            assert any(console in message for message in result["messages"])
+            assert result["result"][console]["in_sync"] is None
             assert result["result"][self.DEVICE_1]["bgp_asns"] is False
             assert result["result"][self.DEVICE_2]["bgp_asns"] is True
             assert result["result"][self.DEVICE_1]["in_sync"] is False
@@ -809,6 +836,18 @@ class TestSyncBgpAsn:
             assert set(result["diff"]["bgp_asns"][self.DEVICE_1]["update"]) == {
                 "4200000101"
             }
+
+    def test_invalid_rir_stops_before_collection(self, nfclient: Any) -> None:
+        missing_rir = "TEST_ASN_SYNC_RIR_DOES_NOT_EXIST"
+        assert self.nb.ipam.rirs.get(name=missing_rir) is None
+        response = self._sync(nfclient, devices=["no-such-device"], rir=missing_rir)
+        assert response
+        for result in response.values():
+            assert result["failed"]
+            assert result["errors"] == [
+                f"RIR '{missing_rir}' must match exactly one NetBox RIR"
+            ]
+            assert result["diff"] == result["result"] == {}
 
     def test_custom_device_field_and_range_filter(self, nfclient: Any) -> None:
         response = self._sync(

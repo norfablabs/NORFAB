@@ -11,15 +11,20 @@ The `sync_all` task synchronizes device data from live devices into NetBox in a
 fixed sequence:
 
 1. **inventory** — calls `sync_device_inventory`
-2. **prefixes** — calls `sync_device_prefixes`
-3. **interfaces** — calls `sync_device_interfaces`
-4. **vrfs** — calls `sync_vrfs`
+2. **interfaces** — calls `sync_device_interfaces`
+3. **vrfs** — calls `sync_vrfs`
+4. **prefixes** — calls `sync_device_prefixes`
 5. **vlans** — calls `sync_vlans`
 6. **ip_addresses** — calls `sync_device_ip`
 7. **vrrp** — calls `sync_vrrp`
 8. **bgp_asns** - calls `sync_bgp_asn`
 9. **bgp_peerings** — calls `sync_bgp_peerings`
 10. **bgp_communities** - calls `sync_bgp_community`
+
+With VRF-aware prefix sync, the VRF stage provisions named VRFs before
+the prefix stage. A dry run previews VRF creation and still reports
+VRFs that the prefix stage needs but cannot find in NetBox. If you disable
+the VRF stage, provision the required VRFs beforehand.
 
 ## How It Works
 
@@ -119,6 +124,10 @@ at the `sync_all` level rather than repeating them inside a task dictionary.
 In `sync_all`, devices reported in `resources_failed` by the VRF task retain
 earlier stage results and skip later stages.
 
+If a sync stage lacks a parser for a device's platform, that stage's result is
+`None` for the device. The task names affected devices in `messages` and continues
+with the other stages.
+
 Both coordinated tasks include inventory, prefixes, interfaces, VRFs, VLANs, IP addresses, VRRP, BGP communities, BGP ASNs, and BGP peerings. Every selected device has all ten category keys. Disabled categories are `None`; failed categories are `False`. Sync results contain child task summaries or dry-run previews, while checks return booleans for drift state. The `diff` dictionary retains child dry-run details under the same category keys, with `None` for unexecuted checks or stages. MAC synchronization is available through its standalone task.
 
 The result structure aggregates the outcomes of all ten subordinate sync tasks. When `dry_run=True` the same structure is returned but no changes are written to NetBox. Prefix results contain only prefixes reported by the current device. The VLAN category contains the current device's `created`, `updated`, `deleted`, and `in_sync` reference lists. The VRF category retains separate `vrfs`, `route_targets`, `routing_policies`, and `interfaces` sections. VRF actions are reported only for devices observing the VRF. Interface actions are directly under `interfaces`.
@@ -184,10 +193,10 @@ The result structure aggregates the outcomes of all ten subordinate sync tasks. 
                 "in_sync": [ ... ],
             },
             "vrrp": {
-                "created": [ ... ],
-                "updated": [ ... ],
-                "deleted": [ ... ],
-                "in_sync": [ ... ],
+                "create": [ ... ],
+                "update": { ... },
+                "delete": [],
+                "in_sync": [ ... ]
             },
             "bgp_asns": {"created": [ ... ], "updated": [ ... ], "deleted": [], "in_sync": [ ... ]},
             "bgp_peerings": {
