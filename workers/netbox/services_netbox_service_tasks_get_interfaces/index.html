@@ -6869,6 +6869,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8324,7 +8352,7 @@
 <blockquote>
 <p>task api name: <code>get_interfaces</code></p>
 </blockquote>
-<p>Retrieves interface data from NetBox for one or more devices using the REST API. The task can include related IP addresses, inventory items, child interfaces, and LAG member relationships.</p>
+<p>Retrieves interface data from NetBox for one or more devices using the GraphQL API. The task can include related IP addresses, inventory items, child interfaces, and LAG member relationships.</p>
 <h2 id="inputs">Inputs<a class="headerlink" href="#inputs" title="Permanent link">¤</a></h2>
 <table>
 <thead>
@@ -8373,7 +8401,7 @@
 <tr>
 <td><code>dry_run</code></td>
 <td style="text-align: right;">No</td>
-<td>Return REST filter parameters without querying NetBox</td>
+<td>Return filter parameters without querying NetBox</td>
 </tr>
 <tr>
 <td><code>cache</code></td>
@@ -8398,7 +8426,7 @@
     <span class="s2">"ceos-leaf-1"</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">"Ethernet1"</span><span class="p">:</span> <span class="p">{</span>
             <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Ethernet1"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="s2">"1000base-t"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"1000BASE-T"</span><span class="p">},</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="s2">"1000base-t"</span><span class="p">},</span>
             <span class="s2">"enabled"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
             <span class="s2">"ip_addresses"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"address"</span><span class="p">:</span> <span class="s2">"192.0.2.1/31"</span><span class="p">}],</span>
             <span class="s2">"inventory_items"</span><span class="p">:</span> <span class="p">[],</span>
@@ -8437,7 +8465,7 @@
 <p>Include inventory items and refresh cache:</p>
 <div class="highlight"><pre><span></span><code>nf#netbox<span class="w"> </span>get<span class="w"> </span>interfaces<span class="w"> </span>devices<span class="w"> </span>ceos-leaf-1<span class="w"> </span>inventory-items<span class="w"> </span>cache<span class="w"> </span>refresh
 </code></pre></div>
-<p>Preview REST filters:</p>
+<p>Preview interface filters:</p>
 <div class="highlight"><pre><span></span><code>nf#netbox<span class="w"> </span>get<span class="w"> </span>interfaces<span class="w"> </span>devices<span class="w"> </span>ceos-leaf-1<span class="w"> </span>interface-list<span class="w"> </span>Ethernet1<span class="w"> </span>dry-run
 </code></pre></div>
 </div>
@@ -8509,7 +8537,7 @@ root
 <span class="w">            </span>├──<span class="w"> </span>interface-regex:<span class="w">    </span>Regex<span class="w"> </span>pattern<span class="w"> </span>to<span class="w"> </span>match<span class="w"> </span>interfaces<span class="w"> </span>by<span class="w"> </span>name
 <span class="w">            </span>├──<span class="w"> </span>ip-addresses:<span class="w">    </span>Retrieves<span class="w"> </span>interface<span class="w"> </span>IP<span class="w"> </span>addresses
 <span class="w">            </span>├──<span class="w"> </span>inventory-items:<span class="w">    </span>Retrieves<span class="w"> </span>interface<span class="w"> </span>inventory<span class="w"> </span>items
-<span class="w">            </span>├──<span class="w"> </span>dry-run:<span class="w">    </span>Only<span class="w"> </span><span class="k">return</span><span class="w"> </span>query<span class="w"> </span>content,<span class="w"> </span><span class="k">do</span><span class="w"> </span>not<span class="w"> </span>run<span class="w"> </span>it
+<span class="w">            </span>├──<span class="w"> </span>dry-run:<span class="w">    </span>Return<span class="w"> </span>filter<span class="w"> </span>parameters<span class="w"> </span>without<span class="w"> </span>querying<span class="w"> </span>NetBox
 <span class="w">            </span>├──<span class="w"> </span>cache:<span class="w">    </span>Cache<span class="w"> </span>usage<span class="w"> </span>mode
 <span class="w">            </span>├──<span class="w"> </span>brief:<span class="w">    </span>Return<span class="w"> </span>stripped-down<span class="w"> </span>interface<span class="w"> </span>data
 <span class="w">            </span>└──<span class="w"> </span>raise-on-empty:<span class="w">    </span>Raise<span class="w"> </span>an<span class="w"> </span>error<span class="w"> </span>when<span class="w"> </span>no<span class="w"> </span>interfaces<span class="w"> </span>match
@@ -8525,7 +8553,7 @@ nf#
 
     <div class="doc doc-contents first">
 
-        <p>Retrieve device interfaces from Netbox using Pynetbox REST API.</p>
+        <p>Retrieve device interfaces from NetBox using GraphQL.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -8548,7 +8576,7 @@ nf#
             </td>
             <td>
               <div class="doc-md-description">
-                <p>NorFab Job object containing relevant metadata</p>
+                <p>NorFab job for progress events.</p>
               </div>
             </td>
             <td>
@@ -8560,11 +8588,11 @@ nf#
                 <code>instance</code>
             </td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="typing.Union">Union</span>[None, <span title="str">str</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Netbox instance name.</p>
+                <p>NetBox instance. Defaults to the worker's default instance.</p>
               </div>
             </td>
             <td>
@@ -8576,11 +8604,11 @@ nf#
                 <code>devices</code>
             </td>
             <td>
-                  <code><span title="list">list</span></code>
+                  <code><span title="typing.Union">Union</span>[None, <span title="list">list</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>List of devices to retrieve interfaces for.</p>
+                <p>Device names to retrieve interfaces for.</p>
               </div>
             </td>
             <td>
@@ -8592,11 +8620,11 @@ nf#
                 <code>interface_list</code>
             </td>
             <td>
-                  <code><span title="list">list</span></code>
+                  <code><span title="typing.Union">Union</span>[None, <span title="list">list</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>List of interface names to retrieve.</p>
+                <p>Interface names to match.</p>
               </div>
             </td>
             <td>
@@ -8608,11 +8636,11 @@ nf#
                 <code>interface_regex</code>
             </td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="typing.Union">Union</span>[None, <span title="str">str</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Regex pattern to match interfaces by name.</p>
+                <p>Regular expression to match interface names.</p>
               </div>
             </td>
             <td>
@@ -8628,7 +8656,7 @@ nf#
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If True, retrieves interface IPs. Defaults to False.</p>
+                <p>Include assigned IP addresses.</p>
               </div>
             </td>
             <td>
@@ -8644,7 +8672,7 @@ nf#
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If True, retrieves interface inventory items. Defaults to False.</p>
+                <p>Include inventory items assigned to interfaces.</p>
               </div>
             </td>
             <td>
@@ -8660,7 +8688,7 @@ nf#
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If True, only return REST filter params, do not run. Defaults to False.</p>
+                <p>Return the interface filters without querying NetBox.</p>
               </div>
             </td>
             <td>
@@ -8676,9 +8704,24 @@ nf#
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>True</code> - use cache if up to date; <code>False</code> - skip cache;
-<code>"refresh"</code> - fetch and overwrite cache; <code>"force"</code> - use cache without staleness check.
-Missing requested interfaces trigger a fresh fetch.</p>
+                <p>Use the configured default, check freshness with True, bypass
+with False, refetch with "refresh", or skip timestamp checks with "force".</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>branch</code>
+            </td>
+            <td>
+                  <code><span title="typing.Union">Union</span>[None, <span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>NetBox branch name. Branch reads bypass the cache.</p>
               </div>
             </td>
             <td>
@@ -8694,8 +8737,7 @@ Missing requested interfaces trigger a fresh fetch.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If True, return stripped-down interface data for MCP/LLM context
-window optimization. Full data is still fetched; brief mode only affects what is returned.</p>
+                <p>Return only the brief interface fields.</p>
               </div>
             </td>
             <td>
@@ -8711,8 +8753,7 @@ window optimization. Full data is still fetched; brief mode only affects what is
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Raise an error when no interfaces match.
-Defaults to True.</p>
+                <p>Raise an error when no interfaces match.</p>
               </div>
             </td>
             <td>
@@ -8727,153 +8768,71 @@ Defaults to True.</p>
     <table>
       <thead>
         <tr>
-<th>Name</th>          <th>Type</th>
+          <th>Type</th>
           <th>Description</th>
         </tr>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-<td><code>dict</code></td>            <td>
+            <td>
                   <code><span title="norfab.models.Result">Result</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Dictionary keyed by device name with interface details.</p>
+                <p>Result with interfaces keyed by device and interface name, or the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="norfab.models.Result">Result</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>filter parameters for a dry run.</p>
               </div>
             </td>
           </tr>
       </tbody>
     </table>
-        <p>This task performs no filtering of data returned by <code>pynetbox.dcim.interfaces.filter</code>,
-as a result use netbox REST API explorer to understand resulting data structure, REST
-API browser available at <code>http://&lt;netbox url&gt;/api/dcim/interfaces/</code>. In addition
-use nfcli to explore interfaces data:</p>
-<div class="highlight"><pre><span></span><code>nf#netbox get interfaces devices fceos4 interface-list eth201 | kv
 
-netbox-worker-1.1.fceos4.eth201.display: eth201
-netbox-worker-1.1.fceos4.eth201.device.name: fceos4
-...
-</code></pre></div>
-<p>Can also pipe results through <code>json</code>, <code>yaml</code>, <code>nested</code> or <code>pprint</code>  formatters to output
-results in  certain format.</p>
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="norfab.workers.netbox_worker.netbox_exceptions.UnsupportedNetboxVersion">UnsupportedNetboxVersion</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The instance does not support this GraphQL query.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="Exception">Exception</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The query fails or no interfaces match and raise_on_empty is set.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>norfab\workers\netbox_worker\interfaces_tasks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">176</span>
-<span class="normal">177</span>
-<span class="normal">178</span>
-<span class="normal">179</span>
-<span class="normal">180</span>
-<span class="normal">181</span>
-<span class="normal">182</span>
-<span class="normal">183</span>
-<span class="normal">184</span>
-<span class="normal">185</span>
-<span class="normal">186</span>
-<span class="normal">187</span>
-<span class="normal">188</span>
-<span class="normal">189</span>
-<span class="normal">190</span>
-<span class="normal">191</span>
-<span class="normal">192</span>
-<span class="normal">193</span>
-<span class="normal">194</span>
-<span class="normal">195</span>
-<span class="normal">196</span>
-<span class="normal">197</span>
-<span class="normal">198</span>
-<span class="normal">199</span>
-<span class="normal">200</span>
-<span class="normal">201</span>
-<span class="normal">202</span>
-<span class="normal">203</span>
-<span class="normal">204</span>
-<span class="normal">205</span>
-<span class="normal">206</span>
-<span class="normal">207</span>
-<span class="normal">208</span>
-<span class="normal">209</span>
-<span class="normal">210</span>
-<span class="normal">211</span>
-<span class="normal">212</span>
-<span class="normal">213</span>
-<span class="normal">214</span>
-<span class="normal">215</span>
-<span class="normal">216</span>
-<span class="normal">217</span>
-<span class="normal">218</span>
-<span class="normal">219</span>
-<span class="normal">220</span>
-<span class="normal">221</span>
-<span class="normal">222</span>
-<span class="normal">223</span>
-<span class="normal">224</span>
-<span class="normal">225</span>
-<span class="normal">226</span>
-<span class="normal">227</span>
-<span class="normal">228</span>
-<span class="normal">229</span>
-<span class="normal">230</span>
-<span class="normal">231</span>
-<span class="normal">232</span>
-<span class="normal">233</span>
-<span class="normal">234</span>
-<span class="normal">235</span>
-<span class="normal">236</span>
-<span class="normal">237</span>
-<span class="normal">238</span>
-<span class="normal">239</span>
-<span class="normal">240</span>
-<span class="normal">241</span>
-<span class="normal">242</span>
-<span class="normal">243</span>
-<span class="normal">244</span>
-<span class="normal">245</span>
-<span class="normal">246</span>
-<span class="normal">247</span>
-<span class="normal">248</span>
-<span class="normal">249</span>
-<span class="normal">250</span>
-<span class="normal">251</span>
-<span class="normal">252</span>
-<span class="normal">253</span>
-<span class="normal">254</span>
-<span class="normal">255</span>
-<span class="normal">256</span>
-<span class="normal">257</span>
-<span class="normal">258</span>
-<span class="normal">259</span>
-<span class="normal">260</span>
-<span class="normal">261</span>
-<span class="normal">262</span>
-<span class="normal">263</span>
-<span class="normal">264</span>
-<span class="normal">265</span>
-<span class="normal">266</span>
-<span class="normal">267</span>
-<span class="normal">268</span>
-<span class="normal">269</span>
-<span class="normal">270</span>
-<span class="normal">271</span>
-<span class="normal">272</span>
-<span class="normal">273</span>
-<span class="normal">274</span>
-<span class="normal">275</span>
-<span class="normal">276</span>
-<span class="normal">277</span>
-<span class="normal">278</span>
-<span class="normal">279</span>
-<span class="normal">280</span>
-<span class="normal">281</span>
-<span class="normal">282</span>
-<span class="normal">283</span>
-<span class="normal">284</span>
-<span class="normal">285</span>
-<span class="normal">286</span>
-<span class="normal">287</span>
-<span class="normal">288</span>
-<span class="normal">289</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">289</span>
 <span class="normal">290</span>
 <span class="normal">291</span>
 <span class="normal">292</span>
@@ -9000,7 +8959,63 @@ results in  certain format.</p>
 <span class="normal">413</span>
 <span class="normal">414</span>
 <span class="normal">415</span>
-<span class="normal">416</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">416</span>
+<span class="normal">417</span>
+<span class="normal">418</span>
+<span class="normal">419</span>
+<span class="normal">420</span>
+<span class="normal">421</span>
+<span class="normal">422</span>
+<span class="normal">423</span>
+<span class="normal">424</span>
+<span class="normal">425</span>
+<span class="normal">426</span>
+<span class="normal">427</span>
+<span class="normal">428</span>
+<span class="normal">429</span>
+<span class="normal">430</span>
+<span class="normal">431</span>
+<span class="normal">432</span>
+<span class="normal">433</span>
+<span class="normal">434</span>
+<span class="normal">435</span>
+<span class="normal">436</span>
+<span class="normal">437</span>
+<span class="normal">438</span>
+<span class="normal">439</span>
+<span class="normal">440</span>
+<span class="normal">441</span>
+<span class="normal">442</span>
+<span class="normal">443</span>
+<span class="normal">444</span>
+<span class="normal">445</span>
+<span class="normal">446</span>
+<span class="normal">447</span>
+<span class="normal">448</span>
+<span class="normal">449</span>
+<span class="normal">450</span>
+<span class="normal">451</span>
+<span class="normal">452</span>
+<span class="normal">453</span>
+<span class="normal">454</span>
+<span class="normal">455</span>
+<span class="normal">456</span>
+<span class="normal">457</span>
+<span class="normal">458</span>
+<span class="normal">459</span>
+<span class="normal">460</span>
+<span class="normal">461</span>
+<span class="normal">462</span>
+<span class="normal">463</span>
+<span class="normal">464</span>
+<span class="normal">465</span>
+<span class="normal">466</span>
+<span class="normal">467</span>
+<span class="normal">468</span>
+<span class="normal">469</span>
+<span class="normal">470</span>
+<span class="normal">471</span>
+<span class="normal">472</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"GET"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">GetInterfacesInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">GetInterfacesResult</span><span class="p">,</span>
@@ -9029,217 +9044,160 @@ results in  certain format.</p>
     <span class="n">brief</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">raise_on_empty</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Retrieve device interfaces from Netbox using Pynetbox REST API.</span>
+<span class="w">    </span><span class="sd">"""Retrieve device interfaces from NetBox using GraphQL.</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        job: NorFab Job object containing relevant metadata</span>
-<span class="sd">        instance (str, optional): Netbox instance name.</span>
-<span class="sd">        devices (list, optional): List of devices to retrieve interfaces for.</span>
-<span class="sd">        interface_list (list, optional): List of interface names to retrieve.</span>
-<span class="sd">        interface_regex (str, optional): Regex pattern to match interfaces by name.</span>
-<span class="sd">        ip_addresses (bool, optional): If True, retrieves interface IPs. Defaults to False.</span>
-<span class="sd">        inventory_items (bool, optional): If True, retrieves interface inventory items. Defaults to False.</span>
-<span class="sd">        dry_run (bool, optional): If True, only return REST filter params, do not run. Defaults to False.</span>
-<span class="sd">        cache: ``True`` - use cache if up to date; ``False`` - skip cache;</span>
-<span class="sd">            ``"refresh"`` - fetch and overwrite cache; ``"force"`` - use cache without staleness check.</span>
-<span class="sd">            Missing requested interfaces trigger a fresh fetch.</span>
-<span class="sd">        brief (bool, optional): If True, return stripped-down interface data for MCP/LLM context</span>
-<span class="sd">            window optimization. Full data is still fetched; brief mode only affects what is returned.</span>
-<span class="sd">        raise_on_empty (bool, optional): Raise an error when no interfaces match.</span>
-<span class="sd">            Defaults to True.</span>
+<span class="sd">        job: NorFab job for progress events.</span>
+<span class="sd">        instance: NetBox instance. Defaults to the worker's default instance.</span>
+<span class="sd">        devices: Device names to retrieve interfaces for.</span>
+<span class="sd">        interface_list: Interface names to match.</span>
+<span class="sd">        interface_regex: Regular expression to match interface names.</span>
+<span class="sd">        ip_addresses: Include assigned IP addresses.</span>
+<span class="sd">        inventory_items: Include inventory items assigned to interfaces.</span>
+<span class="sd">        dry_run: Return the interface filters without querying NetBox.</span>
+<span class="sd">        cache: Use the configured default, check freshness with True, bypass</span>
+<span class="sd">            with False, refetch with "refresh", or skip timestamp checks with "force".</span>
+<span class="sd">        branch: NetBox branch name. Branch reads bypass the cache.</span>
+<span class="sd">        brief: Return only the brief interface fields.</span>
+<span class="sd">        raise_on_empty: Raise an error when no interfaces match.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        dict: Dictionary keyed by device name with interface details.</span>
+<span class="sd">        Result with interfaces keyed by device and interface name, or the</span>
+<span class="sd">        filter parameters for a dry run.</span>
 
-<span class="sd">    This task performs no filtering of data returned by `pynetbox.dcim.interfaces.filter`,</span>
-<span class="sd">    as a result use netbox REST API explorer to understand resulting data structure, REST</span>
-<span class="sd">    API browser available at `http://&lt;netbox url&gt;/api/dcim/interfaces/`. In addition</span>
-<span class="sd">    use nfcli to explore interfaces data:</span>
-
-<span class="sd">    ```</span>
-<span class="sd">    nf#netbox get interfaces devices fceos4 interface-list eth201 | kv</span>
-
-<span class="sd">    netbox-worker-1.1.fceos4.eth201.display: eth201</span>
-<span class="sd">    netbox-worker-1.1.fceos4.eth201.device.name: fceos4</span>
-<span class="sd">    ...</span>
-<span class="sd">    ```</span>
-
-<span class="sd">    Can also pipe results through `json`, `yaml`, `nested` or `pprint`  formatters to output</span>
-<span class="sd">    results in  certain format.</span>
+<span class="sd">    Raises:</span>
+<span class="sd">        UnsupportedNetboxVersion: The instance does not support this GraphQL query.</span>
+<span class="sd">        Exception: The query fails or no interfaces match and raise_on_empty is set.</span>
 <span class="sd">    """</span>
     <span class="n">instance</span> <span class="o">=</span> <span class="n">instance</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_instance</span>
-    <span class="n">nb</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_pynetbox</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span> <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">)</span>
     <span class="n">devices</span> <span class="o">=</span> <span class="n">devices</span> <span class="ow">or</span> <span class="p">[]</span>
     <span class="n">cache</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache_use</span> <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">cache</span>
     <span class="k">if</span> <span class="n">branch</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">cache</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
-        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - Get interfaces: Fetching interfaces for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="si">}</span><span class="s2"> device(s) from '</span><span class="si">{</span><span class="n">instance</span><span class="si">}</span><span class="s2">'"</span>
-    <span class="p">)</span>
+
     <span class="n">ret</span> <span class="o">=</span> <span class="n">Result</span><span class="p">(</span>
-        <span class="n">task</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">:get_interfaces_pynetbox"</span><span class="p">,</span>
-        <span class="n">result</span><span class="o">=</span><span class="p">{</span><span class="n">d</span><span class="p">:</span> <span class="p">{}</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">},</span>
+        <span class="n">task</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">:get_interfaces"</span><span class="p">,</span>
+        <span class="n">result</span><span class="o">=</span><span class="p">{</span><span class="n">device</span><span class="p">:</span> <span class="p">{}</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">},</span>
         <span class="n">resources</span><span class="o">=</span><span class="p">[</span><span class="n">instance</span><span class="p">],</span>
     <span class="p">)</span>
-    <span class="n">filter_params</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="n">all_interfaces</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">children_by_parent_id</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># parent_id -&gt; [child intf, ...]</span>
-    <span class="n">member_intf_by_lag_id</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># lag_id    -&gt; [member intf, ...]</span>
-    <span class="n">ip_by_intf_id</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="n">inv_by_intf_id</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="n">last_updated_by_device</span> <span class="o">=</span> <span class="p">{}</span>
-
-    <span class="c1"># build REST filter params</span>
-    <span class="k">if</span> <span class="n">devices</span><span class="p">:</span>
-        <span class="n">filter_params</span><span class="p">[</span><span class="s2">"device"</span><span class="p">]</span> <span class="o">=</span> <span class="n">devices</span>
-    <span class="k">if</span> <span class="n">interface_list</span><span class="p">:</span>
-        <span class="n">filter_params</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">interface_list</span>
-    <span class="k">if</span> <span class="n">interface_regex</span><span class="p">:</span>
-        <span class="n">filter_params</span><span class="p">[</span><span class="s2">"name__regex"</span><span class="p">]</span> <span class="o">=</span> <span class="n">interface_regex</span>
-
-    <span class="k">if</span> <span class="n">dry_run</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
+        <span class="n">filter_params</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">devices</span><span class="p">:</span>
+            <span class="n">filter_params</span><span class="p">[</span><span class="s2">"device"</span><span class="p">]</span> <span class="o">=</span> <span class="n">devices</span>
+        <span class="k">if</span> <span class="n">interface_list</span><span class="p">:</span>
+            <span class="n">filter_params</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">interface_list</span>
+        <span class="k">if</span> <span class="n">interface_regex</span><span class="p">:</span>
+            <span class="n">filter_params</span><span class="p">[</span><span class="s2">"name__regex"</span><span class="p">]</span> <span class="o">=</span> <span class="n">interface_regex</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"filter_params"</span><span class="p">:</span> <span class="n">filter_params</span><span class="p">}</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">dry_run</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="n">ret</span>
 
-    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"retrieving interfaces for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="si">}</span><span class="s2"> device(s)"</span><span class="p">)</span>
-
-    <span class="n">devices_to_fetch</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">cache</span> <span class="o">==</span> <span class="kc">True</span> <span class="ow">or</span> <span class="n">cache</span> <span class="o">==</span> <span class="s2">"force"</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"checking cache for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="si">}</span><span class="s2"> device(s)"</span><span class="p">)</span>
-        <span class="c1"># quick REST call to get current last_updated for all matching interfaces</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
-            <span class="n">nb</span><span class="o">.</span><span class="n">dcim</span><span class="o">.</span><span class="n">interfaces</span><span class="p">,</span> <span class="o">**</span><span class="n">filter_params</span><span class="p">,</span> <span class="n">fields</span><span class="o">=</span><span class="s2">"name,last_updated,device"</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">nb_version</span><span class="p">[</span><span class="n">instance</span><span class="p">]</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">compatible_ge_v4</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">UnsupportedNetboxVersion</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - Netbox version </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">nb_version</span><span class="p">[</span><span class="n">instance</span><span class="p">]</span><span class="si">}</span><span class="s2"> is not supported, "</span>
+            <span class="sa">f</span><span class="s2">"minimum required version is </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">compatible_ge_v4</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
-        <span class="c1"># build per-device last_updated map</span>
-        <span class="k">for</span> <span class="n">intf</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
-            <span class="n">last_updated_by_device</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">intf</span><span class="o">.</span><span class="n">device</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="p">{})[</span>
-                <span class="n">intf</span><span class="o">.</span><span class="n">name</span>
-            <span class="p">]</span> <span class="o">=</span> <span class="n">intf</span><span class="o">.</span><span class="n">last_updated</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="o">.</span><span class="n">expire</span><span class="p">()</span>  <span class="c1"># remove expired items from cache</span>
-        <span class="n">devices_to_fetch</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">intf_last_updated</span> <span class="ow">in</span> <span class="n">last_updated_by_device</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">device_cache_key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"get_interfaces::</span><span class="si">{</span><span class="n">device_name</span><span class="si">}</span><span class="s2">"</span>
-            <span class="k">if</span> <span class="p">(</span>
-                <span class="n">device_cache_key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache</span>
-                <span class="ow">and</span> <span class="n">intf_last_updated</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="p">[</span><span class="n">device_cache_key</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
-            <span class="p">)</span> <span class="ow">and</span> <span class="p">(</span>
-                <span class="n">cache</span> <span class="o">==</span> <span class="s2">"force"</span>
-                <span class="ow">or</span> <span class="nb">all</span><span class="p">(</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="p">[</span><span class="n">device_cache_key</span><span class="p">]</span>
-                    <span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">intf_name</span><span class="p">,</span> <span class="p">{})</span>
-                    <span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"last_updated"</span><span class="p">)</span>
-                    <span class="o">==</span> <span class="n">lu</span>
-                    <span class="k">for</span> <span class="n">intf_name</span><span class="p">,</span> <span class="n">lu</span> <span class="ow">in</span> <span class="n">intf_last_updated</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-                <span class="p">)</span>
-            <span class="p">):</span>
-                <span class="c1"># serve requested interfaces from cache</span>
-                <span class="k">for</span> <span class="n">intf_name</span> <span class="ow">in</span> <span class="n">intf_last_updated</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
-                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device_name</span><span class="p">][</span><span class="n">intf_name</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="p">[</span>
-                        <span class="n">device_cache_key</span>
-                    <span class="p">][</span><span class="n">intf_name</span><span class="p">]</span>
-                <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"serving '</span><span class="si">{</span><span class="n">device_name</span><span class="si">}</span><span class="s2">' interfaces from cache (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">intf_last_updated</span><span class="p">)</span><span class="si">}</span><span class="s2"> interface(s))"</span>
-                <span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">devices_to_fetch</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">device_name</span><span class="p">)</span>
-                <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">device_name</span><span class="si">}</span><span class="s2">' cache miss or stale, fetching fresh data"</span>
-                <span class="p">)</span>
-    <span class="k">elif</span> <span class="n">cache</span> <span class="o">==</span> <span class="kc">False</span> <span class="ow">or</span> <span class="n">cache</span> <span class="o">==</span> <span class="s2">"refresh"</span><span class="p">:</span>
-        <span class="k">pass</span>  <span class="c1"># fetch all devices fresh</span>
-
-    <span class="c1"># build fetch filter params restricted to devices needing fresh data</span>
+    <span class="n">variables</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"devices"</span><span class="p">:</span> <span class="n">devices</span><span class="p">,</span>
+        <span class="s2">"interfaces"</span><span class="p">:</span> <span class="n">interface_list</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">"regex"</span><span class="p">:</span> <span class="n">interface_regex</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="n">cache_keys</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">device</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"get_interfaces::graphql::</span><span class="si">{</span><span class="n">instance</span><span class="si">}</span><span class="s2">::</span><span class="si">{</span><span class="n">device</span><span class="si">}</span><span class="s2">::</span><span class="si">{</span><span class="n">ip_addresses</span><span class="si">}</span><span class="s2">::</span><span class="si">{</span><span class="n">inventory_items</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span>
+    <span class="p">}</span>
+    <span class="n">devices_to_fetch</span> <span class="o">=</span> <span class="n">devices</span>
     <span class="k">if</span> <span class="n">devices</span> <span class="ow">and</span> <span class="n">cache</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="s2">"force"</span><span class="p">):</span>
-        <span class="n">fetch_filter_params</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">filter_params</span><span class="p">,</span> <span class="s2">"device"</span><span class="p">:</span> <span class="n">devices_to_fetch</span><span class="p">}</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">fetch_filter_params</span> <span class="o">=</span> <span class="n">filter_params</span>
-
-    <span class="c1"># fetch all matching interfaces in one call</span>
-    <span class="k">if</span> <span class="n">devices_to_fetch</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"fetching interfaces from NetBox for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices_to_fetch</span><span class="p">)</span><span class="si">}</span><span class="s2"> device(s)"</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"checking interface cache"</span><span class="p">)</span>
+        <span class="n">freshness</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">netbox_graphql</span><span class="p">(</span>
+            <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">,</span>
+            <span class="n">instance</span><span class="o">=</span><span class="n">instance</span><span class="p">,</span>
+            <span class="n">query</span><span class="o">=</span><span class="n">INTERFACES_FRESHNESS_QUERY</span><span class="p">,</span>
+            <span class="n">variables</span><span class="o">=</span><span class="n">variables</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="n">all_interfaces</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span><span class="n">nb</span><span class="o">.</span><span class="n">dcim</span><span class="o">.</span><span class="n">interfaces</span><span class="p">,</span> <span class="o">**</span><span class="n">fetch_filter_params</span><span class="p">)</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"retrieved </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">all_interfaces</span><span class="p">)</span><span class="si">}</span><span class="s2"> interface(s) from NetBox"</span><span class="p">)</span>
+        <span class="n">freshness</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - interface freshness query failed"</span>
+        <span class="p">)</span>
+        <span class="n">timestamps</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">interface</span> <span class="ow">in</span> <span class="n">freshness</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"interfaces"</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">device</span> <span class="o">=</span> <span class="n">interface</span><span class="p">[</span><span class="s2">"device"</span><span class="p">][</span><span class="s2">"name"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">:</span>
+                <span class="n">timestamps</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="p">{})[</span><span class="n">interface</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]]</span> <span class="o">=</span> <span class="n">interface</span><span class="p">[</span>
+                    <span class="s2">"last_updated"</span>
+                <span class="p">]</span>
 
-    <span class="k">if</span> <span class="p">(</span>
-        <span class="n">raise_on_empty</span>
-        <span class="ow">and</span> <span class="ow">not</span> <span class="n">all_interfaces</span>
-        <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">)</span>
-    <span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="o">.</span><span class="n">expire</span><span class="p">()</span>
+        <span class="n">devices_to_fetch</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">interfaces</span> <span class="ow">in</span> <span class="n">timestamps</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">cached</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cache_keys</span><span class="p">[</span><span class="n">device</span><span class="p">],</span> <span class="p">{})</span>
+            <span class="k">if</span> <span class="nb">all</span><span class="p">(</span>
+                <span class="n">name</span> <span class="ow">in</span> <span class="n">cached</span>
+                <span class="ow">and</span> <span class="p">(</span><span class="n">cache</span> <span class="o">==</span> <span class="s2">"force"</span> <span class="ow">or</span> <span class="n">cached</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s2">"last_updated"</span><span class="p">]</span> <span class="o">==</span> <span class="n">timestamp</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">timestamp</span> <span class="ow">in</span> <span class="n">interfaces</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="p">):</span>
+                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">cached</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">interfaces</span><span class="p">}</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">devices_to_fetch</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">devices_to_fetch</span><span class="p">:</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fetching interfaces for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices_to_fetch</span><span class="p">)</span><span class="si">}</span><span class="s2"> device(s)"</span><span class="p">)</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">netbox_graphql</span><span class="p">(</span>
+            <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">,</span>
+            <span class="n">instance</span><span class="o">=</span><span class="n">instance</span><span class="p">,</span>
+            <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
+            <span class="n">query</span><span class="o">=</span><span class="n">INTERFACES_QUERY</span><span class="p">,</span>
+            <span class="n">variables</span><span class="o">=</span><span class="p">{</span>
+                <span class="o">**</span><span class="n">variables</span><span class="p">,</span>
+                <span class="s2">"devices"</span><span class="p">:</span> <span class="n">devices_to_fetch</span><span class="p">,</span>
+                <span class="s2">"ip_addresses"</span><span class="p">:</span> <span class="n">ip_addresses</span><span class="p">,</span>
+                <span class="s2">"inventory_items"</span><span class="p">:</span> <span class="n">inventory_items</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+        <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - interface query failed"</span><span class="p">)</span>
+
+        <span class="n">items_by_interface</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"inventory_items"</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">component</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"component"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">component</span> <span class="ow">and</span> <span class="n">component</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">):</span>
+                <span class="n">items_by_interface</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">component</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]),</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">interface</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"interfaces"</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">device</span> <span class="o">=</span> <span class="n">interface</span><span class="p">[</span><span class="s2">"device"</span><span class="p">][</span><span class="s2">"name"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">interface</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">interface</span><span class="p">[</span><span class="s2">"id"</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"type"</span><span class="p">,</span> <span class="s2">"mode"</span><span class="p">,</span> <span class="s2">"duplex"</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">interface</span><span class="p">[</span><span class="n">field</span><span class="p">]:</span>
+                    <span class="n">interface</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="n">interface</span><span class="p">[</span><span class="n">field</span><span class="p">]}</span>
+            <span class="n">interface</span><span class="p">[</span><span class="s2">"member_interfaces"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">member</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">member</span> <span class="ow">in</span> <span class="n">interface</span><span class="p">[</span><span class="s2">"member_interfaces"</span><span class="p">]</span>
+            <span class="p">]</span>
+            <span class="n">interface</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"ip_addresses"</span><span class="p">,</span> <span class="p">[])</span>
+            <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">interface</span><span class="p">[</span><span class="s2">"ip_addresses"</span><span class="p">]:</span>
+                <span class="n">ip</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">ip</span><span class="p">[</span><span class="s2">"id"</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">interface</span><span class="p">[</span><span class="s2">"child_interfaces"</span><span class="p">]:</span>
+                <span class="n">child</span><span class="p">[</span><span class="s2">"vrf"</span><span class="p">]</span> <span class="o">=</span> <span class="n">child</span><span class="p">[</span><span class="s2">"vrf"</span><span class="p">][</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">if</span> <span class="n">child</span><span class="p">[</span><span class="s2">"vrf"</span><span class="p">]</span> <span class="k">else</span> <span class="kc">None</span>
+                <span class="n">child</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"ip_addresses"</span><span class="p">,</span> <span class="p">[])</span>
+                <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">child</span><span class="p">[</span><span class="s2">"ip_addresses"</span><span class="p">]:</span>
+                    <span class="n">ip</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">ip</span><span class="p">[</span><span class="s2">"id"</span><span class="p">])</span>
+            <span class="n">interface</span><span class="p">[</span><span class="s2">"inventory_items"</span><span class="p">]</span> <span class="o">=</span> <span class="n">items_by_interface</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">interface</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="p">[]</span>
+            <span class="p">)</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">interface</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]]</span> <span class="o">=</span> <span class="n">interface</span>
+
+        <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices_to_fetch</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+                    <span class="n">cache_keys</span><span class="p">[</span><span class="n">device</span><span class="p">],</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">],</span> <span class="n">expire</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">cache_ttl</span>
+                <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">raise_on_empty</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
         <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - no interfaces data returned by '</span><span class="si">{</span><span class="n">instance</span><span class="si">}</span><span class="s2">' "</span>
             <span class="sa">f</span><span class="s2">"for devices </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
-
-    <span class="c1"># build relationship lookup maps from fetched data</span>
-    <span class="k">for</span> <span class="n">intf</span> <span class="ow">in</span> <span class="n">all_interfaces</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">intf</span><span class="o">.</span><span class="n">parent</span><span class="p">:</span>
-            <span class="n">children_by_parent_id</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">intf</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">intf</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">intf</span><span class="o">.</span><span class="n">lag</span><span class="p">:</span>
-            <span class="n">member_intf_by_lag_id</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">intf</span><span class="o">.</span><span class="n">lag</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">intf</span><span class="p">)</span>
-
-    <span class="c1"># fetch IP addresses if requested (one bulk call keyed by assigned_object_id)</span>
-    <span class="k">if</span> <span class="n">ip_addresses</span> <span class="ow">and</span> <span class="n">devices_to_fetch</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fetching IP addresses for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices_to_fetch</span><span class="p">)</span><span class="si">}</span><span class="s2"> device(s)"</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span><span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">ip_addresses</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">devices_to_fetch</span><span class="p">):</span>
-            <span class="k">if</span> <span class="p">(</span>
-                <span class="n">ip</span><span class="o">.</span><span class="n">assigned_object_id</span>
-                <span class="ow">and</span> <span class="n">ip</span><span class="o">.</span><span class="n">assigned_object_type</span> <span class="o">==</span> <span class="s2">"dcim.interface"</span>
-            <span class="p">):</span>
-                <span class="n">ip_by_intf_id</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">ip</span><span class="o">.</span><span class="n">assigned_object_id</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">ip</span><span class="p">))</span>
-
-    <span class="c1"># fetch inventory items if requested (one bulk call keyed by component_id)</span>
-    <span class="k">if</span> <span class="n">inventory_items</span> <span class="ow">and</span> <span class="n">devices_to_fetch</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fetching inventory items for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices_to_fetch</span><span class="p">)</span><span class="si">}</span><span class="s2"> device(s)"</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
-            <span class="n">nb</span><span class="o">.</span><span class="n">dcim</span><span class="o">.</span><span class="n">inventory_items</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">devices_to_fetch</span>
-        <span class="p">):</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">component_id</span> <span class="ow">and</span> <span class="n">item</span><span class="o">.</span><span class="n">component_type</span> <span class="o">==</span> <span class="s2">"dcim.interface"</span><span class="p">:</span>
-                <span class="n">inv_by_intf_id</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">component_id</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">item</span><span class="p">))</span>
-
-    <span class="c1"># transform pynetbox records into result dict keyed by device / interface name</span>
-    <span class="k">for</span> <span class="n">intf</span> <span class="ow">in</span> <span class="n">all_interfaces</span><span class="p">:</span>
-        <span class="n">device_name</span> <span class="o">=</span> <span class="n">intf</span><span class="o">.</span><span class="n">device</span><span class="o">.</span><span class="n">name</span>
-        <span class="k">if</span> <span class="n">device_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">:</span>  <span class="c1"># Netbox issue #16299</span>
-            <span class="k">continue</span>
-
-        <span class="n">intf_data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">intf</span><span class="p">)</span>
-        <span class="c1"># add extra fields</span>
-        <span class="n">intf_data</span><span class="p">[</span><span class="s2">"child_interfaces"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="p">{</span>
-                <span class="s2">"name"</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                <span class="s2">"vrf"</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="n">vrf</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">vrf</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-                <span class="s2">"ip_addresses"</span><span class="p">:</span> <span class="n">ip_by_intf_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="p">[]),</span>
-            <span class="p">}</span>
-            <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">children_by_parent_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">intf</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="p">[])</span>
-        <span class="p">]</span>
-        <span class="n">intf_data</span><span class="p">[</span><span class="s2">"member_interfaces"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">m</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">member_intf_by_lag_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">intf</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="p">[])</span>
-        <span class="p">]</span>
-        <span class="n">intf_data</span><span class="p">[</span><span class="s2">"ip_addresses"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ip_by_intf_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">intf</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="p">[])</span>
-        <span class="n">intf_data</span><span class="p">[</span><span class="s2">"inventory_items"</span><span class="p">]</span> <span class="o">=</span> <span class="n">inv_by_intf_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">intf</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="p">[])</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device_name</span><span class="p">][</span><span class="n">intf</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">intf_data</span>
-
-    <span class="c1"># cache freshly fetched interfaces per device</span>
-    <span class="k">if</span> <span class="n">cache</span> <span class="o">!=</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"caching interfaces data for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices_to_fetch</span><span class="p">)</span><span class="si">}</span><span class="s2"> device(s)"</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">device_name</span> <span class="ow">in</span> <span class="n">devices_to_fetch</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">device_name</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">:</span>
-                <span class="n">cache_key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"get_interfaces::</span><span class="si">{</span><span class="n">device_name</span><span class="si">}</span><span class="s2">"</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
-                    <span class="n">cache_key</span><span class="p">,</span>
-                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device_name</span><span class="p">],</span>
-                    <span class="n">expire</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">cache_ttl</span><span class="p">,</span>
-                <span class="p">)</span>
-
     <span class="k">if</span> <span class="n">brief</span><span class="p">:</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="n">make_interfaces_brief</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">)</span>
-
     <span class="k">return</span> <span class="n">ret</span>
 </code></pre></div></td></tr></table></div>
             </details>

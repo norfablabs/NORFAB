@@ -6886,6 +6886,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8492,9 +8520,19 @@ not group selection. A missing required VRF is reported and that VIP is skipped.
 </div>
 </div>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¤</a></h2>
-<p>Results contain per-device <code>created</code>, <code>updated</code>, <code>deleted</code>, and <code>in_sync</code>
-assignment keys (<code>interface:protocol:group_id</code>). Dry-run results, <code>diff</code>, and
-approval previews use the compatible per-device action structure:</p>
+<p>Devices without a VRRP parser are listed in <code>resources_unsupported</code>.</p>
+<p>Each device's diff reflects its own groups, VIPs, and interface assignments.
+For example, changing one peer's priority appears only in that peer's diff.
+When both peers need a change to a shared group or VIP, each reports the
+change and NetBox receives one update.</p>
+<p><code>diff</code> contains the per-device comparison computed before writes. Dry runs
+and declined approvals return that same comparison in <code>result</code>. Live results
+contain per-device <code>created</code>, <code>updated</code>, <code>deleted</code>, and <code>in_sync</code> lists.
+<code>deleted</code> is empty because sync retains stale records.</p>
+<p>Actions use entity identities such as
+<code>group/group:42</code>, <code>vip/group:42/192.0.2.1</code>, or
+<code>assignment/Ethernet1:vrrp3:10</code>. New groups and VIPs that reference them use
+a temporary group reference in the comparison.</p>
 <table>
 <thead>
 <tr>
@@ -8505,25 +8543,23 @@ approval previews use the compatible per-device action structure:</p>
 <tbody>
 <tr>
 <td><code>create</code></td>
-<td>New interface memberships.</td>
+<td>Missing group, VIP, or assignment identities.</td>
 </tr>
 <tr>
 <td><code>update</code></td>
-<td>Group, VIP, and priority changes with old/new field values.</td>
+<td>Changed identities with old and new field values.</td>
 </tr>
 <tr>
 <td><code>delete</code></td>
-<td>Stale interface memberships; reported only.</td>
+<td>Identities present only in NetBox. Sync retains these records.</td>
 </tr>
 <tr>
 <td><code>in_sync</code></td>
-<td>Memberships requiring no changes.</td>
+<td>Identities that already match.</td>
 </tr>
 </tbody>
 </table>
-<p>Shared group/VIP changes appear for every affected peer and apply once.
-<strong>Sync is additive:</strong> existing groups, VIPs, and assignments are never deleted.
-Use <code>dry_run=True</code> to preview or <code>with_approval=True</code> to review changes.
+<p>Use <code>dry_run=True</code> to preview or <code>with_approval=True</code> to review changes.
 Dry runs also report VIP ownership conflicts and missing required VRFs.</p>
 <h2 id="group-names">Group names<a class="headerlink" href="#group-names" title="Permanent link">¤</a></h2>
 <p><code>name_template</code> renders the NetBox FHRP group name and updates existing names
@@ -8832,7 +8868,7 @@ VRFs regardless of this setting.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Per-device <code>created</code>, <code>updated</code>, <code>deleted</code>, and</p>
+                <p>Live results report per-device <code>created</code>, <code>updated</code>,</p>
               </div>
             </td>
           </tr>
@@ -8842,7 +8878,7 @@ VRFs regardless of this setting.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>in_sync</code> lists. Dry runs and declined approval return a preview</p>
+                <p><code>deleted</code>, and <code>in_sync</code> lists for groups, VIPs, and assignments.</p>
               </div>
             </td>
           </tr>
@@ -8852,7 +8888,7 @@ VRFs regardless of this setting.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>with <code>create</code>, <code>update</code>, <code>delete</code>, and <code>in_sync</code> actions</p>
+                <p>The per-device comparison in <code>diff</code> uses <code>create</code>, <code>update</code>,</p>
               </div>
             </td>
           </tr>
@@ -8862,7 +8898,17 @@ VRFs regardless of this setting.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>instead. The <code>diff</code> field always contains the preview.</p>
+                <p><code>delete</code>, and <code>in_sync</code>. Dry runs and declined reviews return</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="norfab.models.Result">Result</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>that same comparison in <code>result</code>. Deletion candidates are retained.</p>
               </div>
             </td>
           </tr>
@@ -8906,13 +8952,25 @@ VRFs regardless of this setting.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="norfab.models.Result">Result</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Devices without a VRRP parser are listed in <code>resources_unsupported</code>.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>norfab\workers\netbox_worker\fhrp_tasks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 28</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 26</span>
+<span class="normal"> 27</span>
+<span class="normal"> 28</span>
 <span class="normal"> 29</span>
 <span class="normal"> 30</span>
 <span class="normal"> 31</span>
@@ -9611,7 +9669,9 @@ VRFs regardless of this setting.</p>
 <span class="normal">724</span>
 <span class="normal">725</span>
 <span class="normal">726</span>
-<span class="normal">727</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">727</span>
+<span class="normal">728</span>
+<span class="normal">729</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">SyncVrrpInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">SyncVrrpResult</span><span class="p">,</span>
@@ -9665,14 +9725,16 @@ VRFs regardless of this setting.</p>
 <span class="sd">        **kwargs: Nornir host filters, combined with the device names.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        Result: Per-device ``created``, ``updated``, ``deleted``, and</span>
-<span class="sd">        ``in_sync`` lists. Dry runs and declined approval return a preview</span>
-<span class="sd">        with ``create``, ``update``, ``delete``, and ``in_sync`` actions</span>
-<span class="sd">        instead. The ``diff`` field always contains the preview.</span>
+<span class="sd">        Result: Live results report per-device ``created``, ``updated``,</span>
+<span class="sd">        ``deleted``, and ``in_sync`` lists for groups, VIPs, and assignments.</span>
+<span class="sd">        The per-device comparison in ``diff`` uses ``create``, ``update``,</span>
+<span class="sd">        ``delete``, and ``in_sync``. Dry runs and declined reviews return</span>
+<span class="sd">        that same comparison in ``result``. Deletion candidates are retained.</span>
 <span class="sd">        Errors describe collection failures, missing objects, IP ownership</span>
 <span class="sd">        conflicts, ambiguous group matches, or invalid live virtual addresses.</span>
 <span class="sd">        Records with missing or invalid virtual addresses are reported and</span>
 <span class="sd">        skipped while valid records continue to synchronize.</span>
+<span class="sd">        Devices without a VRRP parser are listed in ``resources_unsupported``.</span>
 <span class="sd">    """</span>
     <span class="n">instance</span> <span class="o">=</span> <span class="n">instance</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_instance</span>
     <span class="n">ret</span> <span class="o">=</span> <span class="n">Result</span><span class="p">(</span>
@@ -9714,6 +9776,7 @@ VRFs regardless of this setting.</p>
     <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">nb_devices</span><span class="p">:</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"device '</span><span class="si">{</span><span class="n">device</span><span class="si">}</span><span class="s2">' not found in NetBox"</span><span class="p">)</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
     <span class="n">devices</span> <span class="o">=</span> <span class="p">[</span><span class="n">device</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">nb_devices</span><span class="p">]</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">devices</span><span class="p">:</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
@@ -9731,8 +9794,7 @@ VRFs regardless of this setting.</p>
         <span class="k">for</span> <span class="n">interface_id</span><span class="p">,</span> <span class="n">interface</span> <span class="ow">in</span> <span class="n">interfaces</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
     <span class="p">}</span>
 
-    <span class="c1"># The getter supplies defaults. Validate VIPs while translating device</span>
-    <span class="c1"># values to NetBox values and resolving the actual NetBox interface.</span>
+    <span class="c1"># Normalize live records and match them to NetBox interfaces.</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"collecting live VRRP data"</span><span class="p">)</span>
     <span class="n">parsed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">run_job</span><span class="p">(</span>
         <span class="s2">"nornir"</span><span class="p">,</span>
@@ -9743,7 +9805,10 @@ VRFs regardless of this setting.</p>
     <span class="p">)</span>
     <span class="n">live</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">incomplete</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">worker</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">parsed</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">])</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"resources_unsupported"</span><span class="p">])</span>
         <span class="n">failed</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"resources_failed"</span><span class="p">]</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">failed</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">failed</span><span class="p">:</span>
@@ -9764,6 +9829,7 @@ VRFs regardless of this setting.</p>
                     <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                         <span class="sa">f</span><span class="s2">"interface '</span><span class="si">{</span><span class="n">device</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">interface</span><span class="si">}</span><span class="s2">' not found in NetBox"</span>
                     <span class="p">)</span>
+                    <span class="n">incomplete</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
                     <span class="k">continue</span>
                 <span class="n">group_id</span> <span class="o">=</span> <span class="n">record</span><span class="p">[</span><span class="s2">"group"</span><span class="p">]</span>
                 <span class="n">protocol</span> <span class="o">=</span> <span class="n">VRRP_PROTOCOLS</span><span class="p">[</span><span class="n">record</span><span class="p">[</span><span class="s2">"protocol"</span><span class="p">]]</span>
@@ -9781,6 +9847,7 @@ VRFs regardless of this setting.</p>
                     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
                     <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - Sync VRRP: </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                     <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                    <span class="n">incomplete</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
                     <span class="k">continue</span>
                 <span class="n">auth</span> <span class="o">=</span> <span class="n">record</span><span class="p">[</span><span class="s2">"authentication_type"</span><span class="p">]</span>
                 <span class="k">if</span> <span class="n">auth</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">"simple"</span><span class="p">,</span> <span class="s2">"plain"</span><span class="p">,</span> <span class="s2">"cleartext"</span><span class="p">):</span>
@@ -9793,8 +9860,17 @@ VRFs regardless of this setting.</p>
                     <span class="n">authentication_type</span><span class="o">=</span><span class="n">auth</span><span class="p">,</span>
                     <span class="n">interface_id</span><span class="o">=</span><span class="n">interface_id</span><span class="p">,</span>
                 <span class="p">)</span>
-    <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span> <span class="o">-</span> <span class="n">seen</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">):</span>
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">))</span>
+    <span class="n">devices</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">device</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ret</span>
+    <span class="n">missing</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span> <span class="o">-</span> <span class="n">seen</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">missing</span><span class="p">):</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"device '</span><span class="si">{</span><span class="n">device</span><span class="si">}</span><span class="s2">' is missing a live VRRP result"</span><span class="p">)</span>
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="n">missing</span> <span class="o">|</span> <span class="n">incomplete</span><span class="p">)</span>
     <span class="n">peers</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="c1"># Sort peers so a shared group's name always uses the same first peer.</span>
     <span class="k">for</span> <span class="n">member</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">live</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
@@ -9806,8 +9882,7 @@ VRFs regardless of this setting.</p>
         <span class="p">)</span>
         <span class="n">peers</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">vrrp_peer_identity</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">member</span><span class="p">)</span>
 
-    <span class="c1"># Load selected memberships and all matching VIP owners. These two</span>
-    <span class="c1"># sources discover relevant groups, including unselected peer devices.</span>
+    <span class="c1"># Discover relevant groups from selected assignments and matching VIP owners.</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"loading NetBox VRRP groups, VIPs, and memberships"</span><span class="p">)</span>
     <span class="n">selected_assignments</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
         <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">fhrp_group_assignments</span><span class="p">,</span>
@@ -9895,8 +9970,7 @@ VRFs regardless of this setting.</p>
             <span class="p">),</span>
         <span class="p">)</span>
 
-    <span class="c1"># Normalize IPs once. Group VIPs and address lookups share the same data,</span>
-    <span class="c1"># including whether an unassigned IP has already been reserved by a plan.</span>
+    <span class="c1"># Index VIPs by host address and share reservation state across lookups.</span>
     <span class="n">ips</span><span class="p">,</span> <span class="n">candidates</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="p">{</span><span class="n">ip</span><span class="o">.</span><span class="n">id</span><span class="p">:</span> <span class="n">ip</span> <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="p">[</span><span class="o">*</span><span class="n">matching_ips</span><span class="p">,</span> <span class="o">*</span><span class="n">owned_ips</span><span class="p">]}</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
         <span class="n">vrrp_vip_identity</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_interface</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ip</span><span class="o">.</span><span class="n">address</span><span class="p">))</span><span class="o">.</span><span class="n">ip</span><span class="p">)</span>
@@ -9931,8 +10005,7 @@ VRFs regardless of this setting.</p>
             <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">ip</span><span class="p">:</span> <span class="p">(</span><span class="n">ip</span><span class="p">[</span><span class="s2">"data"</span><span class="p">][</span><span class="s2">"role"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"vip"</span><span class="p">,</span> <span class="s2">"vrrp"</span><span class="p">),</span> <span class="n">ip</span><span class="p">[</span><span class="s2">"id"</span><span class="p">])</span>
         <span class="p">)</span>
 
-    <span class="c1"># Named VIP VRFs define group context. Otherwise infer it from every</span>
-    <span class="c1"># assigned interface, including peers outside the selected devices.</span>
+    <span class="c1"># Infer routing context from all member interfaces when VIP VRFs are absent.</span>
     <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
         <span class="n">group</span><span class="p">[</span><span class="s2">"infer_vrf"</span><span class="p">]</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">group</span><span class="p">[</span><span class="s2">"vrfs"</span><span class="p">]</span>
     <span class="n">external_ids</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
@@ -9972,12 +10045,13 @@ VRFs regardless of this setting.</p>
         <span class="k">if</span> <span class="n">vip_use_vrf</span> <span class="ow">and</span> <span class="n">vrf_names</span>
         <span class="k">else</span> <span class="nb">set</span><span class="p">()</span>
     <span class="p">)</span>
-    <span class="n">group_live</span><span class="p">,</span> <span class="n">vip_live</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
-    <span class="n">assignment_live</span> <span class="o">=</span> <span class="p">{</span><span class="n">device</span><span class="p">:</span> <span class="p">{}</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">}</span>
+    <span class="n">group_live</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">live_state</span> <span class="o">=</span> <span class="p">{</span><span class="n">device</span><span class="p">:</span> <span class="p">{}</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">}</span>
+    <span class="n">netbox_state</span> <span class="o">=</span> <span class="p">{</span><span class="n">device</span><span class="p">:</span> <span class="p">{}</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">}</span>
+    <span class="n">record_ids</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">new_vips</span> <span class="o">=</span> <span class="p">{}</span>
 
-    <span class="c1"># Resolve each live peer bucket once. Membership anchors support VIP</span>
-    <span class="c1"># and authentication changes; new peers discover groups by VIP/context.</span>
+    <span class="c1"># Resolve each peer set by existing memberships and matching VIPs in its VRF.</span>
     <span class="k">for</span> <span class="n">vrrp_peer_identity</span><span class="p">,</span> <span class="n">members</span> <span class="ow">in</span> <span class="n">peers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">protocol</span><span class="p">,</span> <span class="n">group_id</span><span class="p">,</span> <span class="n">vrrp_vip_identity</span><span class="p">,</span> <span class="n">vrf</span> <span class="o">=</span> <span class="n">vrrp_peer_identity</span>
         <span class="n">desired</span> <span class="o">=</span> <span class="n">live</span><span class="p">[</span><span class="n">members</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
@@ -10133,31 +10207,47 @@ VRFs regardless of this setting.</p>
             <span class="n">ip_record</span><span class="p">[</span><span class="s2">"reserved"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">vip</span><span class="p">[</span><span class="s2">"address"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ip_record</span><span class="p">[</span><span class="s2">"data"</span><span class="p">][</span><span class="s2">"address"</span><span class="p">]</span>
             <span class="n">group</span><span class="p">[</span><span class="s2">"vips"</span><span class="p">][</span><span class="n">vrrp_vip_identity</span><span class="p">]</span> <span class="o">=</span> <span class="n">ip_record</span>
-        <span class="n">vip_live</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">vrrp_group_identity</span><span class="p">,</span> <span class="p">{})[</span><span class="n">vrrp_vip_identity</span><span class="p">]</span> <span class="o">=</span> <span class="n">vip</span>
+        <span class="n">group_key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"group/</span><span class="si">{</span><span class="n">vrrp_group_identity</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">vip_key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"vip/</span><span class="si">{</span><span class="n">vrrp_group_identity</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">vrrp_vip_identity</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">record_ids</span><span class="p">[</span><span class="n">group_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">group</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">ip_record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">record_ids</span><span class="p">[</span><span class="n">vip_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">ip_record</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
+        <span class="c1"># Add the resolved group, VIP, and assignment to each peer's snapshot.</span>
         <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">vrrp_interface_identity</span> <span class="ow">in</span> <span class="n">members</span><span class="p">:</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">live</span><span class="p">[(</span><span class="n">device</span><span class="p">,</span> <span class="n">vrrp_interface_identity</span><span class="p">)]</span>
-            <span class="n">assignment_live</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">vrrp_interface_identity</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+            <span class="n">assignment_key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"assignment/</span><span class="si">{</span><span class="n">vrrp_interface_identity</span><span class="si">}</span><span class="s2">"</span>
+            <span class="n">live_state</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">group_key</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="o">**</span><span class="n">fields</span><span class="p">,</span>
+                <span class="s2">"auth_type"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"authentication_type"</span><span class="p">],</span>
+            <span class="p">}</span>
+            <span class="n">live_state</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">vip_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">vip</span>
+            <span class="n">live_state</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">assignment_key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
                 <span class="n">group</span><span class="o">=</span><span class="n">vrrp_group_identity</span><span class="p">,</span>
                 <span class="n">interface_type</span><span class="o">=</span><span class="s2">"dcim.interface"</span><span class="p">,</span>
                 <span class="n">interface_id</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"interface_id"</span><span class="p">],</span>
                 <span class="n">priority</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"priority"</span><span class="p">],</span>
             <span class="p">)</span>
+            <span class="k">if</span> <span class="n">group</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">netbox_state</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">group_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">group</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">ip_record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">netbox_state</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">vip_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">ip_record</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
 
-    <span class="c1"># Comparable fields are already prepared. Extra current records become</span>
-    <span class="c1"># deletion candidates, which this additive sync never applies.</span>
-    <span class="n">assignment_current</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">device</span><span class="p">:</span> <span class="p">{</span><span class="n">identity</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span> <span class="k">for</span> <span class="n">identity</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">records</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-        <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">records</span> <span class="ow">in</span> <span class="n">assignments</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-    <span class="p">}</span>
-    <span class="n">group_current</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">identity</span><span class="p">:</span> <span class="n">group</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
-        <span class="k">for</span> <span class="n">identity</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">group</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-    <span class="p">}</span>
-    <span class="n">vip_current</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">identity</span><span class="p">:</span> <span class="p">{</span><span class="n">address</span><span class="p">:</span> <span class="n">ip</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span> <span class="k">for</span> <span class="n">address</span><span class="p">,</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">group</span><span class="p">[</span><span class="s2">"vips"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-        <span class="k">for</span> <span class="n">identity</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-    <span class="p">}</span>
+    <span class="c1"># Report NetBox-only records as deletion candidates for fully observed devices.</span>
+    <span class="n">incomplete</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">records</span> <span class="ow">in</span> <span class="n">assignments</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">identity</span><span class="p">,</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">assignment_key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"assignment/</span><span class="si">{</span><span class="n">identity</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">incomplete</span> <span class="ow">or</span> <span class="n">assignment_key</span> <span class="ow">in</span> <span class="n">live_state</span><span class="p">[</span><span class="n">device</span><span class="p">]:</span>
+                <span class="n">netbox_state</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">assignment_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">record</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+                <span class="n">group_ref</span> <span class="o">=</span> <span class="n">record</span><span class="p">[</span><span class="s2">"data"</span><span class="p">][</span><span class="s2">"group"</span><span class="p">]</span>
+                <span class="n">group</span> <span class="o">=</span> <span class="n">groups</span><span class="p">[</span><span class="n">group_ref</span><span class="p">]</span>
+                <span class="n">netbox_state</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="sa">f</span><span class="s2">"group/</span><span class="si">{</span><span class="n">group_ref</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="o">=</span> <span class="n">group</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+                <span class="k">for</span> <span class="n">address</span><span class="p">,</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">group</span><span class="p">[</span><span class="s2">"vips"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="k">if</span> <span class="n">ip</span><span class="p">[</span><span class="s2">"data"</span><span class="p">][</span><span class="s2">"assigned_object_id"</span><span class="p">]</span> <span class="o">==</span> <span class="n">group_ref</span><span class="p">:</span>
+                        <span class="n">netbox_state</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="sa">f</span><span class="s2">"vip/</span><span class="si">{</span><span class="n">group_ref</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">address</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ip</span><span class="p">[</span>
+                            <span class="s2">"data"</span>
+                        <span class="p">]</span>
+                <span class="n">record_ids</span><span class="p">[(</span><span class="n">device</span><span class="p">,</span> <span class="n">assignment_key</span><span class="p">)]</span> <span class="o">=</span> <span class="n">record</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
 
     <span class="c1"># Resolve masks once per new address and share them across VRF groups.</span>
     <span class="k">if</span> <span class="n">new_vips</span><span class="p">:</span>
@@ -10180,135 +10270,109 @@ VRFs regardless of this setting.</p>
             <span class="k">for</span> <span class="n">vip</span> <span class="ow">in</span> <span class="n">vips</span><span class="p">:</span>
                 <span class="n">vip</span><span class="p">[</span><span class="s2">"address"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">host</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">length</span><span class="si">}</span><span class="s2">"</span>
 
-    <span class="c1"># Three comparisons, each shaped like the API objects it controls.</span>
-    <span class="c1"># Local group references connect all three plans before new IDs exist.</span>
-    <span class="n">group_diff</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_diff</span><span class="p">({</span><span class="s2">"groups"</span><span class="p">:</span> <span class="n">group_live</span><span class="p">},</span> <span class="p">{</span><span class="s2">"groups"</span><span class="p">:</span> <span class="n">group_current</span><span class="p">})[</span>
-        <span class="s2">"groups"</span>
-    <span class="p">]</span>
-    <span class="n">vip_diff</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_diff</span><span class="p">(</span><span class="n">vip_live</span><span class="p">,</span> <span class="n">vip_current</span><span class="p">)</span>
-    <span class="n">assignment_diff</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_diff</span><span class="p">(</span><span class="n">assignment_live</span><span class="p">,</span> <span class="n">assignment_current</span><span class="p">)</span>
-    <span class="c1"># Add group/VIP changes to each affected membership's public preview.</span>
-    <span class="c1"># Copy the assignment diff so the original still drives only its own writes.</span>
-    <span class="n">preview</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">assignment_diff</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">preview</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">for</span> <span class="n">vrrp_interface_identity</span><span class="p">,</span> <span class="n">assignment</span> <span class="ow">in</span> <span class="n">assignment_live</span><span class="p">[</span><span class="n">device</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">vrrp_interface_identity</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]:</span>
-                <span class="k">continue</span>
-            <span class="n">vrrp_group_identity</span> <span class="o">=</span> <span class="n">assignment</span><span class="p">[</span><span class="s2">"group"</span><span class="p">]</span>
-            <span class="n">address</span> <span class="o">=</span> <span class="n">live</span><span class="p">[(</span><span class="n">device</span><span class="p">,</span> <span class="n">vrrp_interface_identity</span><span class="p">)][</span><span class="s2">"virtual_address"</span><span class="p">]</span>
-            <span class="n">changes</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">group_diff</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">vrrp_group_identity</span><span class="p">,</span> <span class="p">{}))</span>
-            <span class="k">if</span> <span class="s2">"auth_type"</span> <span class="ow">in</span> <span class="n">changes</span><span class="p">:</span>
-                <span class="n">changes</span><span class="p">[</span><span class="s2">"authentication_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">changes</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"auth_type"</span><span class="p">)</span>
-            <span class="n">vip_changes</span> <span class="o">=</span> <span class="n">vip_diff</span><span class="p">[</span><span class="n">vrrp_group_identity</span><span class="p">][</span><span class="s2">"update"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">address</span><span class="p">,</span> <span class="p">{})</span>
-            <span class="k">if</span> <span class="p">(</span>
-                <span class="n">address</span> <span class="ow">in</span> <span class="n">vip_diff</span><span class="p">[</span><span class="n">vrrp_group_identity</span><span class="p">][</span><span class="s2">"create"</span><span class="p">]</span>
-                <span class="ow">or</span> <span class="s2">"assigned_object_id"</span> <span class="ow">in</span> <span class="n">vip_changes</span>
-            <span class="p">):</span>
-                <span class="n">old_addresses</span> <span class="o">=</span> <span class="p">[</span>
-                    <span class="n">address</span>
-                    <span class="k">for</span> <span class="n">address</span><span class="p">,</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">vip_current</span><span class="p">[</span><span class="n">vrrp_group_identity</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-                    <span class="k">if</span> <span class="n">ip</span><span class="p">[</span><span class="s2">"assigned_object_id"</span><span class="p">]</span> <span class="o">==</span> <span class="n">vrrp_group_identity</span>
-                <span class="p">]</span>
-                <span class="n">changes</span><span class="p">[</span><span class="s2">"virtual_address"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-                    <span class="s2">"old_value"</span><span class="p">:</span> <span class="p">(</span>
-                        <span class="n">old_addresses</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">old_addresses</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span>
-                    <span class="p">),</span>
-                    <span class="s2">"new_value"</span><span class="p">:</span> <span class="n">address</span><span class="p">,</span>
-                <span class="p">}</span>
-            <span class="k">if</span> <span class="s2">"role"</span> <span class="ow">in</span> <span class="n">vip_changes</span><span class="p">:</span>
-                <span class="n">changes</span><span class="p">[</span><span class="s2">"role"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vip_changes</span><span class="p">[</span><span class="s2">"role"</span><span class="p">]</span>
-            <span class="k">if</span> <span class="n">changes</span><span class="p">:</span>
-                <span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">vrrp_interface_identity</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-                    <span class="n">changes</span>
-                <span class="p">)</span>
-                <span class="k">if</span> <span class="n">vrrp_interface_identity</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"in_sync"</span><span class="p">]:</span>
-                    <span class="n">actions</span><span class="p">[</span><span class="s2">"in_sync"</span><span class="p">]</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">vrrp_interface_identity</span><span class="p">)</span>
-        <span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
-    <span class="n">ret</span><span class="o">.</span><span class="n">diff</span> <span class="o">=</span> <span class="n">preview</span>
+    <span class="n">diff</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_diff</span><span class="p">(</span><span class="n">live_state</span><span class="p">,</span> <span class="n">netbox_state</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">diff</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"create"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]),</span>
+            <span class="s2">"update"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">())),</span>
+            <span class="s2">"delete"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"delete"</span><span class="p">]),</span>
+            <span class="s2">"in_sync"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"in_sync"</span><span class="p">]),</span>
+        <span class="p">}</span>
     <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="n">preview</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="n">ret</span><span class="o">.</span><span class="n">diff</span>
         <span class="k">return</span> <span class="n">ret</span>
     <span class="n">ret</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">device</span><span class="p">:</span> <span class="n">SyncActionSummary</span><span class="p">(</span>
-            <span class="n">created</span><span class="o">=</span><span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">],</span>
-            <span class="n">updated</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]),</span>
-            <span class="n">in_sync</span><span class="o">=</span><span class="n">actions</span><span class="p">[</span><span class="s2">"in_sync"</span><span class="p">],</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">model_dump</span><span class="p">()</span>
-        <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">preview</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="n">device</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"created"</span><span class="p">:</span> <span class="p">[],</span>
+            <span class="s2">"updated"</span><span class="p">:</span> <span class="p">[],</span>
+            <span class="s2">"deleted"</span><span class="p">:</span> <span class="p">[],</span>
+            <span class="s2">"in_sync"</span><span class="p">:</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"in_sync"</span><span class="p">],</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">diff</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
     <span class="p">}</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">sync_diff_has_changes</span><span class="p">(</span><span class="n">preview</span><span class="p">,</span> <span class="n">ignore_deletions</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]</span> <span class="ow">or</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span> <span class="k">for</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">diff</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"no VRRP changes required; deletion candidates are retained"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">ret</span>
-    <span class="k">if</span> <span class="n">with_approval</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">review_sync_task_result</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"VRRP sync"</span><span class="p">,</span> <span class="n">preview</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">with_approval</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">review_sync_task_result</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"VRRP sync"</span><span class="p">,</span> <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">):</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">"skipped"</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">dry_run</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="n">preview</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="n">ret</span><span class="o">.</span><span class="n">diff</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"review declined; changes were not applied"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">ret</span>
 
-    <span class="c1"># Apply in dependency order. Generic object relations require IDs;</span>
-    <span class="c1"># ordinary VRF relations use the name already supplied by the getter.</span>
+    <span class="c1"># Deduplicate shared group and VIP writes while keeping assignments device-scoped.</span>
+    <span class="n">creates</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"group"</span><span class="p">:</span> <span class="p">{},</span> <span class="s2">"vip"</span><span class="p">:</span> <span class="p">{},</span> <span class="s2">"assignment"</span><span class="p">:</span> <span class="p">{}}</span>
+    <span class="n">updates</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"group"</span><span class="p">:</span> <span class="p">{},</span> <span class="s2">"vip"</span><span class="p">:</span> <span class="p">{},</span> <span class="s2">"assignment"</span><span class="p">:</span> <span class="p">{}}</span>
+    <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="n">actions</span> <span class="o">=</span> <span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]:</span>
+            <span class="n">kind</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">write_key</span> <span class="o">=</span> <span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"assignment"</span> <span class="k">else</span> <span class="n">key</span>
+            <span class="n">creates</span><span class="p">[</span><span class="n">kind</span><span class="p">][</span><span class="n">write_key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">live_state</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">key</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">changes</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">kind</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">write_key</span> <span class="o">=</span> <span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"assignment"</span> <span class="k">else</span> <span class="n">key</span>
+            <span class="n">updates</span><span class="p">[</span><span class="n">kind</span><span class="p">][</span><span class="n">write_key</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"id"</span><span class="p">:</span> <span class="n">record_ids</span><span class="p">[</span><span class="n">write_key</span><span class="p">],</span>
+                <span class="o">**</span><span class="p">{</span><span class="n">field</span><span class="p">:</span> <span class="n">change</span><span class="p">[</span><span class="s2">"new_value"</span><span class="p">]</span> <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">changes</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span>
+            <span class="p">}</span>
+
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"applying VRRP group changes"</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">vrrp_group_identity</span> <span class="ow">in</span> <span class="n">group_diff</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]:</span>
-        <span class="n">groups</span><span class="p">[</span><span class="n">vrrp_group_identity</span><span class="p">][</span><span class="s2">"id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">fhrp_groups</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
-            <span class="o">**</span><span class="n">group_live</span><span class="p">[</span><span class="n">vrrp_group_identity</span><span class="p">]</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">id</span>
-    <span class="n">updates</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="nb">dict</span><span class="p">(</span>
-            <span class="nb">id</span><span class="o">=</span><span class="n">groups</span><span class="p">[</span><span class="n">vrrp_group_identity</span><span class="p">][</span><span class="s2">"id"</span><span class="p">],</span>
-            <span class="o">**</span><span class="p">{</span><span class="n">field</span><span class="p">:</span> <span class="n">change</span><span class="p">[</span><span class="s2">"new_value"</span><span class="p">]</span> <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">changes</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span>
-        <span class="p">)</span>
-        <span class="k">for</span> <span class="n">vrrp_group_identity</span><span class="p">,</span> <span class="n">changes</span> <span class="ow">in</span> <span class="n">group_diff</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-    <span class="p">]</span>
-    <span class="k">if</span> <span class="n">updates</span><span class="p">:</span>
-        <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">fhrp_groups</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">updates</span><span class="p">)</span>
-    <span class="c1"># VIPs and memberships share payload preparation. Update existing VIP</span>
-    <span class="c1"># roles before creating duplicates so NetBox permits shared addresses.</span>
-    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"applying VRRP VIP and interface assignment changes"</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">endpoint</span><span class="p">,</span> <span class="n">desired</span><span class="p">,</span> <span class="n">diff</span><span class="p">,</span> <span class="n">records</span><span class="p">,</span> <span class="n">relation</span> <span class="ow">in</span> <span class="p">(</span>
-        <span class="p">(</span>
-            <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">ip_addresses</span><span class="p">,</span>
-            <span class="n">vip_live</span><span class="p">,</span>
-            <span class="n">vip_diff</span><span class="p">,</span>
-            <span class="p">{</span><span class="n">identity</span><span class="p">:</span> <span class="n">group</span><span class="p">[</span><span class="s2">"vips"</span><span class="p">]</span> <span class="k">for</span> <span class="n">identity</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span>
-            <span class="s2">"assigned_object_id"</span><span class="p">,</span>
-        <span class="p">),</span>
-        <span class="p">(</span>
-            <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">fhrp_group_assignments</span><span class="p">,</span>
-            <span class="n">assignment_live</span><span class="p">,</span>
-            <span class="n">assignment_diff</span><span class="p">,</span>
-            <span class="n">assignments</span><span class="p">,</span>
-            <span class="s2">"group"</span><span class="p">,</span>
-        <span class="p">),</span>
-    <span class="p">):</span>
-        <span class="n">creates</span><span class="p">,</span> <span class="n">updates</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">scope</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">diff</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">creates</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
-                <span class="nb">dict</span><span class="p">(</span><span class="n">desired</span><span class="p">[</span><span class="n">scope</span><span class="p">][</span><span class="n">identity</span><span class="p">])</span> <span class="k">for</span> <span class="n">identity</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">creates</span><span class="p">[</span><span class="s2">"group"</span><span class="p">]:</span>
+        <span class="n">matching_fields</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"protocol"</span><span class="p">,</span> <span class="s2">"group_id"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">)</span>
+        <span class="n">pending</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">fields</span> <span class="ow">in</span> <span class="n">creates</span><span class="p">[</span><span class="s2">"group"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">identity</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">matching_fields</span><span class="p">)</span>
+            <span class="n">pending</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">identity</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+
+        <span class="c1"># Split identical matching fields across batches to resolve IDs unambiguously.</span>
+        <span class="k">while</span> <span class="n">pending</span><span class="p">:</span>
+            <span class="n">batch</span> <span class="o">=</span> <span class="p">{</span><span class="n">identity</span><span class="p">:</span> <span class="n">keys</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span> <span class="k">for</span> <span class="n">identity</span><span class="p">,</span> <span class="n">keys</span> <span class="ow">in</span> <span class="n">pending</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+            <span class="n">created</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">fhrp_groups</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+                <span class="p">[</span><span class="n">creates</span><span class="p">[</span><span class="s2">"group"</span><span class="p">][</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">batch</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
             <span class="p">)</span>
-            <span class="n">updates</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
-                <span class="nb">dict</span><span class="p">(</span>
-                    <span class="nb">id</span><span class="o">=</span><span class="n">records</span><span class="p">[</span><span class="n">scope</span><span class="p">][</span><span class="n">identity</span><span class="p">][</span><span class="s2">"id"</span><span class="p">],</span>
-                    <span class="o">**</span><span class="p">{</span>
-                        <span class="n">field</span><span class="p">:</span> <span class="n">change</span><span class="p">[</span><span class="s2">"new_value"</span><span class="p">]</span>
-                        <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">changes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-                    <span class="p">},</span>
+            <span class="n">created_ids</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="nb">tuple</span><span class="p">(</span>
+                    <span class="nb">getattr</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">field</span><span class="p">)</span> <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">matching_fields</span>
+                <span class="p">):</span> <span class="n">record</span><span class="o">.</span><span class="n">id</span>
+                <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">created</span>
+            <span class="p">}</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">created</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span> <span class="ow">or</span> <span class="n">created_ids</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">!=</span> <span class="n">batch</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="s2">"could not match created VRRP groups to the requested groups"</span>
                 <span class="p">)</span>
-                <span class="k">for</span> <span class="n">identity</span><span class="p">,</span> <span class="n">changes</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-            <span class="p">)</span>
-        <span class="k">for</span> <span class="n">fields</span> <span class="ow">in</span> <span class="p">[</span><span class="o">*</span><span class="n">creates</span><span class="p">,</span> <span class="o">*</span><span class="n">updates</span><span class="p">]:</span>
+                <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+                <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">ret</span>
+            <span class="k">for</span> <span class="n">identity</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">batch</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">groups</span><span class="p">[</span><span class="n">key</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"group/"</span><span class="p">)][</span><span class="s2">"id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">created_ids</span><span class="p">[</span><span class="n">identity</span><span class="p">]</span>
+            <span class="n">pending</span> <span class="o">=</span> <span class="p">{</span><span class="n">identity</span><span class="p">:</span> <span class="n">keys</span> <span class="k">for</span> <span class="n">identity</span><span class="p">,</span> <span class="n">keys</span> <span class="ow">in</span> <span class="n">pending</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">keys</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">updates</span><span class="p">[</span><span class="s2">"group"</span><span class="p">]:</span>
+        <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">fhrp_groups</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">updates</span><span class="p">[</span><span class="s2">"group"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+
+    <span class="c1"># Resolve group references to NetBox IDs before writing VIPs and assignments.</span>
+    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"applying VRRP VIP and interface assignment changes"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">endpoint</span><span class="p">,</span> <span class="n">relation</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="s2">"vip"</span><span class="p">,</span> <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">ip_addresses</span><span class="p">,</span> <span class="s2">"assigned_object_id"</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"assignment"</span><span class="p">,</span> <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">fhrp_group_assignments</span><span class="p">,</span> <span class="s2">"group"</span><span class="p">),</span>
+    <span class="p">):</span>
+        <span class="n">new_records</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">creates</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+        <span class="n">changed_records</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">updates</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+        <span class="k">for</span> <span class="n">fields</span> <span class="ow">in</span> <span class="p">[</span><span class="o">*</span><span class="n">new_records</span><span class="p">,</span> <span class="o">*</span><span class="n">changed_records</span><span class="p">]:</span>
             <span class="k">if</span> <span class="n">relation</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">:</span>
                 <span class="n">fields</span><span class="p">[</span><span class="n">relation</span><span class="p">]</span> <span class="o">=</span> <span class="n">groups</span><span class="p">[</span><span class="n">fields</span><span class="p">[</span><span class="n">relation</span><span class="p">]][</span><span class="s2">"id"</span><span class="p">]</span>
-        <span class="c1"># NetBox validates duplicate roles against existing records, so</span>
-        <span class="c1"># normalize existing VIP roles before submitting new duplicates.</span>
-        <span class="k">if</span> <span class="n">updates</span> <span class="ow">and</span> <span class="n">relation</span> <span class="o">==</span> <span class="s2">"assigned_object_id"</span><span class="p">:</span>
-            <span class="n">endpoint</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">updates</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">creates</span><span class="p">:</span>
-            <span class="n">endpoint</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">creates</span><span class="p">)</span>
-        <span class="c1"># Memberships retain their existing create-before-update ordering.</span>
-        <span class="k">if</span> <span class="n">updates</span> <span class="ow">and</span> <span class="n">relation</span> <span class="o">==</span> <span class="s2">"group"</span><span class="p">:</span>
-            <span class="n">endpoint</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">updates</span><span class="p">)</span>
+        <span class="c1"># Normalize existing VIP roles before submitting new duplicates.</span>
+        <span class="k">if</span> <span class="n">changed_records</span> <span class="ow">and</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"vip"</span><span class="p">:</span>
+            <span class="n">endpoint</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">changed_records</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">new_records</span><span class="p">:</span>
+            <span class="n">endpoint</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">new_records</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">changed_records</span> <span class="ow">and</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"assignment"</span><span class="p">:</span>
+            <span class="n">endpoint</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">changed_records</span><span class="p">)</span>
 
+    <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">diff</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"created"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">])</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"updated"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">])</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"vrrp sync complete; deletion candidates are retained"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">ret</span>
 </code></pre></div></td></tr></table></div>

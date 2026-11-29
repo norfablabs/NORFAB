@@ -6924,6 +6924,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8451,7 +8479,9 @@ update IP address records.</p>
 <p>NetBox interface presence is never checked. A prefix can therefore be
 synchronized before its source interface exists in NetBox.</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¤</a></h2>
-<p>Results are keyed by device. Shared prefixes appear under each reporting device:</p>
+<p>Devices without an interface parser are listed in <code>resources_unsupported</code>.</p>
+<p>Results are keyed by device. Applied creates and updates appear under each
+device whose prefix requirements the write fulfilled:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">    </span><span class="nt">"ceos-spine-1"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="nt">"created"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.0.0.0/31"</span><span class="p">],</span>
@@ -8461,7 +8491,7 @@ synchronized before its source interface exists in NetBox.</p>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>The top-level <code>diff</code> field contains a reconciliation plan per device:</p>
+<p>The top-level <code>diff</code> field shows each device's state before writes:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">    </span><span class="nt">"ceos-spine-1"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="nt">"create"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
@@ -8472,9 +8502,13 @@ synchronized before its source interface exists in NetBox.</p>
 <span class="p">}</span>
 </code></pre></div>
 <p>The task does not delete prefixes, so <code>delete</code> is always empty.</p>
-<p>Dry-run returns the same structure without writing to NetBox. With
-<code>with_approval=True</code>, the prepared result is shown for approval before any
-prefixes are written.</p>
+<p>Dry-run action lists describe each device's proposed changes. With
+<code>with_approval=True</code>, you review the same per-device diff before writes run.
+If devices sharing a prefix require different sites, the alphabetically
+first device determines the written site. Other devices can continue to
+show site drift on later runs.</p>
+<p>If a device reports the same CIDR in multiple VRFs, its entries include the
+VRF, for example <code>192.0.2.0/24 (VRF: BLUE)</code>.</p>
 <h2 id="vrf-handling">VRF Handling<a class="headerlink" href="#vrf-handling" title="Permanent link">¤</a></h2>
 <p><code>ignore_vrf=True</code> is the default:</p>
 <ul>
@@ -8484,7 +8518,10 @@ prefixes are written.</p>
 </ul>
 <p>With <code>ignore_vrf=False</code>:</p>
 <ul>
-<li>The live interface VRF is resolved by name; a missing VRF is created.</li>
+<li>Named VRFs must already exist in NetBox. Run <code>sync_vrfs</code> before standalone
+  prefix sync. If a required VRF is missing, affected devices appear in
+  <code>resources_failed</code> and their prefixes in that VRF are skipped. Dry runs
+  also report missing VRFs and retain the prefix drift in <code>diff</code>.</li>
 <li>Prefixes are matched by canonical prefix and VRF.</li>
 <li>If the same prefix exists in another VRF, that object is preserved and a new
   prefix is created in the live VRF.</li>
@@ -8620,7 +8657,9 @@ root
 requiring corresponding NetBox interfaces. Existing prefixes are matched
 by prefix alone when <code>ignore_vrf=True</code> and by prefix plus VRF otherwise.
 Site association is left unchanged by default. When <code>ignore_site=False</code>,
-the site of the alphabetically first device reporting a prefix is used.</p>
+the site of the alphabetically first device reporting a prefix is used.
+With VRF matching enabled, named VRFs must already exist in NetBox.
+Missing VRFs are reported through <code>resources_failed</code>, including in dry runs.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -8844,6 +8883,22 @@ the site of the alphabetically first device reporting a prefix is used.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
+                <code>batch_size</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Maximum prefixes per NetBox write request.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1000</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                 <code>**kwargs</code>
             </td>
             <td>
@@ -8880,7 +8935,34 @@ the site of the alphabetically first device reporting a prefix is used.</p>
                 <p>Per-device <code>created</code>, <code>updated</code>, and <code>in_sync</code> prefix lists.
 <code>Result.diff</code> contains a per-device reconciliation plan with
 <code>create</code>, <code>update</code>, <code>delete</code>, and <code>in_sync</code> actions;
-<code>delete</code> is always empty because this task does not delete prefixes.</p>
+<code>delete</code> is always empty because this task does not delete prefixes.
+Applied writes are credited to devices whose state they satisfy.
+A device at a different site can retain drift after a shared write.
+Devices without an interface parser are listed in
+<code>resources_unsupported</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If batch size or a network filter is invalid.</p>
               </div>
             </td>
           </tr>
@@ -8890,23 +8972,7 @@ the site of the alphabetically first device reporting a prefix is used.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>norfab\workers\netbox_worker\ip_tasks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1770</span>
-<span class="normal">1771</span>
-<span class="normal">1772</span>
-<span class="normal">1773</span>
-<span class="normal">1774</span>
-<span class="normal">1775</span>
-<span class="normal">1776</span>
-<span class="normal">1777</span>
-<span class="normal">1778</span>
-<span class="normal">1779</span>
-<span class="normal">1780</span>
-<span class="normal">1781</span>
-<span class="normal">1782</span>
-<span class="normal">1783</span>
-<span class="normal">1784</span>
-<span class="normal">1785</span>
-<span class="normal">1786</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1786</span>
 <span class="normal">1787</span>
 <span class="normal">1788</span>
 <span class="normal">1789</span>
@@ -9218,7 +9284,79 @@ the site of the alphabetically first device reporting a prefix is used.</p>
 <span class="normal">2095</span>
 <span class="normal">2096</span>
 <span class="normal">2097</span>
-<span class="normal">2098</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">2098</span>
+<span class="normal">2099</span>
+<span class="normal">2100</span>
+<span class="normal">2101</span>
+<span class="normal">2102</span>
+<span class="normal">2103</span>
+<span class="normal">2104</span>
+<span class="normal">2105</span>
+<span class="normal">2106</span>
+<span class="normal">2107</span>
+<span class="normal">2108</span>
+<span class="normal">2109</span>
+<span class="normal">2110</span>
+<span class="normal">2111</span>
+<span class="normal">2112</span>
+<span class="normal">2113</span>
+<span class="normal">2114</span>
+<span class="normal">2115</span>
+<span class="normal">2116</span>
+<span class="normal">2117</span>
+<span class="normal">2118</span>
+<span class="normal">2119</span>
+<span class="normal">2120</span>
+<span class="normal">2121</span>
+<span class="normal">2122</span>
+<span class="normal">2123</span>
+<span class="normal">2124</span>
+<span class="normal">2125</span>
+<span class="normal">2126</span>
+<span class="normal">2127</span>
+<span class="normal">2128</span>
+<span class="normal">2129</span>
+<span class="normal">2130</span>
+<span class="normal">2131</span>
+<span class="normal">2132</span>
+<span class="normal">2133</span>
+<span class="normal">2134</span>
+<span class="normal">2135</span>
+<span class="normal">2136</span>
+<span class="normal">2137</span>
+<span class="normal">2138</span>
+<span class="normal">2139</span>
+<span class="normal">2140</span>
+<span class="normal">2141</span>
+<span class="normal">2142</span>
+<span class="normal">2143</span>
+<span class="normal">2144</span>
+<span class="normal">2145</span>
+<span class="normal">2146</span>
+<span class="normal">2147</span>
+<span class="normal">2148</span>
+<span class="normal">2149</span>
+<span class="normal">2150</span>
+<span class="normal">2151</span>
+<span class="normal">2152</span>
+<span class="normal">2153</span>
+<span class="normal">2154</span>
+<span class="normal">2155</span>
+<span class="normal">2156</span>
+<span class="normal">2157</span>
+<span class="normal">2158</span>
+<span class="normal">2159</span>
+<span class="normal">2160</span>
+<span class="normal">2161</span>
+<span class="normal">2162</span>
+<span class="normal">2163</span>
+<span class="normal">2164</span>
+<span class="normal">2165</span>
+<span class="normal">2166</span>
+<span class="normal">2167</span>
+<span class="normal">2168</span>
+<span class="normal">2169</span>
+<span class="normal">2170</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">SyncDevicePrefixesInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">SyncDevicePrefixesResult</span><span class="p">,</span>
@@ -9257,6 +9395,8 @@ the site of the alphabetically first device reporting a prefix is used.</p>
 <span class="sd">    by prefix alone when ``ignore_vrf=True`` and by prefix plus VRF otherwise.</span>
 <span class="sd">    Site association is left unchanged by default. When ``ignore_site=False``,</span>
 <span class="sd">    the site of the alphabetically first device reporting a prefix is used.</span>
+<span class="sd">    With VRF matching enabled, named VRFs must already exist in NetBox.</span>
+<span class="sd">    Missing VRFs are reported through ``resources_failed``, including in dry runs.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        job: NorFab Job object containing relevant metadata.</span>
@@ -9272,6 +9412,7 @@ the site of the alphabetically first device reporting a prefix is used.</p>
 <span class="sd">        filter_by_name: Interface-name glob filter.</span>
 <span class="sd">        filter_by_description: Interface-description glob filter.</span>
 <span class="sd">        filter_by_prefix: Include prefixes within this network only.</span>
+<span class="sd">        batch_size: Maximum prefixes per NetBox write request.</span>
 <span class="sd">        **kwargs: Nornir host filter arguments.</span>
 
 <span class="sd">    Returns:</span>
@@ -9279,18 +9420,39 @@ the site of the alphabetically first device reporting a prefix is used.</p>
 <span class="sd">            ``Result.diff`` contains a per-device reconciliation plan with</span>
 <span class="sd">            ``create``, ``update``, ``delete``, and ``in_sync`` actions;</span>
 <span class="sd">            ``delete`` is always empty because this task does not delete prefixes.</span>
+<span class="sd">            Applied writes are credited to devices whose state they satisfy.</span>
+<span class="sd">            A device at a different site can retain drift after a shared write.</span>
+<span class="sd">            Devices without an interface parser are listed in</span>
+<span class="sd">            ``resources_unsupported``.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If batch size or a network filter is invalid.</span>
 <span class="sd">    """</span>
-    <span class="n">devices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">devices</span> <span class="ow">or</span> <span class="p">[])</span>
+    <span class="k">if</span> <span class="n">batch_size</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"batch_size must be positive"</span><span class="p">)</span>
+    <span class="n">ignore_nets</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_network</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="p">[</span><span class="n">ignore_ranges</span><span class="p">]</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ignore_ranges</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+            <span class="k">else</span> <span class="n">ignore_ranges</span> <span class="ow">or</span> <span class="n">DEFAULT_IGNORE_RANGES</span>
+        <span class="p">)</span>
+    <span class="p">]</span>
+    <span class="n">filter_net</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_network</span><span class="p">(</span><span class="n">filter_by_prefix</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">filter_by_prefix</span>
+        <span class="k">else</span> <span class="kc">None</span>
+    <span class="p">)</span>
+
     <span class="n">instance</span> <span class="o">=</span> <span class="n">instance</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_instance</span>
     <span class="n">ret</span> <span class="o">=</span> <span class="n">Result</span><span class="p">(</span>
         <span class="n">task</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">:sync_device_prefixes"</span><span class="p">,</span>
         <span class="n">result</span><span class="o">=</span><span class="p">{},</span>
-        <span class="n">resources</span><span class="o">=</span><span class="p">[</span><span class="n">instance</span><span class="p">],</span>
         <span class="n">diff</span><span class="o">=</span><span class="p">{},</span>
+        <span class="n">resources</span><span class="o">=</span><span class="p">[</span><span class="n">instance</span><span class="p">],</span>
         <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">nb</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_pynetbox</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span> <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">)</span>
-
+    <span class="n">devices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">devices</span> <span class="ow">or</span> <span class="p">[])</span>
     <span class="k">if</span> <span class="n">kwargs</span><span class="p">:</span>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"resolving devices from Nornir filters"</span><span class="p">)</span>
         <span class="n">devices</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_nornir_hosts</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">timeout</span><span class="p">))</span>
@@ -9302,34 +9464,27 @@ the site of the alphabetically first device reporting a prefix is used.</p>
         <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="n">ret</span>
 
-    <span class="n">nb_devices</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="c1"># Validate device selection before asking Nornir to collect live data.</span>
+    <span class="n">nb</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_pynetbox</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span> <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">)</span>
+    <span class="n">device_sites</span> <span class="o">=</span> <span class="p">{</span>
         <span class="n">device</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">device</span><span class="o">.</span><span class="n">site</span><span class="o">.</span><span class="n">id</span>
         <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
-            <span class="n">nb</span><span class="o">.</span><span class="n">dcim</span><span class="o">.</span><span class="n">devices</span><span class="p">,</span>
-            <span class="n">name</span><span class="o">=</span><span class="n">devices</span><span class="p">,</span>
-            <span class="n">fields</span><span class="o">=</span><span class="s2">"name,site"</span><span class="p">,</span>
+            <span class="n">nb</span><span class="o">.</span><span class="n">dcim</span><span class="o">.</span><span class="n">devices</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">devices</span><span class="p">,</span> <span class="n">fields</span><span class="o">=</span><span class="s2">"name,site"</span>
         <span class="p">)</span>
     <span class="p">}</span>
-    <span class="k">for</span> <span class="n">device_name</span> <span class="ow">in</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">devices</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">nb_devices</span><span class="p">]:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">device_name</span><span class="si">}</span><span class="s2"> - device not found in Netbox"</span>
-        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">devices</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">devices</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">nb_devices</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">device_sites</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">device</span><span class="si">}</span><span class="s2"> - device not found in Netbox"</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+    <span class="n">devices</span> <span class="o">=</span> <span class="p">[</span><span class="n">device</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">device_sites</span><span class="p">]</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">devices</span><span class="p">:</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="n">ret</span>
 
-    <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="s2">"created"</span><span class="p">:</span> <span class="p">[],</span>
-            <span class="s2">"updated"</span><span class="p">:</span> <span class="p">[],</span>
-            <span class="s2">"deleted"</span><span class="p">:</span> <span class="p">[],</span>
-            <span class="s2">"in_sync"</span><span class="p">:</span> <span class="p">[],</span>
-        <span class="p">}</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"create"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"update"</span><span class="p">:</span> <span class="p">{},</span> <span class="s2">"delete"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"in_sync"</span><span class="p">:</span> <span class="p">[]}</span>
-
-    <span class="n">normalised_live_all</span> <span class="o">=</span> <span class="n">collect_live_interface_ip_data</span><span class="p">(</span>
+    <span class="n">live_interfaces</span> <span class="o">=</span> <span class="n">collect_live_interface_ip_data</span><span class="p">(</span>
         <span class="n">client</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="p">,</span>
         <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">,</span>
         <span class="n">ret</span><span class="o">=</span><span class="n">ret</span><span class="p">,</span>
@@ -9338,214 +9493,253 @@ the site of the alphabetically first device reporting a prefix is used.</p>
         <span class="n">filter_by_name</span><span class="o">=</span><span class="n">filter_by_name</span><span class="p">,</span>
         <span class="n">filter_by_description</span><span class="o">=</span><span class="n">filter_by_description</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="n">devices</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">device</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ret</span>
 
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"collecting live prefix candidates"</span><span class="p">)</span>
-    <span class="n">ignore_ranges</span> <span class="o">=</span> <span class="n">ignore_ranges</span> <span class="ow">or</span> <span class="n">DEFAULT_IGNORE_RANGES</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ignore_ranges</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="n">ignore_ranges</span> <span class="o">=</span> <span class="p">[</span><span class="n">ignore_ranges</span><span class="p">]</span>
-    <span class="n">ignore_nets</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_network</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">prefix</span><span class="p">),</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">for</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="n">ignore_ranges</span>
-    <span class="p">]</span>
-    <span class="n">filter_prefix_net</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_network</span><span class="p">(</span><span class="n">filter_by_prefix</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">filter_by_prefix</span>
-        <span class="k">else</span> <span class="kc">None</span>
-    <span class="p">)</span>
-    <span class="n">desired_prefixes</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">live_prefixes</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">prefix_devices</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">device_name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">normalised_live_all</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">device_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">nb_devices</span><span class="p">:</span>
+    <span class="n">failed_devices</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">failed_devices</span><span class="p">:</span>
             <span class="k">continue</span>
-        <span class="n">site_id</span> <span class="o">=</span> <span class="n">nb_devices</span><span class="p">[</span><span class="n">device_name</span><span class="p">]</span>
-        <span class="k">for</span> <span class="n">interface_data</span> <span class="ow">in</span> <span class="n">normalised_live_all</span><span class="p">[</span><span class="n">device_name</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
-            <span class="n">vrf_name</span> <span class="o">=</span> <span class="n">interface_data</span><span class="p">[</span><span class="s2">"vrf"</span><span class="p">]</span>
-            <span class="k">if</span> <span class="n">ignore_vrf</span><span class="p">:</span>
-                <span class="n">vrf_name</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="k">elif</span> <span class="n">vrf_name</span> <span class="ow">and</span> <span class="n">vrf_name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"global"</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">]:</span>
-                <span class="n">vrf_name</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="k">for</span> <span class="n">address_data</span> <span class="ow">in</span> <span class="p">(</span><span class="n">interface_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ipv4_addresses"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span> <span class="o">+</span> <span class="p">(</span>
-                <span class="n">interface_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ipv6_addresses"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
-            <span class="p">):</span>
-                <span class="n">address</span> <span class="o">=</span> <span class="n">address_data</span><span class="p">[</span><span class="s2">"ip"</span><span class="p">]</span>
-                <span class="n">prefix_net</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_interface</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">address</span><span class="p">))</span><span class="o">.</span><span class="n">network</span>
-                <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
-                    <span class="n">prefix_net</span><span class="o">.</span><span class="n">version</span> <span class="o">==</span> <span class="n">ignore_net</span><span class="o">.</span><span class="n">version</span>
-                    <span class="ow">and</span> <span class="n">prefix_net</span><span class="o">.</span><span class="n">subnet_of</span><span class="p">(</span><span class="n">ignore_net</span><span class="p">)</span>
-                    <span class="k">for</span> <span class="n">ignore_net</span> <span class="ow">in</span> <span class="n">ignore_nets</span>
-                <span class="p">):</span>
-                    <span class="k">continue</span>
-                <span class="k">if</span> <span class="n">filter_prefix_net</span> <span class="ow">and</span> <span class="p">(</span>
-                    <span class="n">prefix_net</span><span class="o">.</span><span class="n">version</span> <span class="o">!=</span> <span class="n">filter_prefix_net</span><span class="o">.</span><span class="n">version</span>
-                    <span class="ow">or</span> <span class="ow">not</span> <span class="n">prefix_net</span><span class="o">.</span><span class="n">subnet_of</span><span class="p">(</span><span class="n">filter_prefix_net</span><span class="p">)</span>
-                <span class="p">):</span>
-                    <span class="k">continue</span>
-                <span class="n">prefix</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">prefix_net</span><span class="p">)</span>
-                <span class="n">key</span> <span class="o">=</span> <span class="n">prefix</span> <span class="k">if</span> <span class="n">ignore_vrf</span> <span class="k">else</span> <span class="p">(</span><span class="n">prefix</span><span class="p">,</span> <span class="n">vrf_name</span><span class="p">)</span>
-                <span class="c1"># Keep every contributor before shared prefixes are deduplicated.</span>
-                <span class="n">prefix_devices</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">device_name</span><span class="p">)</span>
-                <span class="n">desired_prefixes</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span>
-                    <span class="n">key</span><span class="p">,</span>
-                    <span class="p">{</span><span class="s2">"prefix"</span><span class="p">:</span> <span class="n">prefix</span><span class="p">,</span> <span class="s2">"vrf"</span><span class="p">:</span> <span class="n">vrf_name</span><span class="p">,</span> <span class="s2">"site"</span><span class="p">:</span> <span class="n">site_id</span><span class="p">},</span>
-                <span class="p">)</span>
+        <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">live_interfaces</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">device</span><span class="si">}</span><span class="s2"> - no live interface data returned"</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+            <span class="n">failed_devices</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+            <span class="k">continue</span>
 
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">desired_prefixes</span><span class="p">:</span>
+        <span class="n">identities</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">interface</span> <span class="ow">in</span> <span class="n">live_interfaces</span><span class="p">[</span><span class="n">device</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">vrf</span> <span class="o">=</span> <span class="n">interface</span><span class="p">[</span><span class="s2">"vrf"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">""</span>
+            <span class="k">if</span> <span class="n">ignore_vrf</span> <span class="ow">or</span> <span class="n">vrf</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"global"</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">):</span>
+                <span class="n">vrf</span> <span class="o">=</span> <span class="s2">""</span>
+            <span class="k">for</span> <span class="n">address</span> <span class="ow">in</span> <span class="p">(</span><span class="n">interface</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ipv4_addresses"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span> <span class="o">+</span> <span class="p">(</span>
+                <span class="n">interface</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ipv6_addresses"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+            <span class="p">):</span>
+                <span class="n">network</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_interface</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">address</span><span class="p">[</span><span class="s2">"ip"</span><span class="p">]))</span><span class="o">.</span><span class="n">network</span>
+                <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
+                    <span class="n">network</span><span class="o">.</span><span class="n">version</span> <span class="o">==</span> <span class="n">ignored</span><span class="o">.</span><span class="n">version</span>
+                    <span class="ow">and</span> <span class="n">network</span><span class="o">.</span><span class="n">subnet_of</span><span class="p">(</span><span class="n">ignored</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">ignored</span> <span class="ow">in</span> <span class="n">ignore_nets</span>
+                <span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="n">filter_net</span> <span class="ow">and</span> <span class="p">(</span>
+                    <span class="n">network</span><span class="o">.</span><span class="n">version</span> <span class="o">!=</span> <span class="n">filter_net</span><span class="o">.</span><span class="n">version</span>
+                    <span class="ow">or</span> <span class="ow">not</span> <span class="n">network</span><span class="o">.</span><span class="n">subnet_of</span><span class="p">(</span><span class="n">filter_net</span><span class="p">)</span>
+                <span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="n">identities</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="nb">str</span><span class="p">(</span><span class="n">network</span><span class="p">),</span> <span class="n">vrf</span><span class="p">))</span>
+
+        <span class="c1"># An empty entry identifies successful collection with no candidates.</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">ignore_site</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"site"</span><span class="p">:</span> <span class="n">device_sites</span><span class="p">[</span><span class="n">device</span><span class="p">]}</span>
+        <span class="n">live_prefixes</span><span class="p">[</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">identities</span><span class="p">),</span> <span class="n">fields</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">live_prefixes</span><span class="p">[</span><span class="n">device</span><span class="p">]:</span>
+            <span class="n">prefix_devices</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">failed_devices</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">live_prefixes</span><span class="p">:</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="n">ret</span>
+
+    <span class="c1"># Prefix existence is independent of device interface/IP assignments.</span>
+    <span class="n">records</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">prefix_devices</span><span class="p">:</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"collected </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">prefix_devices</span><span class="p">)</span><span class="si">}</span><span class="s2"> unique prefix candidate(s)"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
+            <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">prefixes</span><span class="p">,</span>
+            <span class="n">prefix</span><span class="o">=</span><span class="nb">sorted</span><span class="p">({</span><span class="n">prefix</span> <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">prefix_devices</span><span class="p">}),</span>
+            <span class="n">fields</span><span class="o">=</span><span class="s2">"id,prefix,vrf,scope_type,scope_id"</span><span class="p">,</span>
+        <span class="p">):</span>
+            <span class="n">vrf</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">ignore_vrf</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">record</span><span class="o">.</span><span class="n">vrf</span> <span class="k">else</span> <span class="n">record</span><span class="o">.</span><span class="n">vrf</span><span class="o">.</span><span class="n">name</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">prefix</span><span class="p">,</span> <span class="n">vrf</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">prefix_devices</span> <span class="ow">and</span> <span class="p">(</span>
+                <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">records</span> <span class="ow">or</span> <span class="n">record</span><span class="o">.</span><span class="n">id</span> <span class="o">&lt;</span> <span class="n">records</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">id</span>
+            <span class="p">):</span>
+                <span class="n">records</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">record</span>
+    <span class="n">current_fields</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">ignore_site</span><span class="p">:</span>
+            <span class="n">fields</span><span class="p">[</span><span class="s2">"site"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">record</span><span class="o">.</span><span class="n">scope_id</span> <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">scope_type</span> <span class="o">==</span> <span class="s2">"dcim.site"</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="p">)</span>
+        <span class="n">current_fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">fields</span>
+
+    <span class="c1"># Project shared records onto each device so site drift stays device-specific.</span>
+    <span class="n">netbox_prefixes</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">device</span><span class="p">:</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">current_fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">prefixes</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">records</span><span class="p">}</span>
+        <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">prefixes</span> <span class="ow">in</span> <span class="n">live_prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">}</span>
+
+    <span class="n">diff</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_diff</span><span class="p">(</span><span class="n">live_prefixes</span><span class="p">,</span> <span class="n">netbox_prefixes</span><span class="p">)</span>
+    <span class="n">required_vrfs</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">vrf</span>
+        <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">vrf</span> <span class="ow">in</span> <span class="n">prefix_devices</span>
+        <span class="k">if</span> <span class="n">vrf</span> <span class="ow">and</span> <span class="p">(</span><span class="n">prefix</span><span class="p">,</span> <span class="n">vrf</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">records</span>
+    <span class="p">}</span>
+    <span class="n">vrf_ids</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">required_vrfs</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">vrf</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
+            <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">vrfs</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="nb">sorted</span><span class="p">(</span><span class="n">required_vrfs</span><span class="p">),</span> <span class="n">fields</span><span class="o">=</span><span class="s2">"id,name"</span>
+        <span class="p">):</span>
+            <span class="k">if</span> <span class="n">vrf</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">required_vrfs</span><span class="p">:</span>
+                <span class="n">vrf_ids</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">vrf</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">vrf</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+    <span class="n">missing_vrfs</span> <span class="o">=</span> <span class="n">required_vrfs</span> <span class="o">-</span> <span class="n">vrf_ids</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">vrf</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">missing_vrfs</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"required VRF '</span><span class="si">{</span><span class="n">vrf</span><span class="si">}</span><span class="s2">' not found in NetBox; sync VRFs before prefixes"</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">vrf</span><span class="p">),</span> <span class="n">contributors</span> <span class="ow">in</span> <span class="n">prefix_devices</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">vrf</span> <span class="ow">in</span> <span class="n">missing_vrfs</span><span class="p">:</span>
+            <span class="n">failed_devices</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">contributors</span><span class="p">)</span>
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">failed_devices</span><span class="p">)</span>
+
+    <span class="n">labels</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">prefixes</span> <span class="ow">in</span> <span class="n">live_prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">prefix</span> <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">prefixes</span><span class="p">)</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="p">(</span><span class="n">prefix</span><span class="p">,</span> <span class="n">vrf</span><span class="p">):</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2"> (VRF: </span><span class="si">{</span><span class="n">vrf</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'global'</span><span class="si">}</span><span class="s2">)"</span>
+                <span class="k">if</span> <span class="n">counts</span><span class="p">[</span><span class="n">prefix</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">1</span>
+                <span class="k">else</span> <span class="n">prefix</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">vrf</span> <span class="ow">in</span> <span class="n">prefixes</span>
+        <span class="p">}</span>
+        <span class="n">labels</span><span class="p">[</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="n">names</span>
+        <span class="n">actions</span> <span class="o">=</span> <span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">]</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"create"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]),</span>
+            <span class="s2">"update"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="n">names</span><span class="p">[</span><span class="n">key</span><span class="p">]:</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">][</span><span class="n">key</span><span class="p">]</span>
+                <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">])</span>
+            <span class="p">},</span>
+            <span class="s2">"delete"</span><span class="p">:</span> <span class="p">[],</span>
+            <span class="s2">"in_sync"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"in_sync"</span><span class="p">]),</span>
+        <span class="p">}</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"created"</span><span class="p">:</span> <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"create"</span><span class="p">]</span> <span class="k">if</span> <span class="n">dry_run</span> <span class="k">else</span> <span class="p">[],</span>
+            <span class="s2">"updated"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"update"</span><span class="p">])</span> <span class="k">if</span> <span class="n">dry_run</span> <span class="k">else</span> <span class="p">[],</span>
+            <span class="s2">"deleted"</span><span class="p">:</span> <span class="p">[],</span>
+            <span class="s2">"in_sync"</span><span class="p">:</span> <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"in_sync"</span><span class="p">],</span>
+        <span class="p">}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">prefix_devices</span><span class="p">:</span>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"no prefixes found in live data"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">ret</span>
-    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"collected </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">desired_prefixes</span><span class="p">)</span><span class="si">}</span><span class="s2"> unique prefix candidate(s)"</span><span class="p">)</span>
-
-    <span class="n">nb_prefixes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
-        <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">prefixes</span><span class="p">,</span>
-        <span class="n">prefix</span><span class="o">=</span><span class="nb">sorted</span><span class="p">({</span><span class="n">item</span><span class="p">[</span><span class="s2">"prefix"</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">desired_prefixes</span><span class="o">.</span><span class="n">values</span><span class="p">()}),</span>
-        <span class="n">fields</span><span class="o">=</span><span class="s2">"id,prefix,vrf,scope_type,scope_id"</span><span class="p">,</span>
-    <span class="p">)</span>
-    <span class="n">create_prefixes</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="n">update_prefixes</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">desired</span> <span class="ow">in</span> <span class="n">desired_prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="n">matching</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">prefix</span>
-            <span class="k">for</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="n">nb_prefixes</span>
-            <span class="k">if</span> <span class="n">prefix</span><span class="o">.</span><span class="n">prefix</span> <span class="o">==</span> <span class="n">desired</span><span class="p">[</span><span class="s2">"prefix"</span><span class="p">]</span>
-            <span class="ow">and</span> <span class="p">(</span>
-                <span class="n">ignore_vrf</span>
-                <span class="ow">or</span> <span class="p">(</span><span class="n">prefix</span><span class="o">.</span><span class="n">vrf</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">prefix</span><span class="o">.</span><span class="n">vrf</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="n">desired</span><span class="p">[</span><span class="s2">"vrf"</span><span class="p">]</span>
-            <span class="p">)</span>
-        <span class="p">]</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">matching</span><span class="p">:</span>
-            <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"prefix"</span><span class="p">:</span> <span class="n">desired</span><span class="p">[</span><span class="s2">"prefix"</span><span class="p">]}</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">ignore_site</span><span class="p">:</span>
-                <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-                    <span class="p">{</span><span class="s2">"scope_type"</span><span class="p">:</span> <span class="s2">"dcim.site"</span><span class="p">,</span> <span class="s2">"scope_id"</span><span class="p">:</span> <span class="n">desired</span><span class="p">[</span><span class="s2">"site"</span><span class="p">]}</span>
-                <span class="p">)</span>
-            <span class="n">create_prefixes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">payload</span>
-            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">prefix_devices</span><span class="p">[</span><span class="n">key</span><span class="p">]:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"create"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">desired</span><span class="p">[</span><span class="s2">"prefix"</span><span class="p">])</span>
-            <span class="k">continue</span>
-
-        <span class="n">current</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">matching</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">prefix</span><span class="p">:</span> <span class="n">prefix</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
-        <span class="n">current_site</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="nb">getattr</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="s2">"scope_id"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-            <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="s2">"scope_type"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"dcim.site"</span>
-            <span class="k">else</span> <span class="kc">None</span>
-        <span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">ignore_site</span> <span class="ow">and</span> <span class="n">current_site</span> <span class="o">!=</span> <span class="n">desired</span><span class="p">[</span><span class="s2">"site"</span><span class="p">]:</span>
-            <span class="n">update_prefixes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-                <span class="s2">"id"</span><span class="p">:</span> <span class="n">current</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
-                <span class="s2">"scope_type"</span><span class="p">:</span> <span class="s2">"dcim.site"</span><span class="p">,</span>
-                <span class="s2">"scope_id"</span><span class="p">:</span> <span class="n">desired</span><span class="p">[</span><span class="s2">"site"</span><span class="p">],</span>
-            <span class="p">}</span>
-            <span class="n">changes</span> <span class="o">=</span> <span class="p">{</span>
-                <span class="s2">"site"</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">"old_value"</span><span class="p">:</span> <span class="n">current_site</span><span class="p">,</span>
-                    <span class="s2">"new_value"</span><span class="p">:</span> <span class="n">desired</span><span class="p">[</span><span class="s2">"site"</span><span class="p">],</span>
-                <span class="p">}</span>
-            <span class="p">}</span>
-            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">prefix_devices</span><span class="p">[</span><span class="n">key</span><span class="p">]:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"update"</span><span class="p">][</span><span class="n">desired</span><span class="p">[</span><span class="s2">"prefix"</span><span class="p">]]</span> <span class="o">=</span> <span class="n">changes</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">prefix_devices</span><span class="p">[</span><span class="n">key</span><span class="p">]:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"in_sync"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">desired</span><span class="p">[</span><span class="s2">"prefix"</span><span class="p">])</span>
-
-    <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">for</span> <span class="n">action</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"create"</span><span class="p">,</span> <span class="s2">"in_sync"</span><span class="p">):</span>
-            <span class="n">actions</span><span class="p">[</span><span class="n">action</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="n">action</span><span class="p">]))</span>
-        <span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"created"</span><span class="p">]</span> <span class="o">=</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"updated"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">])</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"in_sync"</span><span class="p">]</span> <span class="o">=</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"in_sync"</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">dry_run</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="n">ret</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">sync_diff_has_changes</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">):</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"no prefix sync changes required"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">ret</span>
-    <span class="k">if</span> <span class="n">with_approval</span><span class="p">:</span>
-        <span class="c1"># Review shared objects once, while returning each device's own preview.</span>
-        <span class="n">approval_preview</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="n">action</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span>
-                <span class="p">{</span>
-                    <span class="n">prefix</span>
-                    <span class="k">for</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
-                    <span class="k">for</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="n">action</span><span class="p">]</span>
-                <span class="p">}</span>
-            <span class="p">)</span>
-            <span class="k">for</span> <span class="n">action</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"created"</span><span class="p">,</span> <span class="s2">"updated"</span><span class="p">,</span> <span class="s2">"deleted"</span><span class="p">,</span> <span class="s2">"in_sync"</span><span class="p">)</span>
-        <span class="p">}</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">review_sync_task_result</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"prefix sync"</span><span class="p">,</span> <span class="n">approval_preview</span><span class="p">):</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">"skipped"</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">dry_run</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"review declined; changes were not applied"</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">ret</span>
-    <span class="c1"># Preview actions are planned; live results must contain only completed writes.</span>
-    <span class="k">for</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
-        <span class="n">actions</span><span class="p">[</span><span class="s2">"created"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="n">actions</span><span class="p">[</span><span class="s2">"updated"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">vrf_ids</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">create_prefixes</span><span class="p">):</span>
-        <span class="n">vrf_name</span> <span class="o">=</span> <span class="n">desired_prefixes</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="s2">"vrf"</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">vrf_name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">continue</span>
-        <span class="k">if</span> <span class="n">vrf_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">vrf_ids</span><span class="p">:</span>
-            <span class="n">vrf_ids</span><span class="p">[</span><span class="n">vrf_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolve_vrf</span><span class="p">(</span><span class="n">vrf_name</span><span class="p">,</span> <span class="n">nb</span><span class="p">,</span> <span class="n">job</span><span class="p">,</span> <span class="n">ret</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">vrf_ids</span><span class="p">[</span><span class="n">vrf_name</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">create_prefixes</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-            <span class="k">continue</span>
-        <span class="n">create_prefixes</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="s2">"vrf"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vrf_ids</span><span class="p">[</span><span class="n">vrf_name</span><span class="p">]</span>
 
-    <span class="k">if</span> <span class="n">update_prefixes</span><span class="p">:</span>
-        <span class="n">update_items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">update_prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
-        <span class="n">total_batches</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">update_items</span><span class="p">)</span> <span class="o">+</span> <span class="n">batch_size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="n">batch_size</span>
-        <span class="k">for</span> <span class="n">batch_start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">update_items</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">):</span>
-            <span class="n">batch</span> <span class="o">=</span> <span class="n">update_items</span><span class="p">[</span><span class="n">batch_start</span> <span class="p">:</span> <span class="n">batch_start</span> <span class="o">+</span> <span class="n">batch_size</span><span class="p">]</span>
-            <span class="n">batch_number</span> <span class="o">=</span> <span class="n">batch_start</span> <span class="o">//</span> <span class="n">batch_size</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="c1"># Devices were sorted before collection. The first contributor selects</span>
+    <span class="c1"># the shared write, and only matching contributors receive credit.</span>
+    <span class="n">updates</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">creates</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">contributors</span> <span class="ow">in</span> <span class="n">prefix_devices</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">prefix</span><span class="p">,</span> <span class="n">vrf</span> <span class="o">=</span> <span class="n">key</span>
+        <span class="k">if</span> <span class="n">vrf</span> <span class="ow">in</span> <span class="n">missing_vrfs</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">winner</span> <span class="o">=</span> <span class="n">contributors</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="n">live_prefixes</span><span class="p">[</span><span class="n">winner</span><span class="p">][</span><span class="n">key</span><span class="p">]</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">records</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">fields</span> <span class="o">==</span> <span class="n">current_fields</span><span class="p">[</span><span class="n">key</span><span class="p">]:</span>
+            <span class="k">continue</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">record</span><span class="o">.</span><span class="n">id</span><span class="p">}</span> <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"prefix"</span><span class="p">:</span> <span class="n">prefix</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">vrf</span><span class="p">:</span>
+            <span class="n">payload</span><span class="p">[</span><span class="s2">"vrf"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vrf_ids</span><span class="p">[</span><span class="n">vrf</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">ignore_site</span><span class="p">:</span>
+            <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">scope_type</span><span class="o">=</span><span class="s2">"dcim.site"</span><span class="p">,</span> <span class="n">scope_id</span><span class="o">=</span><span class="n">fields</span><span class="p">[</span><span class="s2">"site"</span><span class="p">])</span>
+        <span class="n">satisfied</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">device</span>
+            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">contributors</span>
+            <span class="k">if</span> <span class="n">live_prefixes</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">key</span><span class="p">]</span> <span class="o">==</span> <span class="n">fields</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">creates</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">key</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">satisfied</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">updates</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">key</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">satisfied</span><span class="p">))</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">updates</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">creates</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">missing_vrfs</span><span class="p">:</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"no prefix sync changes required"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ret</span>
+    <span class="k">if</span> <span class="n">with_approval</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">review_sync_task_result</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"prefix sync"</span><span class="p">,</span> <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">):</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">"skipped"</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">dry_run</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"review declined; changes were not applied"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"created"</span><span class="p">]</span> <span class="o">=</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"updated"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="s2">"update"</span><span class="p">])</span>
+        <span class="k">return</span> <span class="n">ret</span>
+
+    <span class="k">if</span> <span class="n">updates</span><span class="p">:</span>
+        <span class="n">total_batches</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">updates</span><span class="p">)</span> <span class="o">+</span> <span class="n">batch_size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="n">batch_size</span>
+        <span class="k">for</span> <span class="n">offset</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">updates</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">):</span>
+            <span class="n">batch</span> <span class="o">=</span> <span class="n">updates</span><span class="p">[</span><span class="n">offset</span> <span class="p">:</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">batch_size</span><span class="p">]</span>
+            <span class="n">batch_number</span> <span class="o">=</span> <span class="n">offset</span> <span class="o">//</span> <span class="n">batch_size</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="n">payloads</span> <span class="o">=</span> <span class="p">[</span><span class="n">payload</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">]</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"updating prefix batch </span><span class="si">{</span><span class="n">batch_number</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">total_batches</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span><span class="si">}</span><span class="s2"> prefix(es))"</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
             <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">prefixes</span><span class="o">.</span><span class="n">update</span><span class="p">([</span><span class="n">payload</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">payload</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">])</span>
+                <span class="n">written</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">prefixes</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">payloads</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"failed to update prefix batch </span><span class="si">{</span><span class="n">batch_number</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">total_batches</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">written</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">written</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">):</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"failed to update prefix batch </span><span class="si">{</span><span class="n">batch_number</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">total_batches</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">error</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'incomplete response'</span><span class="si">}</span><span class="s2">"</span>
                 <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
                 <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-                <span class="k">return</span> <span class="n">ret</span>
-            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
-                <span class="c1"># Report a completed shared write to all of its contributors.</span>
-                <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">prefix_devices</span><span class="p">[</span><span class="n">key</span><span class="p">]:</span>
-                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"updated"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                        <span class="n">desired_prefixes</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="s2">"prefix"</span><span class="p">]</span>
-                    <span class="p">)</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"updated </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">update_prefixes</span><span class="p">)</span><span class="si">}</span><span class="s2"> prefix(es)"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">create_prefixes</span><span class="p">:</span>
-        <span class="n">create_items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">create_prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
-        <span class="n">total_batches</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">create_items</span><span class="p">)</span> <span class="o">+</span> <span class="n">batch_size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="n">batch_size</span>
-        <span class="k">for</span> <span class="n">batch_start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">create_items</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">):</span>
-            <span class="n">batch</span> <span class="o">=</span> <span class="n">create_items</span><span class="p">[</span><span class="n">batch_start</span> <span class="p">:</span> <span class="n">batch_start</span> <span class="o">+</span> <span class="n">batch_size</span><span class="p">]</span>
-            <span class="n">batch_number</span> <span class="o">=</span> <span class="n">batch_start</span> <span class="o">//</span> <span class="n">batch_size</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">devices</span> <span class="ow">in</span> <span class="n">updates</span><span class="p">[</span><span class="n">offset</span><span class="p">:]</span> <span class="o">+</span> <span class="n">creates</span><span class="p">:</span>
+                    <span class="n">failed_devices</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span>
+                <span class="k">break</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">devices</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"updated"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">labels</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">key</span><span class="p">])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"updated </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">updates</span><span class="p">)</span><span class="si">}</span><span class="s2"> prefix(es)"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">creates</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">ret</span><span class="o">.</span><span class="n">failed</span><span class="p">:</span>
+        <span class="n">total_batches</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">creates</span><span class="p">)</span> <span class="o">+</span> <span class="n">batch_size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="n">batch_size</span>
+        <span class="k">for</span> <span class="n">offset</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">creates</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">):</span>
+            <span class="n">batch</span> <span class="o">=</span> <span class="n">creates</span><span class="p">[</span><span class="n">offset</span> <span class="p">:</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">batch_size</span><span class="p">]</span>
+            <span class="n">batch_number</span> <span class="o">=</span> <span class="n">offset</span> <span class="o">//</span> <span class="n">batch_size</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="n">payloads</span> <span class="o">=</span> <span class="p">[</span><span class="n">payload</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">]</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"creating prefix batch </span><span class="si">{</span><span class="n">batch_number</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">total_batches</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span><span class="si">}</span><span class="s2"> prefix(es))"</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
             <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">prefixes</span><span class="o">.</span><span class="n">create</span><span class="p">([</span><span class="n">payload</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">payload</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">])</span>
+                <span class="n">written</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">prefixes</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">payloads</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"failed to create prefix batch </span><span class="si">{</span><span class="n">batch_number</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">total_batches</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">written</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">written</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">):</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"failed to create prefix batch </span><span class="si">{</span><span class="n">batch_number</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">total_batches</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">error</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'incomplete response'</span><span class="si">}</span><span class="s2">"</span>
                 <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
                 <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-                <span class="k">return</span> <span class="n">ret</span>
-            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
-                <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">prefix_devices</span><span class="p">[</span><span class="n">key</span><span class="p">]:</span>
-                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"created"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                        <span class="n">desired_prefixes</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="s2">"prefix"</span><span class="p">]</span>
-                    <span class="p">)</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"created </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">create_prefixes</span><span class="p">)</span><span class="si">}</span><span class="s2"> prefix(es)"</span><span class="p">)</span>
+                <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">devices</span> <span class="ow">in</span> <span class="n">creates</span><span class="p">[</span><span class="n">offset</span><span class="p">:]:</span>
+                    <span class="n">failed_devices</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span>
+                <span class="k">break</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">devices</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"created"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">labels</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">key</span><span class="p">])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"created </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">creates</span><span class="p">)</span><span class="si">}</span><span class="s2"> prefix(es)"</span><span class="p">)</span>
 
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">failed_devices</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
-        <span class="k">for</span> <span class="n">action</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">:</span>
-            <span class="n">actions</span><span class="p">[</span><span class="n">action</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">actions</span><span class="p">[</span><span class="n">action</span><span class="p">]))</span>
-
-    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"device prefix sync complete"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">actions</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">values</span><span class="o">.</span><span class="n">sort</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">ret</span><span class="o">.</span><span class="n">failed</span><span class="p">:</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"device prefix sync complete"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">ret</span>
 </code></pre></div></td></tr></table></div>
             </details>

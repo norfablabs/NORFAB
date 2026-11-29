@@ -6902,6 +6902,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8385,6 +8413,8 @@ a supported TTP <code>vlans</code> getter. Run
 <a href="../services_netbox_service_tasks_sync_device_interfaces/"><code>sync_device_interfaces</code></a>
 first if their interfaces are missing.</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¤</a></h2>
+<p>Devices without a matching VLAN parser are listed in <code>resources_unsupported</code>
+and omitted from the result and diff.</p>
 <p>Each worker returns <code>created</code>, <code>updated</code>, <code>deleted</code>, and <code>in_sync</code> lists per
 device. All references use <code>scope:VID</code>, such as <code>group:CAMPUS:100</code>. Membership
 changes place the affected VLAN in <code>updated</code>. A newly created VLAN can also appear
@@ -8893,7 +8923,8 @@ replace existing NetBox names.</p>
             <td>
               <div class="doc-md-description">
                 <p>Per-device created, updated, deleted and in_sync references.
-Diff contains per-device VLAN actions by scope and interface field changes.</p>
+Diff contains per-device VLAN actions by scope and interface field changes.
+Devices without a VLAN parser are listed in <code>resources_unsupported</code>.</p>
               </div>
             </td>
           </tr>
@@ -9691,7 +9722,20 @@ Diff contains per-device VLAN actions by scope and interface field changes.</p>
 <span class="normal">1294</span>
 <span class="normal">1295</span>
 <span class="normal">1296</span>
-<span class="normal">1297</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">1297</span>
+<span class="normal">1298</span>
+<span class="normal">1299</span>
+<span class="normal">1300</span>
+<span class="normal">1301</span>
+<span class="normal">1302</span>
+<span class="normal">1303</span>
+<span class="normal">1304</span>
+<span class="normal">1305</span>
+<span class="normal">1306</span>
+<span class="normal">1307</span>
+<span class="normal">1308</span>
+<span class="normal">1309</span>
+<span class="normal">1310</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">SyncVlansInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">SyncVlansResult</span><span class="p">,</span>
@@ -9764,6 +9808,7 @@ Diff contains per-device VLAN actions by scope and interface field changes.</p>
 <span class="sd">    Returns:</span>
 <span class="sd">        Result: Per-device created, updated, deleted and in_sync references.</span>
 <span class="sd">            Diff contains per-device VLAN actions by scope and interface field changes.</span>
+<span class="sd">            Devices without a VLAN parser are listed in ``resources_unsupported``.</span>
 <span class="sd">    """</span>
     <span class="n">instance</span> <span class="o">=</span> <span class="n">instance</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_instance</span>
     <span class="n">ret</span> <span class="o">=</span> <span class="n">Result</span><span class="p">(</span>
@@ -9857,6 +9902,7 @@ Diff contains per-device VLAN actions by scope and interface field changes.</p>
     <span class="p">)</span>
     <span class="n">live_by_device</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">worker</span><span class="p">,</span> <span class="n">response</span> <span class="ow">in</span> <span class="n">parsed</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">response</span><span class="p">[</span><span class="s2">"resources_unsupported"</span><span class="p">])</span>
         <span class="n">resources_failed</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resources_failed"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
         <span class="k">if</span> <span class="n">resources_failed</span><span class="p">:</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
@@ -9874,6 +9920,14 @@ Diff contains per-device VLAN actions by scope and interface field changes.</p>
             <span class="k">continue</span>
         <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">records</span> <span class="ow">in</span> <span class="n">response</span><span class="p">[</span><span class="s2">"result"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">live_by_device</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">records</span><span class="p">)</span>
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">:</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="s2">"TTP getter 'vlans' does not support: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
     <span class="n">live_vlans</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">interface_names_by_device</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">records</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">live_by_device</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
@@ -9976,6 +10030,9 @@ Diff contains per-device VLAN actions by scope and interface field changes.</p>
             <span class="n">fields</span><span class="o">=</span><span class="s2">"id,name,vid_ranges,scope_type,scope_id,scope"</span><span class="p">,</span>
         <span class="p">):</span>
             <span class="n">groups</span><span class="p">[</span><span class="n">group</span><span class="o">.</span><span class="n">id</span><span class="p">]</span> <span class="o">=</span> <span class="n">group</span>
+    <span class="c1"># Exit successfully when none of the selected devices supports VLAN parsing.</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">ret</span><span class="o">.</span><span class="n">errors</span> <span class="ow">and</span> <span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="o">.</span><span class="n">issubset</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">ret</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">live_by_device</span><span class="p">:</span>
         <span class="n">message</span> <span class="o">=</span> <span class="s2">"no live VLAN data collected"</span>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>

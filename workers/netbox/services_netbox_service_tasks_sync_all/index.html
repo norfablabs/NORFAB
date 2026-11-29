@@ -6880,6 +6880,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8350,9 +8378,9 @@
 fixed sequence:</p>
 <ol>
 <li><strong>inventory</strong> — calls <code>sync_device_inventory</code></li>
-<li><strong>prefixes</strong> — calls <code>sync_device_prefixes</code></li>
 <li><strong>interfaces</strong> — calls <code>sync_device_interfaces</code></li>
 <li><strong>vrfs</strong> — calls <code>sync_vrfs</code></li>
+<li><strong>prefixes</strong> — calls <code>sync_device_prefixes</code></li>
 <li><strong>vlans</strong> — calls <code>sync_vlans</code></li>
 <li><strong>ip_addresses</strong> — calls <code>sync_device_ip</code></li>
 <li><strong>vrrp</strong> — calls <code>sync_vrrp</code></li>
@@ -8360,6 +8388,10 @@ fixed sequence:</p>
 <li><strong>bgp_peerings</strong> — calls <code>sync_bgp_peerings</code></li>
 <li><strong>bgp_communities</strong> - calls <code>sync_bgp_community</code></li>
 </ol>
+<p>With VRF-aware prefix sync, the VRF stage provisions named VRFs before
+the prefix stage. A dry run previews VRF creation and still reports
+VRFs that the prefix stage needs but cannot find in NetBox. If you disable
+the VRF stage, provision the required VRFs beforehand.</p>
 <h2 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">¤</a></h2>
 <p>The <code>sync_all</code> task orchestrates ten subordinate sync tasks in sequence. Each task collects live device data,
 compares it against NetBox state, and applies reconciliation operations. When <code>dry_run=True</code>, all tasks preview changes
@@ -8438,6 +8470,11 @@ with the next stage:</p>
 <p>Keep <code>instance</code>, <code>timeout</code>, <code>devices</code>, <code>branch</code>, <code>dry_run</code>, and <code>with_approval</code>
 at the <code>sync_all</code> level rather than repeating them inside a task dictionary.</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¤</a></h2>
+<p>In <code>sync_all</code>, devices reported in <code>resources_failed</code> by the VRF task retain
+earlier stage results and skip later stages.</p>
+<p>If a sync stage lacks a parser for a device's platform, that stage's result is
+<code>None</code> for the device. The task names affected devices in <code>messages</code> and continues
+with the other stages.</p>
 <p>Both coordinated tasks include inventory, prefixes, interfaces, VRFs, VLANs, IP addresses, VRRP, BGP communities, BGP ASNs, and BGP peerings. Every selected device has all ten category keys. Disabled categories are <code>None</code>; failed categories are <code>False</code>. Sync results contain child task summaries or dry-run previews, while checks return booleans for drift state. The <code>diff</code> dictionary retains child dry-run details under the same category keys, with <code>None</code> for unexecuted checks or stages. MAC synchronization is available through its standalone task.</p>
 <p>The result structure aggregates the outcomes of all ten subordinate sync tasks. When <code>dry_run=True</code> the same structure is returned but no changes are written to NetBox. Prefix results contain only prefixes reported by the current device. The VLAN category contains the current device's <code>created</code>, <code>updated</code>, <code>deleted</code>, and <code>in_sync</code> reference lists. The VRF category retains separate <code>vrfs</code>, <code>route_targets</code>, <code>routing_policies</code>, and <code>interfaces</code> sections. VRF actions are reported only for devices observing the VRF. Interface actions are directly under <code>interfaces</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
@@ -8500,10 +8537,10 @@ at the <code>sync_all</code> level rather than repeating them inside a task dict
                 <span class="s2">"in_sync"</span><span class="p">:</span> <span class="p">[</span> <span class="o">...</span> <span class="p">],</span>
             <span class="p">},</span>
             <span class="s2">"vrrp"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"created"</span><span class="p">:</span> <span class="p">[</span> <span class="o">...</span> <span class="p">],</span>
-                <span class="s2">"updated"</span><span class="p">:</span> <span class="p">[</span> <span class="o">...</span> <span class="p">],</span>
-                <span class="s2">"deleted"</span><span class="p">:</span> <span class="p">[</span> <span class="o">...</span> <span class="p">],</span>
-                <span class="s2">"in_sync"</span><span class="p">:</span> <span class="p">[</span> <span class="o">...</span> <span class="p">],</span>
+                <span class="s2">"create"</span><span class="p">:</span> <span class="p">[</span> <span class="o">...</span> <span class="p">],</span>
+                <span class="s2">"update"</span><span class="p">:</span> <span class="p">{</span> <span class="o">...</span> <span class="p">},</span>
+                <span class="s2">"delete"</span><span class="p">:</span> <span class="p">[],</span>
+                <span class="s2">"in_sync"</span><span class="p">:</span> <span class="p">[</span> <span class="o">...</span> <span class="p">]</span>
             <span class="p">},</span>
             <span class="s2">"bgp_asns"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"created"</span><span class="p">:</span> <span class="p">[</span> <span class="o">...</span> <span class="p">],</span> <span class="s2">"updated"</span><span class="p">:</span> <span class="p">[</span> <span class="o">...</span> <span class="p">],</span> <span class="s2">"deleted"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"in_sync"</span><span class="p">:</span> <span class="p">[</span> <span class="o">...</span> <span class="p">]},</span>
             <span class="s2">"bgp_peerings"</span><span class="p">:</span> <span class="p">{</span>
@@ -8612,7 +8649,7 @@ nf#
     <div class="doc doc-contents first">
 
         <p>Synchronize all device data from live devices into NetBox in sequence:
-inventory, prefixes, interfaces, VRFs, VLANs, IP addresses, VRRP,
+inventory, interfaces, VRFs, prefixes, VLANs, IP addresses, VRRP,
 BGP communities, and BGP peerings.</p>
 <p>Pass <code>dry_run=True</code> to preview changes without writing to NetBox.
 Pass <code>with_approval=True</code> to have each sync stage run a dry-run preview,
@@ -8880,43 +8917,7 @@ to <code>False</code> to skip that task.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>norfab\workers\netbox_worker\devices_tasks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1585</span>
-<span class="normal">1586</span>
-<span class="normal">1587</span>
-<span class="normal">1588</span>
-<span class="normal">1589</span>
-<span class="normal">1590</span>
-<span class="normal">1591</span>
-<span class="normal">1592</span>
-<span class="normal">1593</span>
-<span class="normal">1594</span>
-<span class="normal">1595</span>
-<span class="normal">1596</span>
-<span class="normal">1597</span>
-<span class="normal">1598</span>
-<span class="normal">1599</span>
-<span class="normal">1600</span>
-<span class="normal">1601</span>
-<span class="normal">1602</span>
-<span class="normal">1603</span>
-<span class="normal">1604</span>
-<span class="normal">1605</span>
-<span class="normal">1606</span>
-<span class="normal">1607</span>
-<span class="normal">1608</span>
-<span class="normal">1609</span>
-<span class="normal">1610</span>
-<span class="normal">1611</span>
-<span class="normal">1612</span>
-<span class="normal">1613</span>
-<span class="normal">1614</span>
-<span class="normal">1615</span>
-<span class="normal">1616</span>
-<span class="normal">1617</span>
-<span class="normal">1618</span>
-<span class="normal">1619</span>
-<span class="normal">1620</span>
-<span class="normal">1621</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1621</span>
 <span class="normal">1622</span>
 <span class="normal">1623</span>
 <span class="normal">1624</span>
@@ -9492,7 +9493,107 @@ to <code>False</code> to skip that task.</p>
 <span class="normal">2194</span>
 <span class="normal">2195</span>
 <span class="normal">2196</span>
-<span class="normal">2197</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">2197</span>
+<span class="normal">2198</span>
+<span class="normal">2199</span>
+<span class="normal">2200</span>
+<span class="normal">2201</span>
+<span class="normal">2202</span>
+<span class="normal">2203</span>
+<span class="normal">2204</span>
+<span class="normal">2205</span>
+<span class="normal">2206</span>
+<span class="normal">2207</span>
+<span class="normal">2208</span>
+<span class="normal">2209</span>
+<span class="normal">2210</span>
+<span class="normal">2211</span>
+<span class="normal">2212</span>
+<span class="normal">2213</span>
+<span class="normal">2214</span>
+<span class="normal">2215</span>
+<span class="normal">2216</span>
+<span class="normal">2217</span>
+<span class="normal">2218</span>
+<span class="normal">2219</span>
+<span class="normal">2220</span>
+<span class="normal">2221</span>
+<span class="normal">2222</span>
+<span class="normal">2223</span>
+<span class="normal">2224</span>
+<span class="normal">2225</span>
+<span class="normal">2226</span>
+<span class="normal">2227</span>
+<span class="normal">2228</span>
+<span class="normal">2229</span>
+<span class="normal">2230</span>
+<span class="normal">2231</span>
+<span class="normal">2232</span>
+<span class="normal">2233</span>
+<span class="normal">2234</span>
+<span class="normal">2235</span>
+<span class="normal">2236</span>
+<span class="normal">2237</span>
+<span class="normal">2238</span>
+<span class="normal">2239</span>
+<span class="normal">2240</span>
+<span class="normal">2241</span>
+<span class="normal">2242</span>
+<span class="normal">2243</span>
+<span class="normal">2244</span>
+<span class="normal">2245</span>
+<span class="normal">2246</span>
+<span class="normal">2247</span>
+<span class="normal">2248</span>
+<span class="normal">2249</span>
+<span class="normal">2250</span>
+<span class="normal">2251</span>
+<span class="normal">2252</span>
+<span class="normal">2253</span>
+<span class="normal">2254</span>
+<span class="normal">2255</span>
+<span class="normal">2256</span>
+<span class="normal">2257</span>
+<span class="normal">2258</span>
+<span class="normal">2259</span>
+<span class="normal">2260</span>
+<span class="normal">2261</span>
+<span class="normal">2262</span>
+<span class="normal">2263</span>
+<span class="normal">2264</span>
+<span class="normal">2265</span>
+<span class="normal">2266</span>
+<span class="normal">2267</span>
+<span class="normal">2268</span>
+<span class="normal">2269</span>
+<span class="normal">2270</span>
+<span class="normal">2271</span>
+<span class="normal">2272</span>
+<span class="normal">2273</span>
+<span class="normal">2274</span>
+<span class="normal">2275</span>
+<span class="normal">2276</span>
+<span class="normal">2277</span>
+<span class="normal">2278</span>
+<span class="normal">2279</span>
+<span class="normal">2280</span>
+<span class="normal">2281</span>
+<span class="normal">2282</span>
+<span class="normal">2283</span>
+<span class="normal">2284</span>
+<span class="normal">2285</span>
+<span class="normal">2286</span>
+<span class="normal">2287</span>
+<span class="normal">2288</span>
+<span class="normal">2289</span>
+<span class="normal">2290</span>
+<span class="normal">2291</span>
+<span class="normal">2292</span>
+<span class="normal">2293</span>
+<span class="normal">2294</span>
+<span class="normal">2295</span>
+<span class="normal">2296</span>
+<span class="normal">2297</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">SyncAllInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">SyncAllResult</span><span class="p">,</span>
@@ -9520,7 +9621,7 @@ to <code>False</code> to skip that task.</p>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Synchronize all device data from live devices into NetBox in sequence:</span>
-<span class="sd">    inventory, prefixes, interfaces, VRFs, VLANs, IP addresses, VRRP,</span>
+<span class="sd">    inventory, interfaces, VRFs, prefixes, VLANs, IP addresses, VRRP,</span>
 <span class="sd">    BGP communities, and BGP peerings.</span>
 
 <span class="sd">    Pass ``dry_run=True`` to preview changes without writing to NetBox.</span>
@@ -9642,12 +9743,18 @@ to <code>False</code> to skip that task.</p>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"inventory sync completed with errors"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">inventory_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"inventory"</span><span class="p">]</span> <span class="o">=</span> <span class="n">inventory_result</span><span class="o">.</span><span class="n">diff</span>
+        <span class="k">if</span> <span class="n">inventory_result</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Skipped inventory sync for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">inventory_result</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">inventory_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">inventory_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">inventory_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"inventory"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">inventory_result</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">:</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"inventory"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
                 <span class="s2">"sync all stopped because device inventory sync failed"</span><span class="p">,</span>
@@ -9673,55 +9780,6 @@ to <code>False</code> to skip that task.</p>
             <span class="p">)</span>
             <span class="k">return</span> <span class="n">ret</span>
 
-    <span class="c1"># --- sync prefixes ---</span>
-    <span class="k">if</span> <span class="n">sync_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sync_device_prefixes"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"skipping prefix sync"</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"syncing prefixes"</span><span class="p">)</span>
-        <span class="n">prefix_result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sync_device_prefixes</span><span class="p">(</span>
-            <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">,</span>
-            <span class="n">instance</span><span class="o">=</span><span class="n">instance</span><span class="p">,</span>
-            <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span><span class="p">,</span>
-            <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
-            <span class="n">devices</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">devices</span><span class="p">),</span>
-            <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
-            <span class="n">with_approval</span><span class="o">=</span><span class="n">with_approval</span><span class="p">,</span>
-            <span class="o">**</span><span class="p">(</span><span class="n">sync_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sync_device_prefixes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
-        <span class="p">)</span>
-        <span class="k">if</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
-            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"prefix sync completed with errors"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">prefix_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">diff</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-            <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">prefix_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="k">if</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
-                <span class="s2">"sync all stopped because prefix sync failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span>
-            <span class="p">)</span>
-            <span class="k">return</span> <span class="n">ret</span>
-        <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
-                <span class="n">device</span><span class="p">,</span> <span class="p">{</span><span class="s2">"created"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"updated"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"deleted"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"in_sync"</span><span class="p">:</span> <span class="p">[]}</span>
-            <span class="p">)</span>
-        <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="k">if</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">failed</span><span class="p">:</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
-                <span class="s2">"sync all stopped because a sync stage failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span>
-            <span class="p">)</span>
-            <span class="k">return</span> <span class="n">ret</span>
-        <span class="k">if</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"skipped"</span> <span class="ow">and</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">dry_run</span><span class="p">:</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">"skipped"</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">dry_run</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"sync all stopped because prefix review was declined"</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">ret</span>
-
     <span class="c1"># --- sync interfaces before assigning them to VRFs ---</span>
     <span class="k">if</span> <span class="n">sync_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sync_device_interfaces"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"skipping interface sync"</span><span class="p">)</span>
@@ -9741,12 +9799,19 @@ to <code>False</code> to skip that task.</p>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"interface sync completed with errors"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">intf_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"interfaces"</span><span class="p">]</span> <span class="o">=</span> <span class="n">intf_result</span><span class="o">.</span><span class="n">diff</span>
+        <span class="n">unsupported_devices</span> <span class="o">=</span> <span class="n">intf_result</span><span class="o">.</span><span class="n">resources_unsupported</span>
+        <span class="k">if</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Skipped interface sync for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unsupported_devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">intf_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">intf_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">intf_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"interfaces"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"interfaces"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
                 <span class="s2">"sync all stopped because interface sync failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span>
@@ -9788,29 +9853,20 @@ to <code>False</code> to skip that task.</p>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"VRF sync completed with errors"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">vrf_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"vrfs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">diff</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-            <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">vrf_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="k">if</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vrfs"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"sync all stopped because VRF sync failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">ret</span>
-        <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vrfs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
-                <span class="n">device</span><span class="p">,</span>
-                <span class="p">{</span>
-                    <span class="s2">"vrfs"</span><span class="p">:</span> <span class="p">{},</span>
-                    <span class="s2">"route_targets"</span><span class="p">:</span> <span class="p">{},</span>
-                    <span class="s2">"routing_policies"</span><span class="p">:</span> <span class="p">{},</span>
-                    <span class="s2">"interfaces"</span><span class="p">:</span> <span class="p">{},</span>
-                <span class="p">},</span>
+        <span class="k">if</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Skipped VRF sync for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">vrf_result</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
             <span class="p">)</span>
-        <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vrfs"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="k">if</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">failed</span><span class="p">:</span>
+        <span class="n">vrf_failed_devices</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">vrf_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+            <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="n">vrf_failed_devices</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="p">(</span><span class="n">vrf_result</span><span class="o">.</span><span class="n">result</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span> <span class="ow">and</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">vrf_failed_devices</span><span class="p">:</span>
+                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vrfs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span>
+        <span class="n">devices</span> <span class="o">=</span> <span class="p">[</span><span class="n">device</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">vrf_failed_devices</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">devices</span><span class="p">:</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
                 <span class="s2">"sync all stopped because a sync stage failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span>
@@ -9820,6 +9876,69 @@ to <code>False</code> to skip that task.</p>
             <span class="n">ret</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">"skipped"</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">dry_run</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"sync all stopped because VRF review was declined"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">ret</span>
+
+    <span class="c1"># --- sync prefixes ---</span>
+    <span class="k">if</span> <span class="n">sync_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sync_device_prefixes"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"skipping prefix sync"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"syncing prefixes"</span><span class="p">)</span>
+        <span class="n">prefix_result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sync_device_prefixes</span><span class="p">(</span>
+            <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">,</span>
+            <span class="n">instance</span><span class="o">=</span><span class="n">instance</span><span class="p">,</span>
+            <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span><span class="p">,</span>
+            <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
+            <span class="n">devices</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">devices</span><span class="p">),</span>
+            <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
+            <span class="n">with_approval</span><span class="o">=</span><span class="n">with_approval</span><span class="p">,</span>
+            <span class="o">**</span><span class="p">(</span><span class="n">sync_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sync_device_prefixes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"prefix sync completed with errors"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">prefix_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">diff</span>
+        <span class="n">unsupported_devices</span> <span class="o">=</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">resources_unsupported</span>
+        <span class="k">if</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Skipped prefix sync for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unsupported_devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+            <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">prefix_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
+                <span class="s2">"sync all stopped because prefix sync failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="n">ret</span>
+        <span class="n">prefix_failed_devices</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">prefix_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="kc">False</span>
+                <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">prefix_failed_devices</span>
+                <span class="k">else</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="n">devices</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">device</span>
+            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span>
+            <span class="k">if</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">devices</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
+                <span class="s2">"sync all stopped because a sync stage failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="n">ret</span>
+        <span class="k">if</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"skipped"</span> <span class="ow">and</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">dry_run</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">"skipped"</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">dry_run</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"sync all stopped because prefix review was declined"</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">ret</span>
 
     <span class="c1"># --- sync VLANs after interfaces exist ---</span>
@@ -9841,20 +9960,28 @@ to <code>False</code> to skip that task.</p>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"VLAN sync completed with errors"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">vlan_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"vlans"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vlan_result</span><span class="o">.</span><span class="n">diff</span>
+        <span class="n">unsupported_devices</span> <span class="o">=</span> <span class="n">vlan_result</span><span class="o">.</span><span class="n">resources_unsupported</span>
+        <span class="k">if</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Skipped VLAN sync for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unsupported_devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">vlan_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">vlan_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">vlan_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vlans"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vlans"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"sync all stopped because VLAN sync failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">ret</span>
         <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                <span class="k">continue</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vlans"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vlan_result</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
                 <span class="n">device</span><span class="p">,</span> <span class="p">{</span><span class="s2">"created"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"updated"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"deleted"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"in_sync"</span><span class="p">:</span> <span class="p">[]}</span>
             <span class="p">)</span>
-        <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">vlan_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
                 <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vlans"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">if</span> <span class="n">vlan_result</span><span class="o">.</span><span class="n">failed</span><span class="p">:</span>
@@ -9888,12 +10015,19 @@ to <code>False</code> to skip that task.</p>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"IP address sync completed with errors"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">ip_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"ip_addresses"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ip_result</span><span class="o">.</span><span class="n">diff</span>
+        <span class="n">unsupported_devices</span> <span class="o">=</span> <span class="n">ip_result</span><span class="o">.</span><span class="n">resources_unsupported</span>
+        <span class="k">if</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Skipped IP address sync for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unsupported_devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">ip_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">ip_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">ip_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"ip_addresses"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"ip_addresses"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
                 <span class="s2">"sync all stopped because IP address sync failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span>
@@ -9935,12 +10069,19 @@ to <code>False</code> to skip that task.</p>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"VRRP sync completed with errors"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">vrrp_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"vrrp"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vrrp_result</span><span class="o">.</span><span class="n">diff</span>
+        <span class="n">unsupported_devices</span> <span class="o">=</span> <span class="n">vrrp_result</span><span class="o">.</span><span class="n">resources_unsupported</span>
+        <span class="k">if</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Skipped VRRP sync for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unsupported_devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">vrrp_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">vrrp_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">vrrp_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vrrp"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vrrp"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"sync all stopped because VRRP sync failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">ret</span>
@@ -9980,16 +10121,24 @@ to <code>False</code> to skip that task.</p>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"bgp ASN sync completed with errors"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">asn_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"bgp_asns"</span><span class="p">]</span> <span class="o">=</span> <span class="n">asn_result</span><span class="o">.</span><span class="n">diff</span>
+        <span class="n">unsupported_devices</span> <span class="o">=</span> <span class="n">asn_result</span><span class="o">.</span><span class="n">resources_unsupported</span>
+        <span class="k">if</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Skipped BGP ASN sync for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unsupported_devices</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">asn_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                <span class="k">continue</span>
             <span class="c1"># Keep successful device results when only some resources failed.</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"bgp_asns"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
                 <span class="kc">False</span>
                 <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">asn_result</span><span class="o">.</span><span class="n">resources_failed</span>
                 <span class="ow">or</span> <span class="p">(</span><span class="n">asn_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">asn_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
-                <span class="k">else</span> <span class="n">asn_result</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="p">{})</span>
+                <span class="k">else</span> <span class="n">asn_result</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
             <span class="p">)</span>
         <span class="k">if</span> <span class="n">asn_result</span><span class="o">.</span><span class="n">failed</span><span class="p">:</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
@@ -10022,12 +10171,19 @@ to <code>False</code> to skip that task.</p>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"BGP peerings sync completed with errors"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">bgp_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"bgp_peerings"</span><span class="p">]</span> <span class="o">=</span> <span class="n">bgp_result</span><span class="o">.</span><span class="n">diff</span>
+        <span class="n">unsupported_devices</span> <span class="o">=</span> <span class="n">bgp_result</span><span class="o">.</span><span class="n">resources_unsupported</span>
+        <span class="k">if</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Skipped BGP peering sync for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unsupported_devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">bgp_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">bgp_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">bgp_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"bgp_peerings"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"bgp_peerings"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
                 <span class="s2">"sync all stopped because BGP peering sync failed"</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span>
@@ -10071,12 +10227,19 @@ to <code>False</code> to skip that task.</p>
             <span class="p">)</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">community_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"bgp_communities"</span><span class="p">]</span> <span class="o">=</span> <span class="n">community_result</span><span class="o">.</span><span class="n">diff</span>
+        <span class="n">unsupported_devices</span> <span class="o">=</span> <span class="n">community_result</span><span class="o">.</span><span class="n">resources_unsupported</span>
+        <span class="k">if</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Skipped BGP community sync for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unsupported_devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">community_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">community_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">community_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"bgp_communities"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"bgp_communities"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
                 <span class="s2">"sync all stopped because BGP community sync failed"</span><span class="p">,</span>
@@ -10084,6 +10247,8 @@ to <code>False</code> to skip that task.</p>
             <span class="p">)</span>
             <span class="k">return</span> <span class="n">ret</span>
         <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                <span class="k">continue</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"bgp_communities"</span><span class="p">]</span> <span class="o">=</span> <span class="n">community_result</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
                 <span class="n">device</span><span class="p">,</span> <span class="p">{}</span>
             <span class="p">)</span>

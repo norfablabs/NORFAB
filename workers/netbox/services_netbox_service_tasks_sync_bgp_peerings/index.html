@@ -3671,6 +3671,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#dynamic-peering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dynamic Peering
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#session-naming-convention" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6957,6 +6968,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8334,6 +8373,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#dynamic-peering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dynamic Peering
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#session-naming-convention" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8503,7 +8553,7 @@
 <p>Synchronises BGP sessions between live network devices and the NetBox BGP plugin. Supports idempotent create, update, and optional deletion of stale sessions.</p>
 <h2 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">¤</a></h2>
 <p><strong>Data collection</strong> — NetBox worker fetches every existing BGP session directly from the NetBox BGP plugin so sessions with duplicate names remain distinct. In parallel, Nornir service parses BGP neighbor data from devices using <code>parse_ttp</code> with <code>get="bgp_neighbors"</code>.</p>
-<p><strong>Normalisation and diff</strong> — Both datasets are normalised to flat comparable dictionaries keyed by the five-part identity <code>(device, local address, local ASN, remote address, remote ASN)</code>. Session names remain updateable attributes. <code>DeepDiff</code> classifies each session as <code>create</code>, <code>update</code>, <code>delete</code>, or <code>in_sync</code>.</p>
+<p><strong>Normalisation and diff</strong> — Both datasets are normalised to flat comparable dictionaries keyed by the five-part identity <code>(device, local address, local ASN, remote address or prefix, remote ASN)</code>. Session names remain updateable attributes. <code>DeepDiff</code> classifies each session as <code>create</code>, <code>update</code>, <code>delete</code>, or <code>in_sync</code>.</p>
 <p><strong>NetBox writes</strong> — Sessions are created, updated, or (when <code>process_deletions=True</code>) deleted in NetBox. IP addresses and ASNs are resolved from IPAM or created on-demand. On create, all related objects (peer groups, routing policies, prefix lists) are resolved or created by name.</p>
 <p><strong>Dry run</strong> — When <code>dry_run=True</code> no writes occur; the raw diff report is returned.</p>
 <ol>
@@ -8524,12 +8574,21 @@
 <li><strong>NetBox BGP plugin</strong> (<code>netbox-bgp</code>) must be installed and enabled on the NetBox instance.</li>
 <li><strong>Nornir service</strong> must have a TTP getter that handles <code>get="bgp_neighbors"</code>.</li>
 </ul>
+<h2 id="dynamic-peering">Dynamic Peering<a class="headerlink" href="#dynamic-peering" title="Permanent link">¤</a></h2>
+<p>Cisco IOS XR and Junos dynamic ranges require a <code>ttp-templates</code> build that exposes
+<code>remote_address_range</code> and <code>netbox-bgp</code> 0.20.0 or later. Sync records each
+configured range as a BGP session with a remote prefix and skips individual
+neighbors learned from the range. It uses the first exact IPAM prefix match
+across all VRFs. If no match exists, it creates a prefix without a VRF.
+The parser must supply both ASNs and either a local IP or a source interface.
+When only a source interface is supplied, sync uses its first NetBox IP of the
+same address family as the range.</p>
 <h2 id="session-naming-convention">Session Naming Convention<a class="headerlink" href="#session-naming-convention" title="Permanent link">¤</a></h2>
 <p>By default, NetBox session names follow:</p>
 <div class="highlight"><pre><span></span><code>{device}_{name}
 </code></pre></div>
 <p>For example, device <code>ceos-leaf-1</code> with a parsed session <code>to-spine-1</code> becomes <code>ceos-leaf-1_to-spine-1</code>.</p>
-<p>Use the <code>name_template</code> parameter to customise the naming scheme. The template is a Python format string with the following variables:</p>
+<p>Use the <code>name_template</code> parameter to customise the naming scheme. The Jinja2 template accepts these variables.</p>
 <table>
 <thead>
 <tr>
@@ -8560,7 +8619,11 @@
 </tr>
 <tr>
 <td><code>remote_address</code></td>
-<td>Remote IP address string</td>
+<td>Remote IP address or <code>None</code> for a configured range</td>
+</tr>
+<tr>
+<td><code>remote_prefix</code></td>
+<td>Configured range CIDR or <code>None</code></td>
 </tr>
 <tr>
 <td><code>remote_as</code></td>
@@ -8597,7 +8660,7 @@
 </tbody>
 </table>
 <p>Example:</p>
-<div class="highlight"><pre><span></span><code>name_template="{device}_BGP_{name}"
+<div class="highlight"><pre><span></span><code>name_template="{{device}}_BGP_{{name}}"
 # ceos-leaf-1_BGP_to-spine-1
 </code></pre></div>
 <h2 id="execution-modes">Execution Modes<a class="headerlink" href="#execution-modes" title="Permanent link">¤</a></h2>
@@ -8622,8 +8685,10 @@
 </div>
 <p><strong>Live-run mode</strong> (<code>dry_run=False</code>, default) applies changes and returns the same structure.</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¤</a></h2>
-<p>Existing sessions are matched by device, local address and AS, and remote
-address and AS. Updates use their NetBox IDs, including when a session has no
+<p>Devices without a BGP neighbor parser are listed in <code>resources_unsupported</code>.
+Deletion processing requires a live reply from the device.</p>
+<p>Existing sessions are matched by device, local address and AS, remote address
+or prefix, and remote AS. Updates use their NetBox IDs, including when a session has no
 name. An unnamed matched session receives the rendered <code>name_template</code> name;
 dry-run and live update results show that rendered name.</p>
 <p><strong>Dry-run mode</strong> returns what <em>would</em> happen without writing to NetBox.</p>
@@ -8903,7 +8968,11 @@ nf#
 <p>Collects BGP session data from devices via Nornir <code>parse_ttp</code> with
 <code>get="bgp_neighbors"</code>, compares against existing NetBox BGP sessions and
 creates, updates, or (optionally) deletes sessions in NetBox accordingly.
-Matched sessions are updated by NetBox ID, including sessions with no name.</p>
+Matched sessions are updated by NetBox ID, including sessions with no name.
+Configured dynamic ranges use <code>remote_prefix</code>. Sync ignores learned
+neighbors inside those ranges and creates missing prefixes in global IPAM.
+When TTP supplies a source interface instead of a local IP, sync uses
+the first IP of the range's address family on that NetBox interface.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -9111,7 +9180,8 @@ The template context includes the following values:</p>
 <li><code>description</code> — session description</li>
 <li><code>local_address</code> — local IP address string (e.g. <code>10.0.0.1</code>)</li>
 <li><code>local_as</code> — local AS number string (e.g. <code>65100</code>)</li>
-<li><code>remote_address</code> — remote IP address string</li>
+<li><code>remote_address</code> — remote IP address or <code>None</code> for a configured range</li>
+<li><code>remote_prefix</code> — configured range CIDR or <code>None</code></li>
 <li><code>remote_as</code> — remote AS number string</li>
 <li><code>vrf</code> — VRF name or <code>None</code></li>
 <li><code>state</code> — device-reported state (e.g. <code>established</code>)</li>
@@ -9233,6 +9303,22 @@ live text.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
+                <code>batch_size</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Maximum number of sessions per NetBox write batch.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1000</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                 <code>**kwargs</code>
             </td>
             <td>
@@ -9296,75 +9382,33 @@ live text.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="norfab.models.Result">Result</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Devices without a BGP neighbor parser are listed in</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="norfab.models.Result">Result</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>resources_unsupported</code>. Deletions require a live reply from the device.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>norfab\workers\netbox_worker\bgp_peerings_tasks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2112</span>
-<span class="normal">2113</span>
-<span class="normal">2114</span>
-<span class="normal">2115</span>
-<span class="normal">2116</span>
-<span class="normal">2117</span>
-<span class="normal">2118</span>
-<span class="normal">2119</span>
-<span class="normal">2120</span>
-<span class="normal">2121</span>
-<span class="normal">2122</span>
-<span class="normal">2123</span>
-<span class="normal">2124</span>
-<span class="normal">2125</span>
-<span class="normal">2126</span>
-<span class="normal">2127</span>
-<span class="normal">2128</span>
-<span class="normal">2129</span>
-<span class="normal">2130</span>
-<span class="normal">2131</span>
-<span class="normal">2132</span>
-<span class="normal">2133</span>
-<span class="normal">2134</span>
-<span class="normal">2135</span>
-<span class="normal">2136</span>
-<span class="normal">2137</span>
-<span class="normal">2138</span>
-<span class="normal">2139</span>
-<span class="normal">2140</span>
-<span class="normal">2141</span>
-<span class="normal">2142</span>
-<span class="normal">2143</span>
-<span class="normal">2144</span>
-<span class="normal">2145</span>
-<span class="normal">2146</span>
-<span class="normal">2147</span>
-<span class="normal">2148</span>
-<span class="normal">2149</span>
-<span class="normal">2150</span>
-<span class="normal">2151</span>
-<span class="normal">2152</span>
-<span class="normal">2153</span>
-<span class="normal">2154</span>
-<span class="normal">2155</span>
-<span class="normal">2156</span>
-<span class="normal">2157</span>
-<span class="normal">2158</span>
-<span class="normal">2159</span>
-<span class="normal">2160</span>
-<span class="normal">2161</span>
-<span class="normal">2162</span>
-<span class="normal">2163</span>
-<span class="normal">2164</span>
-<span class="normal">2165</span>
-<span class="normal">2166</span>
-<span class="normal">2167</span>
-<span class="normal">2168</span>
-<span class="normal">2169</span>
-<span class="normal">2170</span>
-<span class="normal">2171</span>
-<span class="normal">2172</span>
-<span class="normal">2173</span>
-<span class="normal">2174</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2174</span>
 <span class="normal">2175</span>
 <span class="normal">2176</span>
 <span class="normal">2177</span>
@@ -9888,7 +9932,150 @@ live text.</p>
 <span class="normal">2695</span>
 <span class="normal">2696</span>
 <span class="normal">2697</span>
-<span class="normal">2698</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">2698</span>
+<span class="normal">2699</span>
+<span class="normal">2700</span>
+<span class="normal">2701</span>
+<span class="normal">2702</span>
+<span class="normal">2703</span>
+<span class="normal">2704</span>
+<span class="normal">2705</span>
+<span class="normal">2706</span>
+<span class="normal">2707</span>
+<span class="normal">2708</span>
+<span class="normal">2709</span>
+<span class="normal">2710</span>
+<span class="normal">2711</span>
+<span class="normal">2712</span>
+<span class="normal">2713</span>
+<span class="normal">2714</span>
+<span class="normal">2715</span>
+<span class="normal">2716</span>
+<span class="normal">2717</span>
+<span class="normal">2718</span>
+<span class="normal">2719</span>
+<span class="normal">2720</span>
+<span class="normal">2721</span>
+<span class="normal">2722</span>
+<span class="normal">2723</span>
+<span class="normal">2724</span>
+<span class="normal">2725</span>
+<span class="normal">2726</span>
+<span class="normal">2727</span>
+<span class="normal">2728</span>
+<span class="normal">2729</span>
+<span class="normal">2730</span>
+<span class="normal">2731</span>
+<span class="normal">2732</span>
+<span class="normal">2733</span>
+<span class="normal">2734</span>
+<span class="normal">2735</span>
+<span class="normal">2736</span>
+<span class="normal">2737</span>
+<span class="normal">2738</span>
+<span class="normal">2739</span>
+<span class="normal">2740</span>
+<span class="normal">2741</span>
+<span class="normal">2742</span>
+<span class="normal">2743</span>
+<span class="normal">2744</span>
+<span class="normal">2745</span>
+<span class="normal">2746</span>
+<span class="normal">2747</span>
+<span class="normal">2748</span>
+<span class="normal">2749</span>
+<span class="normal">2750</span>
+<span class="normal">2751</span>
+<span class="normal">2752</span>
+<span class="normal">2753</span>
+<span class="normal">2754</span>
+<span class="normal">2755</span>
+<span class="normal">2756</span>
+<span class="normal">2757</span>
+<span class="normal">2758</span>
+<span class="normal">2759</span>
+<span class="normal">2760</span>
+<span class="normal">2761</span>
+<span class="normal">2762</span>
+<span class="normal">2763</span>
+<span class="normal">2764</span>
+<span class="normal">2765</span>
+<span class="normal">2766</span>
+<span class="normal">2767</span>
+<span class="normal">2768</span>
+<span class="normal">2769</span>
+<span class="normal">2770</span>
+<span class="normal">2771</span>
+<span class="normal">2772</span>
+<span class="normal">2773</span>
+<span class="normal">2774</span>
+<span class="normal">2775</span>
+<span class="normal">2776</span>
+<span class="normal">2777</span>
+<span class="normal">2778</span>
+<span class="normal">2779</span>
+<span class="normal">2780</span>
+<span class="normal">2781</span>
+<span class="normal">2782</span>
+<span class="normal">2783</span>
+<span class="normal">2784</span>
+<span class="normal">2785</span>
+<span class="normal">2786</span>
+<span class="normal">2787</span>
+<span class="normal">2788</span>
+<span class="normal">2789</span>
+<span class="normal">2790</span>
+<span class="normal">2791</span>
+<span class="normal">2792</span>
+<span class="normal">2793</span>
+<span class="normal">2794</span>
+<span class="normal">2795</span>
+<span class="normal">2796</span>
+<span class="normal">2797</span>
+<span class="normal">2798</span>
+<span class="normal">2799</span>
+<span class="normal">2800</span>
+<span class="normal">2801</span>
+<span class="normal">2802</span>
+<span class="normal">2803</span>
+<span class="normal">2804</span>
+<span class="normal">2805</span>
+<span class="normal">2806</span>
+<span class="normal">2807</span>
+<span class="normal">2808</span>
+<span class="normal">2809</span>
+<span class="normal">2810</span>
+<span class="normal">2811</span>
+<span class="normal">2812</span>
+<span class="normal">2813</span>
+<span class="normal">2814</span>
+<span class="normal">2815</span>
+<span class="normal">2816</span>
+<span class="normal">2817</span>
+<span class="normal">2818</span>
+<span class="normal">2819</span>
+<span class="normal">2820</span>
+<span class="normal">2821</span>
+<span class="normal">2822</span>
+<span class="normal">2823</span>
+<span class="normal">2824</span>
+<span class="normal">2825</span>
+<span class="normal">2826</span>
+<span class="normal">2827</span>
+<span class="normal">2828</span>
+<span class="normal">2829</span>
+<span class="normal">2830</span>
+<span class="normal">2831</span>
+<span class="normal">2832</span>
+<span class="normal">2833</span>
+<span class="normal">2834</span>
+<span class="normal">2835</span>
+<span class="normal">2836</span>
+<span class="normal">2837</span>
+<span class="normal">2838</span>
+<span class="normal">2839</span>
+<span class="normal">2840</span>
+<span class="normal">2841</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">SyncBgpPeeringsInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">SyncBgpPeeringsResult</span><span class="p">,</span>
@@ -9932,6 +10119,10 @@ live text.</p>
 <span class="sd">    ``get="bgp_neighbors"``, compares against existing NetBox BGP sessions and</span>
 <span class="sd">    creates, updates, or (optionally) deletes sessions in NetBox accordingly.</span>
 <span class="sd">    Matched sessions are updated by NetBox ID, including sessions with no name.</span>
+<span class="sd">    Configured dynamic ranges use ``remote_prefix``. Sync ignores learned</span>
+<span class="sd">    neighbors inside those ranges and creates missing prefixes in global IPAM.</span>
+<span class="sd">    When TTP supplies a source interface instead of a local IP, sync uses</span>
+<span class="sd">    the first IP of the range's address family on that NetBox interface.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        job: NorFab Job object.</span>
@@ -9954,7 +10145,8 @@ live text.</p>
 <span class="sd">            - ``description`` — session description</span>
 <span class="sd">            - ``local_address`` — local IP address string (e.g. ``10.0.0.1``)</span>
 <span class="sd">            - ``local_as`` — local AS number string (e.g. ``65100``)</span>
-<span class="sd">            - ``remote_address`` — remote IP address string</span>
+<span class="sd">            - ``remote_address`` — remote IP address or ``None`` for a configured range</span>
+<span class="sd">            - ``remote_prefix`` — configured range CIDR or ``None``</span>
 <span class="sd">            - ``remote_as`` — remote AS number string</span>
 <span class="sd">            - ``vrf`` — VRF name or ``None``</span>
 <span class="sd">            - ``state`` — device-reported state (e.g. ``established``)</span>
@@ -9978,6 +10170,7 @@ live text.</p>
 <span class="sd">            ``None`` preserves NetBox text when the live description is empty,</span>
 <span class="sd">            ``True`` always preserves NetBox text, and ``False`` always uses</span>
 <span class="sd">            live text.</span>
+<span class="sd">        batch_size (int): Maximum number of sessions per NetBox write batch.</span>
 <span class="sd">        **kwargs: Nornir host filters (e.g. ``FC``, ``FL``, ``FB``).</span>
 
 <span class="sd">    Returns:</span>
@@ -10002,6 +10195,9 @@ live text.</p>
 <span class="sd">                    "in_sync": ["&lt;session_name&gt;", ...],</span>
 <span class="sd">                }</span>
 <span class="sd">            }</span>
+
+<span class="sd">        Devices without a BGP neighbor parser are listed in</span>
+<span class="sd">        ``resources_unsupported``. Deletions require a live reply from the device.</span>
 <span class="sd">    """</span>
     <span class="n">instance</span> <span class="o">=</span> <span class="n">instance</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_instance</span>
     <span class="n">devices</span> <span class="o">=</span> <span class="n">devices</span> <span class="ow">or</span> <span class="p">[]</span>
@@ -10009,6 +10205,8 @@ live text.</p>
         <span class="n">task</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">:sync_bgp_peerings"</span><span class="p">,</span>
         <span class="n">result</span><span class="o">=</span><span class="n">SyncActionSummaryMap</span><span class="p">()</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(),</span>
         <span class="n">resources</span><span class="o">=</span><span class="p">[</span><span class="n">instance</span><span class="p">],</span>
+        <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span><span class="p">,</span>
+        <span class="n">diff</span><span class="o">=</span><span class="p">{},</span>
     <span class="p">)</span>
 
     <span class="c1"># Normalised session dicts keyed by device name -&gt; BGP identity tuple -&gt; field values</span>
@@ -10144,39 +10342,11 @@ live text.</p>
     <span class="n">nb_session_count</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">sessions</span><span class="p">)</span> <span class="k">for</span> <span class="n">sessions</span> <span class="ow">in</span> <span class="n">normalised_nb</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"normalised </span><span class="si">{</span><span class="n">nb_session_count</span><span class="si">}</span><span class="s2"> NetBox BGP session(s)"</span><span class="p">)</span>
 
-    <span class="c1"># pre-seed lookup cache from fetched NetBox sessions and all parsed live</span>
-    <span class="c1"># sessions before rendering live session names.</span>
-    <span class="n">sessions_for_cache</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">sessions</span> <span class="ow">in</span> <span class="n">normalised_nb</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">for</span> <span class="n">session_data</span> <span class="ow">in</span> <span class="n">sessions</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
-            <span class="n">sessions_for_cache</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"device"</span><span class="p">:</span> <span class="n">device_name</span><span class="p">,</span> <span class="o">**</span><span class="n">session_data</span><span class="p">})</span>
-    <span class="k">for</span> <span class="n">wdata</span> <span class="ow">in</span> <span class="n">parse_data</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
-        <span class="k">if</span> <span class="n">wdata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"failed"</span><span class="p">):</span>
-            <span class="k">continue</span>
-        <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">host_sessions</span> <span class="ow">in</span> <span class="n">wdata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"result"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">host_sessions</span><span class="p">:</span>
-                <span class="n">sessions_for_cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                    <span class="p">{</span>
-                        <span class="s2">"device"</span><span class="p">:</span> <span class="n">device_name</span><span class="p">,</span>
-                        <span class="s2">"local_address"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_address"</span><span class="p">),</span>
-                        <span class="s2">"local_as"</span><span class="p">:</span> <span class="n">s</span><span class="p">[</span><span class="s2">"local_as"</span><span class="p">],</span>
-                        <span class="s2">"remote_address"</span><span class="p">:</span> <span class="n">s</span><span class="p">[</span><span class="s2">"remote_address"</span><span class="p">],</span>
-                        <span class="s2">"remote_as"</span><span class="p">:</span> <span class="n">s</span><span class="p">[</span><span class="s2">"remote_as"</span><span class="p">],</span>
-                        <span class="s2">"vrf"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"vrf"</span><span class="p">),</span>
-                    <span class="p">}</span>
-                <span class="p">)</span>
-    <span class="k">if</span> <span class="n">sessions_for_cache</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"pre-seeding BGP lookup cache from </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">sessions_for_cache</span><span class="p">)</span><span class="si">}</span><span class="s2"> NetBox/live session(s)"</span>
-        <span class="p">)</span>
-        <span class="n">preseed_bgp_lookup_cache</span><span class="p">(</span>
-            <span class="n">nb</span><span class="p">,</span> <span class="n">sessions_for_cache</span><span class="p">,</span> <span class="n">lookup_cache</span><span class="p">,</span> <span class="n">job</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
-        <span class="p">)</span>
-
-    <span class="c1"># Normalize live parse data per device</span>
-    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"normalising live BGP session data"</span><span class="p">)</span>
+    <span class="n">live_sessions</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">failed_devices</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">wname</span><span class="p">,</span> <span class="n">wdata</span> <span class="ow">in</span> <span class="n">parse_data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">for</span> <span class="n">wname</span><span class="p">,</span> <span class="n">wdata</span> <span class="ow">in</span> <span class="p">(</span><span class="n">parse_data</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">wdata</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">])</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">wdata</span><span class="p">[</span><span class="s2">"resources_unsupported"</span><span class="p">])</span>
         <span class="n">resources_failed</span> <span class="o">=</span> <span class="n">wdata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resources_failed"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
         <span class="k">if</span> <span class="n">resources_failed</span><span class="p">:</span>
             <span class="n">failed_devices</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">resources_failed</span><span class="p">)</span>
@@ -10192,93 +10362,185 @@ live text.</p>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">wdata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"failed"</span><span class="p">):</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">wname</span><span class="si">}</span><span class="s2"> - failed to parse BGP session data from devices"</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
             <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
             <span class="k">continue</span>
         <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">host_sessions</span> <span class="ow">in</span> <span class="p">(</span><span class="n">wdata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"result"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">normalised_live</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">device_name</span><span class="p">,</span> <span class="p">{})</span>
-            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">host_sessions</span><span class="p">:</span>
-                <span class="n">parsed_name</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span>
-                <span class="n">description</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
-                <span class="n">local_address</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_address"</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">local_address</span><span class="p">:</span>
-                    <span class="k">try</span><span class="p">:</span>
-                        <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">local_address</span><span class="p">)</span>
-                    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">parsed_name</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'unknown'</span><span class="si">}</span><span class="s2"> - skipping, parsed local ip "</span>
-                            <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">local_address</span><span class="si">}</span><span class="s2">' is not a valid IP address"</span>
-                        <span class="p">)</span>
-                        <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-                        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
-                        <span class="k">continue</span>
-                <span class="n">local_as</span> <span class="o">=</span> <span class="n">_normalise_bgp_identity_asn</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s2">"local_as"</span><span class="p">])</span>
-                <span class="n">remote_address</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="s2">"remote_address"</span><span class="p">]</span>
-                <span class="n">remote_as</span> <span class="o">=</span> <span class="n">_normalise_bgp_identity_asn</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s2">"remote_as"</span><span class="p">])</span>
-                <span class="n">peer_group</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"peer_group"</span><span class="p">)</span>
-                <span class="n">session_data</span> <span class="o">=</span> <span class="p">{</span>
-                    <span class="s2">"device"</span><span class="p">:</span> <span class="n">device_name</span><span class="p">,</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="n">parsed_name</span><span class="p">,</span>
-                    <span class="s2">"description"</span><span class="p">:</span> <span class="n">description</span><span class="p">,</span>
-                    <span class="s2">"local_address"</span><span class="p">:</span> <span class="n">local_address</span><span class="p">,</span>
-                    <span class="s2">"local_as"</span><span class="p">:</span> <span class="n">local_as</span><span class="p">,</span>
-                    <span class="s2">"remote_address"</span><span class="p">:</span> <span class="n">remote_address</span><span class="p">,</span>
-                    <span class="s2">"remote_as"</span><span class="p">:</span> <span class="n">remote_as</span><span class="p">,</span>
-                    <span class="s2">"vrf"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"vrf"</span><span class="p">),</span>
-                    <span class="s2">"status"</span><span class="p">:</span> <span class="p">(</span>
-                        <span class="s2">"active"</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"state"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"established"</span> <span class="k">else</span> <span class="n">status</span>
-                    <span class="p">),</span>
-                    <span class="s2">"peer_group"</span><span class="p">:</span> <span class="n">peer_group</span><span class="p">,</span>
-                    <span class="s2">"import_policies"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"import_policies"</span><span class="p">),</span>
-                    <span class="s2">"export_policies"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"export_policies"</span><span class="p">),</span>
-                    <span class="s2">"prefix_list_in"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prefix_list_in"</span><span class="p">),</span>
-                    <span class="s2">"prefix_list_out"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prefix_list_out"</span><span class="p">),</span>
-                <span class="p">}</span>
-                <span class="c1"># attempt to resolve local ip if empty</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">local_address</span><span class="p">:</span>
-                    <span class="n">local_address</span> <span class="o">=</span> <span class="n">resolve_local_ip_via_peer</span><span class="p">(</span>
-                        <span class="n">device_name</span><span class="p">,</span> <span class="n">remote_address</span><span class="p">,</span> <span class="n">nb</span>
+            <span class="n">sessions</span> <span class="o">=</span> <span class="n">live_sessions</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">device_name</span><span class="p">,</span> <span class="p">[])</span>
+            <span class="k">for</span> <span class="n">session</span> <span class="ow">in</span> <span class="n">host_sessions</span><span class="p">:</span>
+                <span class="n">remote_range</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_address_range"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">remote_range</span> <span class="ow">and</span> <span class="n">session</span><span class="p">[</span><span class="s2">"remote_address"</span><span class="p">]</span> <span class="o">!=</span> <span class="n">remote_range</span><span class="p">:</span>
+                    <span class="c1"># Exclude learned neighbors from NetBox deletion candidates, too.</span>
+                    <span class="n">normalised_nb</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device_name</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span>
+                        <span class="n">bgp_session_identity</span><span class="p">(</span><span class="n">device_name</span><span class="p">,</span> <span class="n">session</span><span class="p">),</span> <span class="kc">None</span>
                     <span class="p">)</span>
-                    <span class="k">if</span> <span class="ow">not</span> <span class="n">local_address</span><span class="p">:</span>
-                        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">parsed_name</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">remote_address</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'unknown'</span><span class="si">}</span><span class="s2"> "</span>
-                            <span class="s2">"- skipping, no local ip in parsed data, failed to resolve using peer ip"</span>
-                        <span class="p">)</span>
-                        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-                        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-                        <span class="k">continue</span>
-                    <span class="n">session_data</span><span class="p">[</span><span class="s2">"local_address"</span><span class="p">]</span> <span class="o">=</span> <span class="n">local_address</span>
+                    <span class="k">continue</span>
+                <span class="n">session</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">session</span><span class="p">,</span> <span class="s2">"device"</span><span class="p">:</span> <span class="n">device_name</span><span class="p">,</span> <span class="s2">"remote_prefix"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
+                <span class="k">if</span> <span class="n">remote_range</span><span class="p">:</span>
+                    <span class="n">session</span><span class="p">[</span><span class="s2">"remote_address"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+                    <span class="n">session</span><span class="p">[</span><span class="s2">"remote_prefix"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
+                        <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_network</span><span class="p">(</span><span class="n">remote_range</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                    <span class="p">)</span>
+                <span class="n">sessions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">))</span>
+    <span class="c1"># Exit successfully when no selected device has a matching parser.</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">ret</span><span class="o">.</span><span class="n">errors</span> <span class="ow">and</span> <span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="o">.</span><span class="n">issubset</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">ret</span>
+    <span class="c1"># A device without a live reply cannot contribute deletion candidates.</span>
+    <span class="k">for</span> <span class="n">device_name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">normalised_nb</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">-</span> <span class="n">live_sessions</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
+        <span class="n">normalised_nb</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">device_name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">device_name</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span>
+            <span class="ow">or</span> <span class="n">device_name</span> <span class="ow">in</span> <span class="n">failed_devices</span>
+        <span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">device_name</span><span class="si">}</span><span class="s2"> - no live BGP session data returned"</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+        <span class="n">failed_devices</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">device_name</span><span class="p">)</span>
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">failed_devices</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">live_sessions</span><span class="p">:</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="n">ret</span>
+
+    <span class="c1"># Pre-seed lookups before rendering live session names.</span>
+    <span class="n">sessions_for_cache</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">{</span><span class="s2">"device"</span><span class="p">:</span> <span class="n">device_name</span><span class="p">,</span> <span class="o">**</span><span class="n">session</span><span class="p">}</span>
+        <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">sessions</span> <span class="ow">in</span> <span class="n">normalised_nb</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">session</span> <span class="ow">in</span> <span class="n">sessions</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+    <span class="p">]</span>
+    <span class="k">for</span> <span class="n">sessions</span> <span class="ow">in</span> <span class="n">live_sessions</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="n">sessions_for_cache</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">sessions</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">sessions_for_cache</span><span class="p">:</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"pre-seeding BGP lookup cache from </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">sessions_for_cache</span><span class="p">)</span><span class="si">}</span><span class="s2"> NetBox/live session(s)"</span>
+        <span class="p">)</span>
+        <span class="n">preseed_bgp_lookup_cache</span><span class="p">(</span>
+            <span class="n">nb</span><span class="p">,</span> <span class="n">sessions_for_cache</span><span class="p">,</span> <span class="n">lookup_cache</span><span class="p">,</span> <span class="n">job</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
+        <span class="p">)</span>
+
+    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"normalising live BGP session data"</span><span class="p">)</span>
+    <span class="n">unresolved_ranges</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">host_sessions</span> <span class="ow">in</span> <span class="n">live_sessions</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">normalised_live</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">device_name</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">host_sessions</span><span class="p">:</span>
+            <span class="n">parsed_name</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span>
+            <span class="n">local_address</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_address"</span><span class="p">)</span>
+            <span class="n">remote_address</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="s2">"remote_address"</span><span class="p">]</span>
+            <span class="n">remote_prefix</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="s2">"remote_prefix"</span><span class="p">]</span>
+            <span class="n">source_ip</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="n">source_error</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">local_address</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">local_address</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+                    <span class="n">source_error</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">parsed_name</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'unknown'</span><span class="si">}</span><span class="s2"> - skipping, parsed local ip "</span>
+                        <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">local_address</span><span class="si">}</span><span class="s2">' is not a valid IP address"</span>
+                    <span class="p">)</span>
+                    <span class="n">local_address</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">elif</span> <span class="n">remote_prefix</span> <span class="ow">and</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_interface"</span><span class="p">):</span>
+                <span class="n">family</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_network</span><span class="p">(</span><span class="n">remote_prefix</span><span class="p">)</span><span class="o">.</span><span class="n">version</span>
+                <span class="n">cache_key</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="s2">"bgp_interface_ip"</span><span class="p">,</span>
+                    <span class="n">device_name</span><span class="p">,</span>
+                    <span class="n">s</span><span class="p">[</span><span class="s2">"local_interface"</span><span class="p">],</span>
+                    <span class="n">family</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">cache_key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">lookup_cache</span><span class="p">:</span>
+                    <span class="n">device_id</span> <span class="o">=</span> <span class="n">devices_result</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device_name</span><span class="p">][</span><span class="s2">"id"</span><span class="p">]</span>
+                    <span class="n">addresses</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">ip_addresses</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+                        <span class="n">device_id</span><span class="o">=</span><span class="n">device_id</span><span class="p">,</span>
+                        <span class="n">interface</span><span class="o">=</span><span class="n">s</span><span class="p">[</span><span class="s2">"local_interface"</span><span class="p">],</span>
+                        <span class="n">family</span><span class="o">=</span><span class="n">family</span><span class="p">,</span>
+                        <span class="n">fields</span><span class="o">=</span><span class="s2">"id,address,assigned_object"</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="c1"># The device filter can also return virtual chassis members.</span>
+                    <span class="n">lookup_cache</span><span class="p">[</span><span class="n">cache_key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+                        <span class="p">(</span>
+                            <span class="n">ip</span>
+                            <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">addresses</span>
+                            <span class="k">if</span> <span class="n">ip</span><span class="o">.</span><span class="n">assigned_object</span>
+                            <span class="ow">and</span> <span class="n">ip</span><span class="o">.</span><span class="n">assigned_object</span><span class="o">.</span><span class="n">device</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">device_id</span>
+                        <span class="p">),</span>
+                        <span class="kc">None</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="n">source_ip</span> <span class="o">=</span> <span class="n">lookup_cache</span><span class="p">[</span><span class="n">cache_key</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">source_ip</span><span class="p">:</span>
+                    <span class="n">local_address</span> <span class="o">=</span> <span class="n">source_ip</span><span class="o">.</span><span class="n">address</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">elif</span> <span class="n">remote_address</span><span class="p">:</span>
+                <span class="n">local_address</span> <span class="o">=</span> <span class="n">resolve_local_ip_via_peer</span><span class="p">(</span>
+                    <span class="n">device_name</span><span class="p">,</span> <span class="n">remote_address</span><span class="p">,</span> <span class="n">nb</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">local_address</span><span class="p">:</span>
                     <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
                         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">parsed_name</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">remote_address</span><span class="si">}</span><span class="s2"> - resolved local ip "</span>
                         <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">local_address</span><span class="si">}</span><span class="s2">' using peer ip"</span>
                     <span class="p">)</span>
                     <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
                     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="n">session_name</span> <span class="o">=</span> <span class="n">render_bgp_session_name</span><span class="p">(</span>
-                        <span class="n">name_template</span><span class="p">,</span> <span class="n">session_data</span><span class="p">,</span> <span class="n">lookup_cache</span>
-                    <span class="p">)</span>
-                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">local_address</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">remote_prefix</span><span class="p">:</span>
+                    <span class="n">unresolved_ranges</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="n">device_name</span><span class="p">,</span> <span class="n">remote_prefix</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">source_error</span><span class="p">:</span>
+                    <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">source_error</span><span class="p">)</span>
+                    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">source_error</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
                     <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">"failed to render name_template '</span><span class="si">{</span><span class="n">name_template</span><span class="si">}</span><span class="s2">' for session "</span>
-                        <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">parsed_name</span><span class="si">}</span><span class="s2">' on '</span><span class="si">{</span><span class="n">device_name</span><span class="si">}</span><span class="s2">': </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">parsed_name</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">remote_address</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">remote_prefix</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'unknown'</span><span class="si">}</span><span class="s2"> "</span>
+                        <span class="s2">"- skipping, could not resolve local ip"</span>
                     <span class="p">)</span>
-                    <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                    <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
                     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-                    <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                    <span class="k">continue</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">bgp_session_matches_filters</span><span class="p">(</span>
-                    <span class="n">session_data</span><span class="p">,</span>
-                    <span class="n">filter_by_remote_as</span><span class="o">=</span><span class="n">filter_by_remote_as</span><span class="p">,</span>
-                    <span class="n">filter_by_peer_group</span><span class="o">=</span><span class="n">filter_by_peer_group</span><span class="p">,</span>
-                    <span class="n">filter_by_description</span><span class="o">=</span><span class="n">filter_by_description</span><span class="p">,</span>
-                    <span class="n">ignore_peer_nets</span><span class="o">=</span><span class="n">ignore_peer_nets</span><span class="p">,</span>
-                <span class="p">):</span>
-                    <span class="k">continue</span>
-                <span class="n">session_data</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">session_name</span>
-                <span class="n">identity</span> <span class="o">=</span> <span class="n">bgp_session_identity</span><span class="p">(</span><span class="n">device_name</span><span class="p">,</span> <span class="n">session_data</span><span class="p">)</span>
-                <span class="n">session_data</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"device"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-                <span class="n">normalised_live</span><span class="p">[</span><span class="n">device_name</span><span class="p">][</span><span class="n">identity</span><span class="p">]</span> <span class="o">=</span> <span class="n">session_data</span>
+                <span class="k">continue</span>
+            <span class="n">session_data</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"device"</span><span class="p">:</span> <span class="n">device_name</span><span class="p">,</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="n">parsed_name</span><span class="p">,</span>
+                <span class="s2">"description"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+                <span class="s2">"local_address"</span><span class="p">:</span> <span class="n">local_address</span><span class="p">,</span>
+                <span class="s2">"local_as"</span><span class="p">:</span> <span class="n">_normalise_bgp_identity_asn</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s2">"local_as"</span><span class="p">]),</span>
+                <span class="s2">"remote_address"</span><span class="p">:</span> <span class="n">remote_address</span><span class="p">,</span>
+                <span class="s2">"remote_prefix"</span><span class="p">:</span> <span class="n">remote_prefix</span><span class="p">,</span>
+                <span class="s2">"remote_as"</span><span class="p">:</span> <span class="n">_normalise_bgp_identity_asn</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s2">"remote_as"</span><span class="p">]),</span>
+                <span class="s2">"vrf"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"vrf"</span><span class="p">),</span>
+                <span class="s2">"status"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"active"</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"state"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"established"</span> <span class="k">else</span> <span class="n">status</span><span class="p">),</span>
+                <span class="s2">"peer_group"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"peer_group"</span><span class="p">),</span>
+                <span class="s2">"import_policies"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"import_policies"</span><span class="p">),</span>
+                <span class="s2">"export_policies"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"export_policies"</span><span class="p">),</span>
+                <span class="s2">"prefix_list_in"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prefix_list_in"</span><span class="p">),</span>
+                <span class="s2">"prefix_list_out"</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prefix_list_out"</span><span class="p">),</span>
+            <span class="p">}</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">session_name</span> <span class="o">=</span> <span class="n">render_bgp_session_name</span><span class="p">(</span>
+                    <span class="n">name_template</span><span class="p">,</span> <span class="n">session_data</span><span class="p">,</span> <span class="n">lookup_cache</span>
+                <span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"failed to render name_template '</span><span class="si">{</span><span class="n">name_template</span><span class="si">}</span><span class="s2">' for session "</span>
+                    <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">parsed_name</span><span class="si">}</span><span class="s2">' on '</span><span class="si">{</span><span class="n">device_name</span><span class="si">}</span><span class="s2">': </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span>
+                <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+                <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">bgp_session_matches_filters</span><span class="p">(</span>
+                <span class="n">session_data</span><span class="p">,</span>
+                <span class="n">filter_by_remote_as</span><span class="o">=</span><span class="n">filter_by_remote_as</span><span class="p">,</span>
+                <span class="n">filter_by_peer_group</span><span class="o">=</span><span class="n">filter_by_peer_group</span><span class="p">,</span>
+                <span class="n">filter_by_description</span><span class="o">=</span><span class="n">filter_by_description</span><span class="p">,</span>
+                <span class="n">ignore_peer_nets</span><span class="o">=</span><span class="n">ignore_peer_nets</span><span class="p">,</span>
+            <span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">session_data</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">session_name</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">session_data</span><span class="p">[</span><span class="s2">"vrf"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"default"</span><span class="p">,</span> <span class="s2">"global"</span><span class="p">):</span>
+                <span class="n">session_data</span><span class="p">[</span><span class="s2">"vrf"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="n">identity</span> <span class="o">=</span> <span class="n">bgp_session_identity</span><span class="p">(</span><span class="n">device_name</span><span class="p">,</span> <span class="n">session_data</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">source_ip</span><span class="p">:</span>
+                <span class="n">lookup_cache</span><span class="p">[(</span><span class="s2">"bgp_local_ip"</span><span class="p">,</span> <span class="n">identity</span><span class="p">)]</span> <span class="o">=</span> <span class="n">source_ip</span><span class="o">.</span><span class="n">id</span>
+            <span class="n">session_data</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"device"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">normalised_live</span><span class="p">[</span><span class="n">device_name</span><span class="p">][</span><span class="n">identity</span><span class="p">]</span> <span class="o">=</span> <span class="n">session_data</span>
     <span class="n">live_session_count</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">sessions</span><span class="p">)</span> <span class="k">for</span> <span class="n">sessions</span> <span class="ow">in</span> <span class="n">normalised_live</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"normalised </span><span class="si">{</span><span class="n">live_session_count</span><span class="si">}</span><span class="s2"> live BGP session(s) after applying filters"</span>
@@ -10299,6 +10561,18 @@ live text.</p>
     <span class="c1"># Single diff on the full normalised datasets</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"calculating BGP session sync diff"</span><span class="p">)</span>
     <span class="n">identity_diff</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_diff</span><span class="p">(</span><span class="n">normalised_live</span><span class="p">,</span> <span class="n">normalised_nb</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">unresolved_ranges</span><span class="p">:</span>
+        <span class="c1"># A configured range with an unresolved source is still present.</span>
+        <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">identity_diff</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">actions</span><span class="p">[</span><span class="s2">"delete"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">identity</span>
+                <span class="k">for</span> <span class="n">identity</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"delete"</span><span class="p">]</span>
+                <span class="k">if</span> <span class="p">(</span>
+                    <span class="n">device_name</span><span class="p">,</span>
+                    <span class="n">normalised_nb</span><span class="p">[</span><span class="n">device_name</span><span class="p">][</span><span class="n">identity</span><span class="p">][</span><span class="s2">"remote_prefix"</span><span class="p">],</span>
+                <span class="p">)</span>
+                <span class="ow">not</span> <span class="ow">in</span> <span class="n">unresolved_ranges</span>
+            <span class="p">]</span>
     <span class="n">full_diff</span> <span class="o">=</span> <span class="n">bgp_session_name_from_identity_diff</span><span class="p">(</span>
         <span class="n">identity_diff</span><span class="p">,</span> <span class="n">normalised_live</span><span class="p">,</span> <span class="n">normalised_nb</span>
     <span class="p">)</span>
@@ -10342,18 +10616,11 @@ live text.</p>
 
     <span class="c1"># Build create requests from the normalized live sessions.</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"preparing BGP session create payloads"</span><span class="p">)</span>
-    <span class="n">bulk_create</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">identity_diff</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">for</span> <span class="n">identity</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]:</span>
-            <span class="n">session_data</span> <span class="o">=</span> <span class="n">normalised_live</span><span class="p">[</span><span class="n">device_name</span><span class="p">][</span><span class="n">identity</span><span class="p">]</span>
-            <span class="n">bulk_create</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                <span class="p">{</span>
-                    <span class="o">**</span><span class="n">session_data</span><span class="p">,</span>
-                    <span class="s2">"device"</span><span class="p">:</span> <span class="n">device_name</span><span class="p">,</span>
-                    <span class="s2">"description"</span><span class="p">:</span> <span class="n">session_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
-                    <span class="s2">"status"</span><span class="p">:</span> <span class="n">session_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">"active"</span><span class="p">),</span>
-                <span class="p">}</span>
-            <span class="p">)</span>
+    <span class="n">bulk_create</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">{</span><span class="o">**</span><span class="n">normalised_live</span><span class="p">[</span><span class="n">device_name</span><span class="p">][</span><span class="n">identity</span><span class="p">],</span> <span class="s2">"device"</span><span class="p">:</span> <span class="n">device_name</span><span class="p">}</span>
+        <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">identity_diff</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">identity</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]</span>
+    <span class="p">]</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"prepared </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">bulk_create</span><span class="p">)</span><span class="si">}</span><span class="s2"> BGP session create payload(s)"</span><span class="p">)</span>
 
     <span class="c1"># Build bulk_update list from full_diff</span>
@@ -10431,26 +10698,27 @@ live text.</p>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"no BGP sessions to update"</span><span class="p">)</span>
 
-    <span class="c1"># Deletion — batch-fetch all candidate sessions then delete individually</span>
+    <span class="c1"># Batch-fetch deletion candidates by ID since names can repeat.</span>
     <span class="k">if</span> <span class="n">process_deletions</span><span class="p">:</span>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"processing BGP session deletions"</span><span class="p">)</span>
         <span class="n">nb</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_pynetbox</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span> <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">message</span><span class="p">:</span>
             <span class="n">nb</span><span class="o">.</span><span class="n">http_session</span><span class="o">.</span><span class="n">headers</span><span class="p">[</span><span class="s2">"X-Changelog-Message"</span><span class="p">]</span> <span class="o">=</span> <span class="n">message</span>
-        <span class="c1"># Map session name → device name for all sessions to delete across devices</span>
-        <span class="n">all_deletions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">full_diff</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">for</span> <span class="n">sname</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"delete"</span><span class="p">]:</span>
-                <span class="n">all_deletions</span><span class="p">[</span><span class="n">sname</span><span class="p">]</span> <span class="o">=</span> <span class="n">device_name</span>
+        <span class="n">all_deletions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">identity_diff</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">identity</span> <span class="ow">in</span> <span class="n">actions</span><span class="p">[</span><span class="s2">"delete"</span><span class="p">]:</span>
+                <span class="n">session_data</span> <span class="o">=</span> <span class="n">normalised_nb</span><span class="p">[</span><span class="n">device_name</span><span class="p">][</span><span class="n">identity</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">session_data</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]:</span>
+                    <span class="n">all_deletions</span><span class="p">[</span><span class="n">session_data</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]]</span> <span class="o">=</span> <span class="n">device_name</span>
         <span class="k">if</span> <span class="n">all_deletions</span><span class="p">:</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fetching </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">all_deletions</span><span class="p">)</span><span class="si">}</span><span class="s2"> BGP session(s) to delete"</span><span class="p">)</span>
             <span class="n">sessions_to_delete</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
                 <span class="n">nb</span><span class="o">.</span><span class="n">plugins</span><span class="o">.</span><span class="n">bgp</span><span class="o">.</span><span class="n">session</span><span class="p">,</span>
-                <span class="n">name</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">all_deletions</span><span class="p">),</span>
+                <span class="nb">id</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">all_deletions</span><span class="p">),</span>
                 <span class="n">fields</span><span class="o">=</span><span class="s2">"id,name"</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="k">for</span> <span class="n">session</span> <span class="ow">in</span> <span class="n">sessions_to_delete</span><span class="p">:</span>
-                <span class="n">device_name</span> <span class="o">=</span> <span class="n">all_deletions</span><span class="p">[</span><span class="n">session</span><span class="o">.</span><span class="n">name</span><span class="p">]</span>
+                <span class="n">device_name</span> <span class="o">=</span> <span class="n">all_deletions</span><span class="p">[</span><span class="n">session</span><span class="o">.</span><span class="n">id</span><span class="p">]</span>
                 <span class="k">try</span><span class="p">:</span>
                     <span class="n">session</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
                     <span class="n">device_results</span><span class="p">[</span><span class="n">device_name</span><span class="p">][</span><span class="s2">"deleted"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>

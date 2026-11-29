@@ -6952,6 +6952,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8537,6 +8565,7 @@ reuse.</p>
 <li>Netbox worker reconciles live addresses against NetBox and applies bulk create/update operations</li>
 </ol>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¤</a></h2>
+<p>Devices without an interface parser are listed in <code>resources_unsupported</code>.</p>
 <p>Both dry-run and live-run modes return the same per-device structure keyed by device name:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">    </span><span class="nt">"&lt;device&gt;"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -9244,7 +9273,9 @@ are included, e.g. <code>'10.0.*'</code>.</p>
 <code>in_sync</code> IP address lists. <code>Result.diff</code> contains the
 corresponding <code>create</code>, <code>update</code>, <code>delete</code>, and <code>in_sync</code>
 reconciliation plan; <code>delete</code> is always empty because this task
-does not delete IP addresses.</p>
+does not delete IP addresses.
+Devices without an interface parser are listed in
+<code>resources_unsupported</code>.</p>
               </div>
             </td>
           </tr>
@@ -9254,12 +9285,7 @@ does not delete IP addresses.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>norfab\workers\netbox_worker\ip_tasks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1104</span>
-<span class="normal">1105</span>
-<span class="normal">1106</span>
-<span class="normal">1107</span>
-<span class="normal">1108</span>
-<span class="normal">1109</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1109</span>
 <span class="normal">1110</span>
 <span class="normal">1111</span>
 <span class="normal">1112</span>
@@ -9918,7 +9944,23 @@ does not delete IP addresses.</p>
 <span class="normal">1765</span>
 <span class="normal">1766</span>
 <span class="normal">1767</span>
-<span class="normal">1768</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">1768</span>
+<span class="normal">1769</span>
+<span class="normal">1770</span>
+<span class="normal">1771</span>
+<span class="normal">1772</span>
+<span class="normal">1773</span>
+<span class="normal">1774</span>
+<span class="normal">1775</span>
+<span class="normal">1776</span>
+<span class="normal">1777</span>
+<span class="normal">1778</span>
+<span class="normal">1779</span>
+<span class="normal">1780</span>
+<span class="normal">1781</span>
+<span class="normal">1782</span>
+<span class="normal">1783</span>
+<span class="normal">1784</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">SyncDeviceIpInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">SyncDeviceIpResult</span><span class="p">,</span>
@@ -10025,6 +10067,8 @@ does not delete IP addresses.</p>
 <span class="sd">            corresponding ``create``, ``update``, ``delete``, and ``in_sync``</span>
 <span class="sd">            reconciliation plan; ``delete`` is always empty because this task</span>
 <span class="sd">            does not delete IP addresses.</span>
+<span class="sd">            Devices without an interface parser are listed in</span>
+<span class="sd">            ``resources_unsupported``.</span>
 <span class="sd">    """</span>
     <span class="n">devices</span> <span class="o">=</span> <span class="n">devices</span> <span class="ow">or</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_url</span><span class="p">(</span><span class="n">interface_map</span><span class="p">):</span>
@@ -10135,6 +10179,13 @@ does not delete IP addresses.</p>
         <span class="n">filter_by_description</span><span class="o">=</span><span class="n">filter_by_description</span><span class="p">,</span>
     <span class="p">)</span>
 
+    <span class="n">devices</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">device</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ret</span>
+
     <span class="c1"># fetch interfaces data from NetBox to resolve interface IDs</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"fetching NetBox interfaces to resolve IP assignments"</span><span class="p">)</span>
     <span class="n">nb_interfaces_result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_interfaces</span><span class="p">(</span>
@@ -10184,7 +10235,9 @@ does not delete IP addresses.</p>
                     <span class="k">continue</span>
                 <span class="c1"># Normalize IPv6 spellings for NetBox matching</span>
                 <span class="n">ip</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_interface</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ip_data</span><span class="p">[</span><span class="s2">"ip"</span><span class="p">]))</span>
-                <span class="n">host_address</span> <span class="o">=</span> <span class="n">ip</span><span class="o">.</span><span class="n">ip</span>  <span class="c1"># Host address object without the prefix length.</span>
+                <span class="n">host_address</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">ip</span><span class="o">.</span><span class="n">ip</span>
+                <span class="p">)</span>  <span class="c1"># Host address object without the prefix length.</span>
                 <span class="n">ip</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">ip</span><span class="p">)</span>
                 <span class="k">if</span> <span class="n">filter_prefix_net</span> <span class="ow">and</span> <span class="n">host_address</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">filter_prefix_net</span><span class="p">:</span>
                     <span class="k">continue</span>

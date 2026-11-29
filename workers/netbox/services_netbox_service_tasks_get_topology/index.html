@@ -6930,6 +6930,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8535,7 +8563,7 @@ side of the connection was queried first.</p>
 <p>At least one NetBox device filter or Nornir host filter is required.</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¤</a></h2>
 <p>Returns topology data with <code>nodes</code> and <code>links</code>.</p>
-<p>When <code>branch</code> is supplied, both device REST reads and connection GraphQL reads use that branch.</p>
+<p>When <code>branch</code> is supplied, device and interface GraphQL reads use that branch.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"nodes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">    </span><span class="p">{</span>
@@ -8633,8 +8661,7 @@ side of the connection was queried first.</p>
 <p>Fetching broad topologies can be slow on large NetBox installations. Use filters to narrow the scope when possible.</p>
 </div>
 <h2 id="filtering-devices">Filtering Devices<a class="headerlink" href="#filtering-devices" title="Permanent link">¤</a></h2>
-<p>The task provides several filtering parameters, all resolved via the NetBox REST API before
-interface connections are queried.</p>
+<p>GraphQL device filters select the starting nodes before interface connections are queried.</p>
 <table>
 <thead>
 <tr>
@@ -8649,11 +8676,11 @@ interface connections are queried.</p>
 </tr>
 <tr>
 <td><code>device_contains</code></td>
-<td>Case-insensitive substring match on device name (NetBox <code>name__ic</code> filter)</td>
+<td>Case-insensitive substring match on device name</td>
 </tr>
 <tr>
 <td><code>device_regex</code></td>
-<td>Regular-expression match on device name (NetBox <code>name__re</code> filter)</td>
+<td>Regular-expression match on device name</td>
 </tr>
 <tr>
 <td><code>role</code></td>
@@ -8700,10 +8727,9 @@ list. This ensures the topology graph is always consistent — every link endpoi
 corresponding node entry — and lets you visualise partial topologies without orphaned links.</p>
 <p>For example, if you query only <code>spine-1</code> but it has cables to <code>leaf-1</code> and <code>leaf-2</code>, the
 result will contain three nodes (<code>spine-1</code>, <code>leaf-1</code>, <code>leaf-2</code>) and all links between them.</p>
-<p>Adjacent nodes are fetched in a single additional REST call after the interface connection
-query, so the overhead is minimal regardless of how many extra devices are discovered.</p>
-<p>Pass <code>dry_run=True</code> to inspect the REST filter parameters and GraphQL query that would
-be sent to NetBox without executing any network calls:</p>
+<p>An additional paginated GraphQL query fetches any adjacent nodes after the interface query.</p>
+<p>Pass <code>dry_run=True</code> to inspect the filter summary and previews of both GraphQL queries.
+During a live run, the interface query uses the names returned by the device query.</p>
 <div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">run_job</span><span class="p">(</span>
     <span class="s2">"netbox"</span><span class="p">,</span>
     <span class="s2">"get_topology"</span><span class="p">,</span>
@@ -8936,7 +8962,7 @@ when omitted.</p>
             <td>
               <div class="doc-md-description">
                 <p>List of device names to include in the topology.
-When omitted all devices in NetBox are fetched. After building links,
+Other filters can select devices when names are omitted. After building links,
 any remote device connected to a filtered device that is not already
 in the list is automatically fetched and added as an adjacent node so
 every link endpoint always has a corresponding node entry.</p>
@@ -9109,7 +9135,7 @@ Defaults to False.</p>
             <td>
               <div class="doc-md-description">
                 <p>Timeout in seconds for Nornir host resolution
-when Fx filter arguments are used. Defaults to 60.</p>
+when Fx filter arguments are used. Defaults to 600.</p>
               </div>
             </td>
             <td>
@@ -9233,26 +9259,7 @@ inventory. Resolved hosts are merged with the <code>devices</code> list.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>norfab\workers\netbox_worker\topology_tasks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 87</span>
-<span class="normal"> 88</span>
-<span class="normal"> 89</span>
-<span class="normal"> 90</span>
-<span class="normal"> 91</span>
-<span class="normal"> 92</span>
-<span class="normal"> 93</span>
-<span class="normal"> 94</span>
-<span class="normal"> 95</span>
-<span class="normal"> 96</span>
-<span class="normal"> 97</span>
-<span class="normal"> 98</span>
-<span class="normal"> 99</span>
-<span class="normal">100</span>
-<span class="normal">101</span>
-<span class="normal">102</span>
-<span class="normal">103</span>
-<span class="normal">104</span>
-<span class="normal">105</span>
-<span class="normal">106</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">106</span>
 <span class="normal">107</span>
 <span class="normal">108</span>
 <span class="normal">109</span>
@@ -9550,7 +9557,47 @@ inventory. Resolved hosts are merged with the <code>devices</code> list.</p>
 <span class="normal">401</span>
 <span class="normal">402</span>
 <span class="normal">403</span>
-<span class="normal">404</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">404</span>
+<span class="normal">405</span>
+<span class="normal">406</span>
+<span class="normal">407</span>
+<span class="normal">408</span>
+<span class="normal">409</span>
+<span class="normal">410</span>
+<span class="normal">411</span>
+<span class="normal">412</span>
+<span class="normal">413</span>
+<span class="normal">414</span>
+<span class="normal">415</span>
+<span class="normal">416</span>
+<span class="normal">417</span>
+<span class="normal">418</span>
+<span class="normal">419</span>
+<span class="normal">420</span>
+<span class="normal">421</span>
+<span class="normal">422</span>
+<span class="normal">423</span>
+<span class="normal">424</span>
+<span class="normal">425</span>
+<span class="normal">426</span>
+<span class="normal">427</span>
+<span class="normal">428</span>
+<span class="normal">429</span>
+<span class="normal">430</span>
+<span class="normal">431</span>
+<span class="normal">432</span>
+<span class="normal">433</span>
+<span class="normal">434</span>
+<span class="normal">435</span>
+<span class="normal">436</span>
+<span class="normal">437</span>
+<span class="normal">438</span>
+<span class="normal">439</span>
+<span class="normal">440</span>
+<span class="normal">441</span>
+<span class="normal">442</span>
+<span class="normal">443</span>
+<span class="normal">444</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"GET"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">GetTopologyInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">GetTopologyResult</span><span class="p">,</span>
@@ -9594,7 +9641,7 @@ inventory. Resolved hosts are merged with the <code>devices</code> list.</p>
 <span class="sd">        instance (str, optional): NetBox instance name; uses the default instance</span>
 <span class="sd">            when omitted.</span>
 <span class="sd">        devices (list, optional): List of device names to include in the topology.</span>
-<span class="sd">            When omitted all devices in NetBox are fetched. After building links,</span>
+<span class="sd">            Other filters can select devices when names are omitted. After building links,</span>
 <span class="sd">            any remote device connected to a filtered device that is not already</span>
 <span class="sd">            in the list is automatically fetched and added as an adjacent node so</span>
 <span class="sd">            every link endpoint always has a corresponding node entry.</span>
@@ -9617,7 +9664,7 @@ inventory. Resolved hosts are merged with the <code>devices</code> list.</p>
 <span class="sd">            Defaults to False.</span>
 <span class="sd">        branch (str, optional): NetBox branching plugin branch name to use.</span>
 <span class="sd">        timeout (int, optional): Timeout in seconds for Nornir host resolution</span>
-<span class="sd">            when Fx filter arguments are used. Defaults to 60.</span>
+<span class="sd">            when Fx filter arguments are used. Defaults to 600.</span>
 <span class="sd">        **kwargs: Nornir host filter arguments (e.g. ``FC``, ``FL``, ``FB``,</span>
 <span class="sd">            ``FG``, ``FO``, ``FP``, ``FH``, ``FR``, ``FT``) passed to</span>
 <span class="sd">            ``get_nornir_hosts`` to resolve additional devices from the Nornir</span>
@@ -9679,7 +9726,7 @@ inventory. Resolved hosts are merged with the <code>devices</code> list.</p>
             <span class="sa">f</span><span class="s2">"minimum required version is </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">compatible_ge_v4</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
 
-    <span class="n">devices</span> <span class="o">=</span> <span class="n">devices</span> <span class="ow">or</span> <span class="p">[]</span>
+    <span class="n">devices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">devices</span> <span class="ow">or</span> <span class="p">[])</span>
 
     <span class="c1"># resolve additional devices from Nornir Fx filter arguments</span>
     <span class="k">if</span> <span class="n">kwargs</span><span class="p">:</span>
@@ -9688,7 +9735,7 @@ inventory. Resolved hosts are merged with the <code>devices</code> list.</p>
             <span class="k">if</span> <span class="n">host</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
                 <span class="n">devices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">host</span><span class="p">)</span>
 
-    <span class="c1"># build pynetbox REST filter params</span>
+    <span class="c1"># Preserve the existing filter summary in the dry-run response.</span>
     <span class="n">device_filter_params</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">if</span> <span class="n">devices</span><span class="p">:</span>
         <span class="n">device_filter_params</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">devices</span>
@@ -9707,8 +9754,46 @@ inventory. Resolved hosts are merged with the <code>devices</code> list.</p>
     <span class="k">if</span> <span class="n">sites</span><span class="p">:</span>
         <span class="n">device_filter_params</span><span class="p">[</span><span class="s2">"site"</span><span class="p">]</span> <span class="o">=</span> <span class="n">sites</span>
 
+    <span class="n">filters</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">name_filter</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="n">name_filter</span><span class="p">[</span><span class="s2">"in_list"</span><span class="p">]</span> <span class="o">=</span> <span class="n">devices</span>
+    <span class="k">if</span> <span class="n">device_contains</span><span class="p">:</span>
+        <span class="n">name_filter</span><span class="p">[</span><span class="s2">"i_contains"</span><span class="p">]</span> <span class="o">=</span> <span class="n">device_contains</span>
+    <span class="k">if</span> <span class="n">device_regex</span><span class="p">:</span>
+        <span class="n">name_filter</span><span class="p">[</span><span class="s2">"regex"</span><span class="p">]</span> <span class="o">=</span> <span class="n">device_regex</span>
+    <span class="k">if</span> <span class="n">name_filter</span><span class="p">:</span>
+        <span class="n">filters</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">name_filter</span>
+    <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"role"</span><span class="p">,</span> <span class="n">role</span><span class="p">),</span> <span class="p">(</span><span class="s2">"platform"</span><span class="p">,</span> <span class="n">platform</span><span class="p">),</span> <span class="p">(</span><span class="s2">"site"</span><span class="p">,</span> <span class="n">sites</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">values</span><span class="p">:</span>
+            <span class="n">filters</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"slug"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"in_list"</span><span class="p">:</span> <span class="n">values</span><span class="p">}}</span>
+    <span class="k">if</span> <span class="n">manufacturers</span><span class="p">:</span>
+        <span class="n">filters</span><span class="p">[</span><span class="s2">"device_type"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"manufacturer"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"slug"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"in_list"</span><span class="p">:</span> <span class="n">manufacturers</span><span class="p">}}</span>
+        <span class="p">}</span>
+    <span class="k">if</span> <span class="n">status</span><span class="p">:</span>
+        <span class="n">statuses</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"STATUS_</span><span class="si">{</span><span class="n">value</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'-'</span><span class="p">,</span><span class="w"> </span><span class="s1">'_'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">status</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">nb_version</span><span class="p">[</span><span class="n">instance</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">):</span>
+            <span class="n">filters</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"in_list"</span><span class="p">:</span> <span class="n">statuses</span><span class="p">}</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">status_filter</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="n">statuses</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]}</span>
+            <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">statuses</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]):</span>
+                <span class="n">status_filter</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="n">value</span><span class="p">,</span> <span class="s2">"OR"</span><span class="p">:</span> <span class="n">status_filter</span><span class="p">}</span>
+            <span class="n">filters</span><span class="p">[</span><span class="s2">"AND"</span><span class="p">]</span> <span class="o">=</span> <span class="n">status_filter</span>
+
+    <span class="k">if</span> <span class="n">kwargs</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">devices</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">filters</span><span class="p">:</span>
+        <span class="n">filters</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"in_list"</span><span class="p">:</span> <span class="p">[]}</span>
+
     <span class="k">if</span> <span class="n">dry_run</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"dry-run requested, returning topology query parameters"</span><span class="p">)</span>
+        <span class="n">device_dry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">netbox_graphql</span><span class="p">(</span>
+            <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">,</span>
+            <span class="n">query</span><span class="o">=</span><span class="n">TOPOLOGY_DEVICES_QUERY</span><span class="p">,</span>
+            <span class="n">variables</span><span class="o">=</span><span class="p">{</span><span class="s2">"filters"</span><span class="p">:</span> <span class="n">filters</span><span class="p">,</span> <span class="s2">"offset"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="mi">50</span><span class="p">},</span>
+            <span class="n">instance</span><span class="o">=</span><span class="n">instance</span><span class="p">,</span>
+            <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
+            <span class="n">dry_run</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
         <span class="n">intf_dry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">netbox_graphql</span><span class="p">(</span>
             <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">,</span>
             <span class="n">query</span><span class="o">=</span><span class="n">TOPOLOGY_INTERFACES_QUERY</span><span class="p">,</span>
@@ -9720,43 +9805,30 @@ inventory. Resolved hosts are merged with the <code>devices</code> list.</p>
         <span class="n">ret</span><span class="o">.</span><span class="n">dry_run</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">"device_filter"</span><span class="p">:</span> <span class="n">device_filter_params</span><span class="p">,</span>
+            <span class="s2">"device_graphql"</span><span class="p">:</span> <span class="n">device_dry</span><span class="o">.</span><span class="n">result</span><span class="p">,</span>
             <span class="s2">"graphql"</span><span class="p">:</span> <span class="n">intf_dry</span><span class="o">.</span><span class="n">result</span><span class="p">,</span>
         <span class="p">}</span>
         <span class="k">return</span> <span class="n">ret</span>
 
-    <span class="n">nb</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_pynetbox</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span> <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">kwargs</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">devices</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">device_filter_params</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">ret</span>
 
-    <span class="c1"># --- step 1: fetch device data for nodes via pynetbox REST ---</span>
-    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
-        <span class="s2">"fetching device data from '</span><span class="si">{}</span><span class="s2">'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>
-        <span class="o">+</span> <span class="p">(</span>
-            <span class="sa">f</span><span class="s2">" using </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">device_filter_params</span><span class="p">)</span><span class="si">}</span><span class="s2"> filter(s)"</span>
-            <span class="k">if</span> <span class="n">device_filter_params</span>
-            <span class="k">else</span> <span class="s2">""</span>
-        <span class="p">)</span>
+    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fetching topology devices from '</span><span class="si">{</span><span class="n">instance</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+    <span class="n">device_result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">netbox_graphql</span><span class="p">(</span>
+        <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">,</span>
+        <span class="n">query</span><span class="o">=</span><span class="n">TOPOLOGY_DEVICES_QUERY</span><span class="p">,</span>
+        <span class="n">variables</span><span class="o">=</span><span class="p">{</span><span class="s2">"filters"</span><span class="p">:</span> <span class="n">filters</span><span class="p">},</span>
+        <span class="n">instance</span><span class="o">=</span><span class="n">instance</span><span class="p">,</span>
+        <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">all_nb_devices</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
-        <span class="n">nb</span><span class="o">.</span><span class="n">dcim</span><span class="o">.</span><span class="n">devices</span><span class="p">,</span>
-        <span class="o">**</span><span class="n">device_filter_params</span><span class="p">,</span>
-        <span class="n">fields</span><span class="o">=</span><span class="s2">"name,platform,primary_ip4,status,role,site,tags,device_type"</span><span class="p">,</span>
-    <span class="p">)</span>
-    <span class="n">device_names</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-    <span class="n">role_slugs</span><span class="p">:</span> <span class="nb">set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">dev</span> <span class="ow">in</span> <span class="n">all_nb_devices</span><span class="p">:</span>
-        <span class="n">device_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">dev</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">dev</span><span class="o">.</span><span class="n">role</span><span class="p">:</span>
-            <span class="n">role_slugs</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">dev</span><span class="o">.</span><span class="n">role</span><span class="o">.</span><span class="n">slug</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">device_result</span><span class="o">.</span><span class="n">failed</span><span class="p">:</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">device_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ret</span>
 
-    <span class="c1"># fetch role colors</span>
-    <span class="n">role_colors</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">if</span> <span class="n">role_slugs</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"fetching role colors for </span><span class="si">{}</span><span class="s2"> role(s)"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">role_slugs</span><span class="p">)))</span>
-        <span class="k">for</span> <span class="n">role</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span><span class="n">nb</span><span class="o">.</span><span class="n">dcim</span><span class="o">.</span><span class="n">device_roles</span><span class="p">,</span> <span class="n">slug</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">role_slugs</span><span class="p">)):</span>
-            <span class="n">role_colors</span><span class="p">[</span><span class="n">role</span><span class="o">.</span><span class="n">slug</span><span class="p">]</span> <span class="o">=</span> <span class="n">role</span><span class="o">.</span><span class="n">color</span>
-
-    <span class="k">for</span> <span class="n">dev</span> <span class="ow">in</span> <span class="n">all_nb_devices</span><span class="p">:</span>
-        <span class="n">color</span> <span class="o">=</span> <span class="n">role_colors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">dev</span><span class="o">.</span><span class="n">role</span><span class="o">.</span><span class="n">slug</span><span class="p">)</span> <span class="k">if</span> <span class="n">dev</span><span class="o">.</span><span class="n">role</span> <span class="k">else</span> <span class="kc">None</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">nodes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_build_node</span><span class="p">(</span><span class="n">dev</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">device_result</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"devices"</span><span class="p">,</span> <span class="p">[]):</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">nodes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_build_node</span><span class="p">(</span><span class="n">device</span><span class="p">))</span>
+    <span class="n">device_names</span> <span class="o">=</span> <span class="p">{</span><span class="n">node</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">nodes</span><span class="p">}</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">device_names</span><span class="p">:</span>
         <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
@@ -9839,25 +9911,21 @@ inventory. Resolved hosts are merged with the <code>devices</code> list.</p>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"fetching data for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">missing_device_names</span><span class="p">)</span><span class="si">}</span><span class="s2"> additional connected device(s)"</span>
         <span class="p">)</span>
-        <span class="n">extra_nb_devices</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
-            <span class="n">nb</span><span class="o">.</span><span class="n">dcim</span><span class="o">.</span><span class="n">devices</span><span class="p">,</span>
-            <span class="n">name</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">missing_device_names</span><span class="p">),</span>
-            <span class="n">fields</span><span class="o">=</span><span class="s2">"name,platform,primary_ip4,status,role,site,tags,device_type"</span><span class="p">,</span>
+        <span class="n">adjacent_result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">netbox_graphql</span><span class="p">(</span>
+            <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">,</span>
+            <span class="n">query</span><span class="o">=</span><span class="n">TOPOLOGY_DEVICES_QUERY</span><span class="p">,</span>
+            <span class="n">variables</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"filters"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"in_list"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">missing_device_names</span><span class="p">)}}</span>
+            <span class="p">},</span>
+            <span class="n">instance</span><span class="o">=</span><span class="n">instance</span><span class="p">,</span>
+            <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="n">extra_role_slugs</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="n">dev</span><span class="o">.</span><span class="n">role</span><span class="o">.</span><span class="n">slug</span>
-            <span class="k">for</span> <span class="n">dev</span> <span class="ow">in</span> <span class="n">extra_nb_devices</span>
-            <span class="k">if</span> <span class="n">dev</span><span class="o">.</span><span class="n">role</span> <span class="ow">and</span> <span class="n">dev</span><span class="o">.</span><span class="n">role</span><span class="o">.</span><span class="n">slug</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">role_colors</span>
-        <span class="p">}</span>
-        <span class="k">if</span> <span class="n">extra_role_slugs</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">role</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
-                <span class="n">nb</span><span class="o">.</span><span class="n">dcim</span><span class="o">.</span><span class="n">device_roles</span><span class="p">,</span> <span class="n">slug</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">extra_role_slugs</span><span class="p">)</span>
-            <span class="p">):</span>
-                <span class="n">role_colors</span><span class="p">[</span><span class="n">role</span><span class="o">.</span><span class="n">slug</span><span class="p">]</span> <span class="o">=</span> <span class="n">role</span><span class="o">.</span><span class="n">color</span>
-        <span class="k">for</span> <span class="n">dev</span> <span class="ow">in</span> <span class="n">extra_nb_devices</span><span class="p">:</span>
-            <span class="n">device_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">dev</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-            <span class="n">color</span> <span class="o">=</span> <span class="n">role_colors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">dev</span><span class="o">.</span><span class="n">role</span><span class="o">.</span><span class="n">slug</span><span class="p">)</span> <span class="k">if</span> <span class="n">dev</span><span class="o">.</span><span class="n">role</span> <span class="k">else</span> <span class="kc">None</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">nodes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_build_node</span><span class="p">(</span><span class="n">dev</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">adjacent_result</span><span class="o">.</span><span class="n">failed</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">adjacent_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">ret</span>
+        <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">adjacent_result</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"devices"</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">nodes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_build_node</span><span class="p">(</span><span class="n">device</span><span class="p">))</span>
 
     <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - Get topology: Built topology with "</span>

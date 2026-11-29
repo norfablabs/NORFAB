@@ -6752,6 +6752,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8600,7 +8628,7 @@ uv<span class="w"> </span>run<span class="w"> </span>inv<span class="w"> </span>
 </code></pre></div>
 <p>Choose a suite run or the all-suites run. Invoke prints <code>Docker test report: &lt;path&gt;</code>; open that file under <code>docker/norfab-docker-tests/reports/</code> for the final result.</p>
 <h2 id="tests-and-local-pytest">Tests and local pytest<a class="headerlink" href="#tests-and-local-pytest" title="Permanent link">¤</a></h2>
-<p>Tests follow the code layout: <code>tests/core/</code>, <code>tests/services/&lt;service&gt;/</code>, <code>tests/clients/</code>, and <code>tests/nfcli/</code>. Shared fixtures are in <code>tests/conftest.py</code>; integration test inventory is in <code>tests/nf_tests_inventory/</code>. NetBox test helpers are in <code>tests/services/netbox/common.py</code>, with seed data in <code>tests/netbox_data.py</code>.</p>
+<p>Tests follow the code layout in <code>tests/core/</code>, <code>tests/services/&lt;service&gt;/</code>, and <code>tests/clients/</code>. NFCLI shell tests are in <code>tests/clients/nfcli_shell/</code>. Shared fixtures are in <code>tests/conftest.py</code>, and the integration test inventory is in <code>tests/nf_tests_inventory/</code>. NetBox test helpers are in <code>tests/services/netbox/common.py</code>, with seed data in <code>tests/netbox_data.py</code>.</p>
 <p>Run pytest through uv from <code>tests/</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Enter the test root so relative pytest paths resolve.</span>
 <span class="nb">cd</span><span class="w"> </span>tests
@@ -8611,7 +8639,7 @@ uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </sp
 <span class="c1"># Run only NetBox get_interfaces tests.</span>
 uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>services/netbox<span class="w"> </span>-m<span class="w"> </span><span class="s2">"netbox and netbox_get_interfaces"</span>
 <span class="c1"># Run NFCLI tests with printed output and individual test names.</span>
-uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>nfcli<span class="w"> </span>-s<span class="w"> </span>-v
+uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>clients/nfcli_shell<span class="w"> </span>-s<span class="w"> </span>-v
 </code></pre></div>
 <p>Use a directory, file, class, or method path to narrow collection; use <code>-m</code> for registered service or task markers. Local integration tests start NorFab through fixtures and need their configured external services. Local pytest shows its results in the terminal and does not create an Invoke Markdown report.</p>
 <h3 id="available-pytest-markers">Available pytest markers<a class="headerlink" href="#available-pytest-markers" title="Permanent link">¤</a></h3>

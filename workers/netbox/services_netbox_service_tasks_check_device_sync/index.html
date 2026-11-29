@@ -6880,6 +6880,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8384,6 +8412,10 @@ enabled by default. Set
 <code>check_bgp_asns=False</code> to disable it. Dry-run checks need no RIR and report
 missing ASNs as drift.</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¤</a></h2>
+<p>If a check lacks a parser for a device's platform, its value is <code>None</code> for that
+device. The task continues with the other checks and lists affected devices in
+<code>messages</code>. The overall <code>in_sync</code> value reflects the checks that ran and is
+<code>None</code> if all enabled checks for the device were skipped.</p>
 <p>Both coordinated tasks include inventory, prefixes, interfaces, VRFs, VLANs, IP addresses, VRRP, BGP communities, BGP ASNs, and BGP peerings. Every selected device has all ten category keys. Disabled categories are <code>None</code>; failed categories are <code>False</code>. Sync results contain child task summaries or dry-run previews, while checks return booleans for drift state. The <code>diff</code> dictionary retains child dry-run details under the same category keys, with <code>None</code> for unexecuted checks or stages. MAC synchronization is available through its standalone task.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
     <span class="s2">"result"</span><span class="p">:</span> <span class="p">{</span>
@@ -8949,23 +8981,7 @@ are <code>sync_device_inventory</code>, <code>sync_device_interfaces</code>,
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>norfab\workers\netbox_worker\devices_tasks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1182</span>
-<span class="normal">1183</span>
-<span class="normal">1184</span>
-<span class="normal">1185</span>
-<span class="normal">1186</span>
-<span class="normal">1187</span>
-<span class="normal">1188</span>
-<span class="normal">1189</span>
-<span class="normal">1190</span>
-<span class="normal">1191</span>
-<span class="normal">1192</span>
-<span class="normal">1193</span>
-<span class="normal">1194</span>
-<span class="normal">1195</span>
-<span class="normal">1196</span>
-<span class="normal">1197</span>
-<span class="normal">1198</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1198</span>
 <span class="normal">1199</span>
 <span class="normal">1200</span>
 <span class="normal">1201</span>
@@ -9350,7 +9366,43 @@ are <code>sync_device_inventory</code>, <code>sync_device_interfaces</code>,
 <span class="normal">1580</span>
 <span class="normal">1581</span>
 <span class="normal">1582</span>
-<span class="normal">1583</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">1583</span>
+<span class="normal">1584</span>
+<span class="normal">1585</span>
+<span class="normal">1586</span>
+<span class="normal">1587</span>
+<span class="normal">1588</span>
+<span class="normal">1589</span>
+<span class="normal">1590</span>
+<span class="normal">1591</span>
+<span class="normal">1592</span>
+<span class="normal">1593</span>
+<span class="normal">1594</span>
+<span class="normal">1595</span>
+<span class="normal">1596</span>
+<span class="normal">1597</span>
+<span class="normal">1598</span>
+<span class="normal">1599</span>
+<span class="normal">1600</span>
+<span class="normal">1601</span>
+<span class="normal">1602</span>
+<span class="normal">1603</span>
+<span class="normal">1604</span>
+<span class="normal">1605</span>
+<span class="normal">1606</span>
+<span class="normal">1607</span>
+<span class="normal">1608</span>
+<span class="normal">1609</span>
+<span class="normal">1610</span>
+<span class="normal">1611</span>
+<span class="normal">1612</span>
+<span class="normal">1613</span>
+<span class="normal">1614</span>
+<span class="normal">1615</span>
+<span class="normal">1616</span>
+<span class="normal">1617</span>
+<span class="normal">1618</span>
+<span class="normal">1619</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">CheckDeviceSyncInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">CheckDeviceSyncResult</span><span class="p">,</span>
@@ -9558,10 +9610,9 @@ are <code>sync_device_inventory</code>, <code>sync_device_interfaces</code>,
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">vrf_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-            <span class="n">device_diff</span> <span class="o">=</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">diff</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="p">{})</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vrfs"</span><span class="p">]</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">sync_diff_has_changes</span><span class="p">(</span>
-                <span class="n">device_diff</span><span class="p">,</span> <span class="n">ignore_deletions</span><span class="o">=</span><span class="n">ignore_deletions</span>
+        <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="p">(</span><span class="n">vrf_result</span><span class="o">.</span><span class="n">diff</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="p">{})[</span><span class="s2">"vrfs"</span><span class="p">]</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">sync_diff_has_changes</span><span class="p">(</span>
+                <span class="n">data</span><span class="p">,</span> <span class="n">ignore_deletions</span><span class="o">=</span><span class="n">ignore_deletions</span>
             <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"vrfs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vrf_result</span><span class="o">.</span><span class="n">diff</span>
         <span class="n">check_results</span><span class="p">[</span><span class="s2">"vrfs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vrf_result</span>
@@ -9581,6 +9632,8 @@ are <code>sync_device_inventory</code>, <code>sync_device_interfaces</code>,
         <span class="k">if</span> <span class="n">vlan_result</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">vlan_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">vlan_result</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">:</span>
+                <span class="k">continue</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"vlans"</span><span class="p">]</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">sync_diff_has_changes</span><span class="p">(</span>
                 <span class="n">vlan_result</span><span class="o">.</span><span class="n">diff</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="p">{}),</span> <span class="n">ignore_deletions</span><span class="o">=</span><span class="n">ignore_deletions</span>
             <span class="p">)</span>
@@ -9601,10 +9654,16 @@ are <code>sync_device_inventory</code>, <code>sync_device_interfaces</code>,
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">prefix_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
+        <span class="n">prefix_diff</span> <span class="o">=</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">diff</span> <span class="ow">or</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">sync_diff_has_changes</span><span class="p">(</span>
-                <span class="n">prefix_result</span><span class="o">.</span><span class="n">diff</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="p">{}),</span>
-                <span class="n">ignore_deletions</span><span class="o">=</span><span class="n">ignore_deletions</span><span class="p">,</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">device</span> <span class="ow">in</span> <span class="n">prefix_diff</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="n">sync_diff_has_changes</span><span class="p">(</span>
+                    <span class="n">prefix_diff</span><span class="p">[</span><span class="n">device</span><span class="p">],</span>
+                    <span class="n">ignore_deletions</span><span class="o">=</span><span class="n">ignore_deletions</span><span class="p">,</span>
+                <span class="p">)</span>
             <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">prefix_result</span><span class="o">.</span><span class="n">diff</span>
         <span class="n">check_results</span><span class="p">[</span><span class="s2">"prefixes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">prefix_result</span>
@@ -9666,8 +9725,9 @@ are <code>sync_device_inventory</code>, <code>sync_device_interfaces</code>,
         <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">asn_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">asn_result</span><span class="o">.</span><span class="n">diff</span><span class="p">:</span>
+                <span class="n">diff</span> <span class="o">=</span> <span class="n">asn_result</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">]</span>
                 <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"bgp_asns"</span><span class="p">]</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">sync_diff_has_changes</span><span class="p">(</span>
-                    <span class="n">asn_result</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">],</span> <span class="n">ignore_deletions</span><span class="o">=</span><span class="n">ignore_deletions</span>
+                    <span class="n">diff</span><span class="p">,</span> <span class="n">ignore_deletions</span><span class="o">=</span><span class="n">ignore_deletions</span>
                 <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"bgp_asns"</span><span class="p">]</span> <span class="o">=</span> <span class="n">asn_result</span><span class="o">.</span><span class="n">diff</span>
         <span class="n">check_results</span><span class="p">[</span><span class="s2">"bgp_asns"</span><span class="p">]</span> <span class="o">=</span> <span class="n">asn_result</span>
@@ -9708,19 +9768,28 @@ are <code>sync_device_inventory</code>, <code>sync_device_interfaces</code>,
         <span class="k">if</span> <span class="n">community_result</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">community_result</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"bgp_communities"</span><span class="p">]</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">sync_diff_has_changes</span><span class="p">(</span>
-                <span class="n">community_result</span><span class="o">.</span><span class="n">diff</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="p">{}),</span>
-                <span class="n">ignore_deletions</span><span class="o">=</span><span class="n">ignore_deletions</span><span class="p">,</span>
-            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">community_result</span><span class="o">.</span><span class="n">diff</span><span class="p">:</span>
+                <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="s2">"bgp_communities"</span><span class="p">]</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">sync_diff_has_changes</span><span class="p">(</span>
+                    <span class="n">community_result</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="n">device</span><span class="p">],</span>
+                    <span class="n">ignore_deletions</span><span class="o">=</span><span class="n">ignore_deletions</span><span class="p">,</span>
+                <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"bgp_communities"</span><span class="p">]</span> <span class="o">=</span> <span class="n">community_result</span><span class="o">.</span><span class="n">diff</span>
         <span class="n">check_results</span><span class="p">[</span><span class="s2">"bgp_communities"</span><span class="p">]</span> <span class="o">=</span> <span class="n">community_result</span>
 
     <span class="k">for</span> <span class="n">category</span><span class="p">,</span> <span class="n">child_result</span> <span class="ow">in</span> <span class="n">check_results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">unsupported_devices</span> <span class="o">=</span> <span class="n">child_result</span><span class="o">.</span><span class="n">resources_unsupported</span>
+        <span class="k">if</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Skipped </span><span class="si">{</span><span class="n">category</span><span class="si">}</span><span class="s2"> check for unsupported devices: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unsupported_devices</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="ow">or</span> <span class="n">child_result</span><span class="o">.</span><span class="n">failed</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">child_result</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">unsupported_devices</span><span class="p">:</span>
+                <span class="k">continue</span>
             <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">child_result</span><span class="o">.</span><span class="n">resources_failed</span> <span class="ow">or</span> <span class="p">(</span>
                 <span class="n">child_result</span><span class="o">.</span><span class="n">failed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">child_result</span><span class="o">.</span><span class="n">resources_failed</span>
             <span class="p">):</span>
@@ -9742,10 +9811,13 @@ are <code>sync_device_inventory</code>, <code>sync_device_interfaces</code>,
         <span class="s2">"bgp_peerings"</span><span class="p">:</span> <span class="n">check_bgp_peerings</span><span class="p">,</span>
     <span class="p">}</span>
     <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">device_data</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="n">device_data</span><span class="p">[</span><span class="s2">"in_sync"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span>
-            <span class="n">device_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">category</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span>
+        <span class="n">outcomes</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">device_data</span><span class="p">[</span><span class="n">category</span><span class="p">]</span>
             <span class="k">for</span> <span class="n">category</span><span class="p">,</span> <span class="n">checked</span> <span class="ow">in</span> <span class="n">checked_categories</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">checked</span>
+            <span class="k">if</span> <span class="n">checked</span> <span class="ow">and</span> <span class="n">device_data</span><span class="p">[</span><span class="n">category</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="p">]</span>
+        <span class="n">device_data</span><span class="p">[</span><span class="s2">"in_sync"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="nb">all</span><span class="p">(</span><span class="n">outcomes</span><span class="p">)</span> <span class="k">if</span> <span class="n">outcomes</span> <span class="k">else</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">check_results</span> <span class="k">else</span> <span class="kc">True</span>
         <span class="p">)</span>
 
     <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>

@@ -6924,6 +6924,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8439,6 +8467,11 @@
 <p>When deriving a missing remote address, the task uses the first interface IP in the resolved local address's family. Without a supplied or queried local address, it uses the first interface IP. Use <code>family: 4</code> or <code>family: 6</code> in a scoped <code>local_ip_query</code> to select a family. The query must match exactly one address.</p>
 <p>Supply <code>tenant</code> as an existing tenant name for a new session. Bulk entries specify
 their own tenant, and reverse sessions inherit it. Existing sessions remain unchanged.</p>
+<p>With <code>netbox-bgp</code> 0.20.0 or later, bulk entries can use <code>remote_prefix</code> for dynamic
+peering. The task uses the first exact IPAM match across all VRFs or creates a
+prefix without a VRF. A prefix session represents a range and has no mirror session.
+If the entry supplies only a local interface, the task uses its first IP in the
+same address family as the remote prefix.</p>
 <ol>
 <li>Client submits <code>create_bgp_peering</code> request to NetBox worker</li>
 <li>NetBox worker validates that the BGP plugin is installed</li>
@@ -8475,11 +8508,11 @@ When <code>custom_fields</code> is supplied, the task reuses reference-field def
 <p>Sessions that already exist in NetBox appear in <code>exists</code> regardless of dry-run mode.</p>
 <h2 id="session-naming">Session Naming<a class="headerlink" href="#session-naming" title="Permanent link">¤</a></h2>
 <p>By default, sessions are named using:</p>
-<div class="highlight"><pre><span></span><code>{device}_{local_address}_{remote_address}
+<div class="highlight"><pre><span></span><code>{{device}}_{{vrf}}_{{remote_prefix or remote_address}}
 </code></pre></div>
-<p>Use the <code>name_template</code> parameter for a custom naming scheme. The template is a Python format string with the variables <code>device</code>, <code>local_address</code>, and <code>remote_address</code>.</p>
+<p>Use a Jinja2 <code>name_template</code> for custom names. Use <code>remote_address</code> for an IP peer and <code>remote_prefix</code> for a configured range.</p>
 <p>Example:</p>
-<div class="highlight"><pre><span></span><code>name_template="{device}_BGP_{local_address}"
+<div class="highlight"><pre><span></span><code>name_template="{{device}}_BGP_{{local_address}}"
 # ceos-spine-1_BGP_10.0.0.1
 </code></pre></div>
 <h2 id="reverse-mirror-session">Reverse (Mirror) Session<a class="headerlink" href="#reverse-mirror-session" title="Permanent link">¤</a></h2>
@@ -9198,13 +9231,13 @@ Filters may include literal device and interface names.</p>
             <td>
               <div class="doc-md-description">
                 <p>Jinja2 template string for session names.
-Default <code>'{{device}}_{{vrf}}_{{remote_address}}'</code>. When the
+Default <code>'{{device}}_{{vrf}}_{{remote_prefix or remote_address}}'</code>. When the
 session dictionary omits <code>vrf</code>, the template uses <code>default</code>;
 an explicit <code>vrf=None</code> renders as <code>None</code>.</p>
               </div>
             </td>
             <td>
-                  <code>&#39;{{device}}_{{vrf}}_{{remote_address}}&#39;</code>
+                  <code>&#39;{{device}}_{{vrf}}_{{remote_prefix or remote_address}}&#39;</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -9234,7 +9267,9 @@ remote device with local and remote IPs/ASNs swapped. Default <code>True</code>.
             <td>
               <div class="doc-md-description">
                 <p>List of session dicts for bulk creation.
-Each entry can supply its own ASN and IP address queries.</p>
+Each entry can supply its own ASN and IP address queries or use
+<code>remote_prefix</code> for the remote endpoint. A missing prefix is
+created in global IPAM. Prefix sessions have no reverse session.</p>
               </div>
             </td>
             <td>
@@ -9385,47 +9420,7 @@ fields need resolution.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>norfab\workers\netbox_worker\bgp_peerings_tasks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1077</span>
-<span class="normal">1078</span>
-<span class="normal">1079</span>
-<span class="normal">1080</span>
-<span class="normal">1081</span>
-<span class="normal">1082</span>
-<span class="normal">1083</span>
-<span class="normal">1084</span>
-<span class="normal">1085</span>
-<span class="normal">1086</span>
-<span class="normal">1087</span>
-<span class="normal">1088</span>
-<span class="normal">1089</span>
-<span class="normal">1090</span>
-<span class="normal">1091</span>
-<span class="normal">1092</span>
-<span class="normal">1093</span>
-<span class="normal">1094</span>
-<span class="normal">1095</span>
-<span class="normal">1096</span>
-<span class="normal">1097</span>
-<span class="normal">1098</span>
-<span class="normal">1099</span>
-<span class="normal">1100</span>
-<span class="normal">1101</span>
-<span class="normal">1102</span>
-<span class="normal">1103</span>
-<span class="normal">1104</span>
-<span class="normal">1105</span>
-<span class="normal">1106</span>
-<span class="normal">1107</span>
-<span class="normal">1108</span>
-<span class="normal">1109</span>
-<span class="normal">1110</span>
-<span class="normal">1111</span>
-<span class="normal">1112</span>
-<span class="normal">1113</span>
-<span class="normal">1114</span>
-<span class="normal">1115</span>
-<span class="normal">1116</span>
-<span class="normal">1117</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1117</span>
 <span class="normal">1118</span>
 <span class="normal">1119</span>
 <span class="normal">1120</span>
@@ -10066,7 +10061,69 @@ fields need resolution.</p>
 <span class="normal">1755</span>
 <span class="normal">1756</span>
 <span class="normal">1757</span>
-<span class="normal">1758</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">1758</span>
+<span class="normal">1759</span>
+<span class="normal">1760</span>
+<span class="normal">1761</span>
+<span class="normal">1762</span>
+<span class="normal">1763</span>
+<span class="normal">1764</span>
+<span class="normal">1765</span>
+<span class="normal">1766</span>
+<span class="normal">1767</span>
+<span class="normal">1768</span>
+<span class="normal">1769</span>
+<span class="normal">1770</span>
+<span class="normal">1771</span>
+<span class="normal">1772</span>
+<span class="normal">1773</span>
+<span class="normal">1774</span>
+<span class="normal">1775</span>
+<span class="normal">1776</span>
+<span class="normal">1777</span>
+<span class="normal">1778</span>
+<span class="normal">1779</span>
+<span class="normal">1780</span>
+<span class="normal">1781</span>
+<span class="normal">1782</span>
+<span class="normal">1783</span>
+<span class="normal">1784</span>
+<span class="normal">1785</span>
+<span class="normal">1786</span>
+<span class="normal">1787</span>
+<span class="normal">1788</span>
+<span class="normal">1789</span>
+<span class="normal">1790</span>
+<span class="normal">1791</span>
+<span class="normal">1792</span>
+<span class="normal">1793</span>
+<span class="normal">1794</span>
+<span class="normal">1795</span>
+<span class="normal">1796</span>
+<span class="normal">1797</span>
+<span class="normal">1798</span>
+<span class="normal">1799</span>
+<span class="normal">1800</span>
+<span class="normal">1801</span>
+<span class="normal">1802</span>
+<span class="normal">1803</span>
+<span class="normal">1804</span>
+<span class="normal">1805</span>
+<span class="normal">1806</span>
+<span class="normal">1807</span>
+<span class="normal">1808</span>
+<span class="normal">1809</span>
+<span class="normal">1810</span>
+<span class="normal">1811</span>
+<span class="normal">1812</span>
+<span class="normal">1813</span>
+<span class="normal">1814</span>
+<span class="normal">1815</span>
+<span class="normal">1816</span>
+<span class="normal">1817</span>
+<span class="normal">1818</span>
+<span class="normal">1819</span>
+<span class="normal">1820</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">CreateBgpPeeringInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">CreateBgpPeeringResult</span><span class="p">,</span>
@@ -10108,7 +10165,9 @@ fields need resolution.</p>
     <span class="n">remote_as_query</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">local_ip_query</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">remote_ip_query</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">name_template</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"{{device}}_{{vrf}}_{{remote_address}}"</span><span class="p">,</span>
+    <span class="n">name_template</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span>
+        <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span>
+    <span class="p">]</span> <span class="o">=</span> <span class="s2">"{{device}}_{{vrf}}_{{remote_prefix or remote_address}}"</span><span class="p">,</span>
     <span class="c1"># mirror session</span>
     <span class="n">create_reverse</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="c1"># bulk mode</span>
@@ -10189,13 +10248,15 @@ fields need resolution.</p>
 <span class="sd">            ``nb.ipam.ip_addresses.get`` when ``remote_address`` is omitted.</span>
 <span class="sd">            Filters may include literal device and interface names.</span>
 <span class="sd">        name_template (str, optional): Jinja2 template string for session names.</span>
-<span class="sd">            Default ``'{{device}}_{{vrf}}_{{remote_address}}'``. When the</span>
+<span class="sd">            Default ``'{{device}}_{{vrf}}_{{remote_prefix or remote_address}}'``. When the</span>
 <span class="sd">            session dictionary omits ``vrf``, the template uses ``default``;</span>
 <span class="sd">            an explicit ``vrf=None`` renders as ``None``.</span>
 <span class="sd">        create_reverse (bool): When ``True`` also create a mirror session on the</span>
 <span class="sd">            remote device with local and remote IPs/ASNs swapped. Default ``True``.</span>
 <span class="sd">        bulk_create (list, optional): List of session dicts for bulk creation.</span>
-<span class="sd">            Each entry can supply its own ASN and IP address queries.</span>
+<span class="sd">            Each entry can supply its own ASN and IP address queries or use</span>
+<span class="sd">            ``remote_prefix`` for the remote endpoint. A missing prefix is</span>
+<span class="sd">            created in global IPAM. Prefix sessions have no reverse session.</span>
 <span class="sd">        rir (str, optional): RIR name used when auto-creating ASNs.</span>
 <span class="sd">        message (str, optional): Changelog message recorded on every NetBox write.</span>
 <span class="sd">        branch (str, optional): NetBox branching plugin branch name.</span>
@@ -10242,7 +10303,9 @@ fields need resolution.</p>
         <span class="n">nb</span><span class="o">.</span><span class="n">http_session</span><span class="o">.</span><span class="n">headers</span><span class="p">[</span><span class="s2">"X-Changelog-Message"</span><span class="p">]</span> <span class="o">=</span> <span class="n">message</span>
 
     <span class="n">lookup_cache</span> <span class="o">=</span> <span class="n">lookup_cache</span> <span class="k">if</span> <span class="n">lookup_cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}</span>
-    <span class="n">name_template</span> <span class="o">=</span> <span class="n">name_template</span> <span class="ow">or</span> <span class="s2">"{{device}}_{{vrf}}_{{remote_address}}"</span>
+    <span class="n">name_template</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">name_template</span> <span class="ow">or</span> <span class="s2">"{{device}}_{{vrf}}_{{remote_prefix or remote_address}}"</span>
+    <span class="p">)</span>
 
     <span class="c1"># Validate VRF custom field and RIR</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"validating BGP session VRF custom field and RIR"</span><span class="p">)</span>
@@ -10289,8 +10352,15 @@ fields need resolution.</p>
 
     <span class="k">for</span> <span class="n">bgp_session</span> <span class="ow">in</span> <span class="n">bgp_sessions</span><span class="p">:</span>
         <span class="n">bgp_session</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">bgp_session</span><span class="p">)</span>
+        <span class="n">bgp_session</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"remote_address"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="n">bgp_session_device</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="p">[</span><span class="s2">"device"</span><span class="p">]</span>
         <span class="n">bgp_session_local_interface</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_interface"</span><span class="p">)</span>
+        <span class="n">prefix_network</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_prefix"</span><span class="p">):</span>
+            <span class="n">prefix_network</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_network</span><span class="p">(</span>
+                <span class="n">bgp_session</span><span class="p">[</span><span class="s2">"remote_prefix"</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span>
+            <span class="p">)</span>
+            <span class="n">bgp_session</span><span class="p">[</span><span class="s2">"remote_prefix"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">prefix_network</span><span class="p">)</span>
 
         <span class="c1"># Query addresses before interface and name resolution. Explicit</span>
         <span class="c1"># addresses take precedence over queries.</span>
@@ -10322,6 +10392,13 @@ fields need resolution.</p>
             <span class="k">continue</span>
 
         <span class="k">if</span> <span class="n">bgp_session_local_interface</span><span class="p">:</span>
+            <span class="n">local_address</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_address"</span><span class="p">)</span>
+            <span class="n">family</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">local_address</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">bgp_session</span><span class="p">[</span><span class="s2">"remote_address"</span><span class="p">]:</span>
+                <span class="n">family</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_interface</span><span class="p">(</span><span class="n">local_address</span><span class="p">)</span><span class="o">.</span><span class="n">version</span>
+            <span class="k">elif</span> <span class="n">prefix_network</span><span class="p">:</span>
+                <span class="n">family</span> <span class="o">=</span> <span class="n">prefix_network</span><span class="o">.</span><span class="n">version</span>
+
             <span class="c1"># Expand bracket-range pattern e.g. "Ethernet[1-4]/1.101"</span>
             <span class="n">intf_names</span> <span class="o">=</span> <span class="n">expand_alphanumeric_range</span><span class="p">(</span><span class="n">bgp_session_local_interface</span><span class="p">)</span>
 
@@ -10357,10 +10434,7 @@ fields need resolution.</p>
                     <span class="k">continue</span>
 
                 <span class="n">ip_list</span> <span class="o">=</span> <span class="n">ips_by_intf_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">intf</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="p">[])</span>
-                <span class="n">local_address</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_address"</span><span class="p">)</span>
-                <span class="c1"># Select IPs of the same family as the local address.</span>
-                <span class="k">if</span> <span class="n">local_address</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_address"</span><span class="p">):</span>
-                    <span class="n">family</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_interface</span><span class="p">(</span><span class="n">local_address</span><span class="p">)</span><span class="o">.</span><span class="n">version</span>
+                <span class="k">if</span> <span class="n">family</span><span class="p">:</span>
                     <span class="n">ip_list</span> <span class="o">=</span> <span class="p">[</span>
                         <span class="n">ip</span>
                         <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">ip_list</span>
@@ -10370,49 +10444,37 @@ fields need resolution.</p>
                     <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"no IP address assigned to interface '</span><span class="si">{</span><span class="n">intf_name</span><span class="si">}</span><span class="s2">' on '</span><span class="si">{</span><span class="n">bgp_session_device</span><span class="si">}</span><span class="s2">'"</span>
                     <span class="k">if</span> <span class="n">local_address</span><span class="p">:</span>
                         <span class="n">msg</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" matching the family of local address '</span><span class="si">{</span><span class="n">local_address</span><span class="si">}</span><span class="s2">'"</span>
+                    <span class="k">elif</span> <span class="n">prefix_network</span><span class="p">:</span>
+                        <span class="n">msg</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" matching the family of remote prefix '</span><span class="si">{</span><span class="n">prefix_network</span><span class="si">}</span><span class="s2">'"</span>
                     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
                     <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                     <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
                     <span class="k">continue</span>
 
                 <span class="n">ip_cidr</span> <span class="o">=</span> <span class="n">ip_list</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">address</span>  <span class="c1"># e.g. "10.0.0.1/31"</span>
-                <span class="n">local_addr</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_address"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">ip_cidr</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-                <span class="p">)</span>
+                <span class="n">local_addr</span> <span class="o">=</span> <span class="n">local_address</span> <span class="ow">or</span> <span class="n">ip_cidr</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 
-                <span class="n">bgp_session_remote_address</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_address"</span><span class="p">)</span>
-
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">bgp_session_remote_address</span><span class="p">:</span>
-                    <span class="n">peer_ip</span> <span class="o">=</span> <span class="n">get_p2p_peer_ip</span><span class="p">(</span><span class="n">ip_cidr</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="n">peer_ip</span><span class="p">:</span>
-                        <span class="n">bgp_session_remote_address</span> <span class="o">=</span> <span class="n">peer_ip</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">bgp_session_remote_address</span><span class="p">:</span>
-                    <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">"remote_address not provided and could not derive peer IP "</span>
-                        <span class="sa">f</span><span class="s2">"from interface '</span><span class="si">{</span><span class="n">intf_name</span><span class="si">}</span><span class="s2">' address '</span><span class="si">{</span><span class="n">ip_cidr</span><span class="si">}</span><span class="s2">' on "</span>
-                        <span class="sa">f</span><span class="s2">"device '</span><span class="si">{</span><span class="n">bgp_session_device</span><span class="si">}</span><span class="s2">'"</span>
-                    <span class="p">)</span>
-                    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-                    <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                    <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-                    <span class="k">continue</span>
+                <span class="n">remote_address</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="p">[</span><span class="s2">"remote_address"</span><span class="p">]</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">remote_address</span> <span class="ow">or</span> <span class="n">prefix_network</span><span class="p">):</span>
+                    <span class="n">remote_address</span> <span class="o">=</span> <span class="n">get_p2p_peer_ip</span><span class="p">(</span><span class="n">ip_cidr</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">remote_address</span><span class="p">:</span>
+                        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">"remote_address not provided and could not derive peer IP "</span>
+                            <span class="sa">f</span><span class="s2">"from interface '</span><span class="si">{</span><span class="n">intf_name</span><span class="si">}</span><span class="s2">' address '</span><span class="si">{</span><span class="n">ip_cidr</span><span class="si">}</span><span class="s2">' on "</span>
+                            <span class="sa">f</span><span class="s2">"device '</span><span class="si">{</span><span class="n">bgp_session_device</span><span class="si">}</span><span class="s2">'"</span>
+                        <span class="p">)</span>
+                        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+                        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                        <span class="k">continue</span>
 
                 <span class="n">new_bgp_session</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">bgp_session</span><span class="p">)</span>
                 <span class="n">new_bgp_session</span><span class="p">[</span><span class="s2">"device"</span><span class="p">]</span> <span class="o">=</span> <span class="n">bgp_session_device</span>
                 <span class="n">new_bgp_session</span><span class="p">[</span><span class="s2">"local_address"</span><span class="p">]</span> <span class="o">=</span> <span class="n">local_addr</span>
-                <span class="n">new_bgp_session</span><span class="p">[</span><span class="s2">"remote_address"</span><span class="p">]</span> <span class="o">=</span> <span class="n">bgp_session_remote_address</span>
+                <span class="n">new_bgp_session</span><span class="p">[</span><span class="s2">"remote_address"</span><span class="p">]</span> <span class="o">=</span> <span class="n">remote_address</span>
                 <span class="n">new_bgp_session</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"remote_device"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                 <span class="n">base_bgp_sessions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">new_bgp_session</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_address"</span><span class="p">):</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"remote_address not provided for BGP session on device "</span>
-                    <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">bgp_session_device</span><span class="si">}</span><span class="s2">'"</span>
-                <span class="p">)</span>
-                <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-                <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-                <span class="k">continue</span>
             <span class="n">bgp_session_copy</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">bgp_session</span><span class="p">)</span>
             <span class="n">bgp_session_copy</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"remote_device"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
             <span class="n">base_bgp_sessions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bgp_session_copy</span><span class="p">)</span>
@@ -10424,6 +10486,8 @@ fields need resolution.</p>
     <span class="n">reverse_sessions</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="n">create_reverse</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">bgp_session</span> <span class="ow">in</span> <span class="n">base_bgp_sessions</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_prefix"</span><span class="p">):</span>
+                <span class="k">continue</span>
             <span class="n">remote_device</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
                 <span class="s2">"remote_device"</span>
             <span class="p">)</span> <span class="ow">or</span> <span class="n">_remote_device_from_ip</span><span class="p">(</span>
@@ -10483,18 +10547,28 @@ fields need resolution.</p>
             <span class="n">existing</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
                 <span class="n">nb</span><span class="o">.</span><span class="n">plugins</span><span class="o">.</span><span class="n">bgp</span><span class="o">.</span><span class="n">session</span><span class="p">,</span>
                 <span class="n">device</span><span class="o">=</span><span class="n">existing_device_names</span><span class="p">,</span>
-                <span class="n">fields</span><span class="o">=</span><span class="s2">"device,local_address,local_as,remote_address,remote_as"</span><span class="p">,</span>
+                <span class="n">fields</span><span class="o">=</span><span class="s2">"device,local_address,local_as,remote_address,remote_prefix,remote_as"</span><span class="p">,</span>
             <span class="p">)</span>
-            <span class="n">existing_sessions</span> <span class="o">=</span> <span class="p">{</span>
-                <span class="p">(</span>
-                    <span class="n">session</span><span class="o">.</span><span class="n">device</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                    <span class="n">_normalise_bgp_identity_ip</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">local_address</span><span class="o">.</span><span class="n">address</span><span class="p">),</span>
-                    <span class="n">session</span><span class="o">.</span><span class="n">local_as</span><span class="o">.</span><span class="n">asn</span><span class="p">,</span>
-                    <span class="n">_normalise_bgp_identity_ip</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">remote_address</span><span class="o">.</span><span class="n">address</span><span class="p">),</span>
-                    <span class="n">session</span><span class="o">.</span><span class="n">remote_as</span><span class="o">.</span><span class="n">asn</span><span class="p">,</span>
+            <span class="k">for</span> <span class="n">session</span> <span class="ow">in</span> <span class="n">existing</span><span class="p">:</span>
+                <span class="n">session_data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+                <span class="n">existing_sessions</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+                    <span class="n">bgp_session_identity</span><span class="p">(</span>
+                        <span class="n">session_data</span><span class="p">[</span><span class="s2">"device"</span><span class="p">][</span><span class="s2">"name"</span><span class="p">],</span>
+                        <span class="p">{</span>
+                            <span class="s2">"local_address"</span><span class="p">:</span> <span class="n">session_data</span><span class="p">[</span><span class="s2">"local_address"</span><span class="p">][</span>
+                                <span class="s2">"address"</span>
+                            <span class="p">],</span>
+                            <span class="s2">"local_as"</span><span class="p">:</span> <span class="n">session_data</span><span class="p">[</span><span class="s2">"local_as"</span><span class="p">][</span><span class="s2">"asn"</span><span class="p">],</span>
+                            <span class="s2">"remote_address"</span><span class="p">:</span> <span class="p">(</span>
+                                <span class="n">session_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_address"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+                            <span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"address"</span><span class="p">),</span>
+                            <span class="s2">"remote_prefix"</span><span class="p">:</span> <span class="p">(</span>
+                                <span class="n">session_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_prefix"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+                            <span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prefix"</span><span class="p">),</span>
+                            <span class="s2">"remote_as"</span><span class="p">:</span> <span class="n">session_data</span><span class="p">[</span><span class="s2">"remote_as"</span><span class="p">][</span><span class="s2">"asn"</span><span class="p">],</span>
+                        <span class="p">},</span>
+                    <span class="p">)</span>
                 <span class="p">)</span>
-                <span class="k">for</span> <span class="n">session</span> <span class="ow">in</span> <span class="n">existing</span>
-            <span class="p">}</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">existing_sessions</span><span class="p">)</span><span class="si">}</span><span class="s2"> existing BGP session(s)"</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
@@ -10522,10 +10596,10 @@ fields need resolution.</p>
     <span class="k">for</span> <span class="n">bgp_session</span> <span class="ow">in</span> <span class="n">bgp_sessions</span><span class="p">:</span>
         <span class="n">bgp_session_device</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"device"</span><span class="p">)</span>
         <span class="n">bgp_session_local_address</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_address"</span><span class="p">)</span>
-        <span class="n">bgp_session_remote_address</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_address"</span><span class="p">)</span>
+        <span class="n">remote_address</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="p">[</span><span class="s2">"remote_address"</span><span class="p">]</span>
+        <span class="n">remote_prefix</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_prefix"</span><span class="p">)</span>
         <span class="n">bgp_session_local_as</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_as"</span><span class="p">)</span>
         <span class="n">bgp_session_remote_as</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_as"</span><span class="p">)</span>
-        <span class="n">remote_device</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"remote_device"</span><span class="p">)</span>
 
         <span class="c1"># Determine session name</span>
         <span class="n">sname</span> <span class="o">=</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span>
@@ -10595,9 +10669,8 @@ fields need resolution.</p>
         <span class="n">identity</span> <span class="o">=</span> <span class="n">bgp_session_identity</span><span class="p">(</span>
             <span class="n">bgp_session_device</span><span class="p">,</span>
             <span class="p">{</span>
-                <span class="s2">"local_address"</span><span class="p">:</span> <span class="n">bgp_session_local_address</span><span class="p">,</span>
+                <span class="o">**</span><span class="n">bgp_session</span><span class="p">,</span>
                 <span class="s2">"local_as"</span><span class="p">:</span> <span class="n">bgp_session_local_as</span><span class="p">,</span>
-                <span class="s2">"remote_address"</span><span class="p">:</span> <span class="n">bgp_session_remote_address</span><span class="p">,</span>
                 <span class="s2">"remote_as"</span><span class="p">:</span> <span class="n">bgp_session_remote_as</span><span class="p">,</span>
             <span class="p">},</span>
         <span class="p">)</span>
@@ -10609,11 +10682,8 @@ fields need resolution.</p>
             <span class="n">result</span><span class="p">[</span><span class="s2">"create"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sname</span><span class="p">)</span>
             <span class="k">continue</span>
 
-        <span class="n">local_ip_id</span> <span class="o">=</span> <span class="n">resolve_ip</span><span class="p">(</span>
+        <span class="n">local_ip_id</span> <span class="o">=</span> <span class="n">lookup_cache</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="s2">"bgp_local_ip"</span><span class="p">,</span> <span class="n">identity</span><span class="p">))</span> <span class="ow">or</span> <span class="n">resolve_ip</span><span class="p">(</span>
             <span class="n">bgp_session_local_address</span><span class="p">,</span> <span class="n">nb</span><span class="p">,</span> <span class="n">job</span><span class="p">,</span> <span class="n">ret</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">lookup_cache</span>
-        <span class="p">)</span>
-        <span class="n">remote_ip_id</span> <span class="o">=</span> <span class="n">resolve_ip</span><span class="p">(</span>
-            <span class="n">bgp_session_remote_address</span><span class="p">,</span> <span class="n">nb</span><span class="p">,</span> <span class="n">job</span><span class="p">,</span> <span class="n">ret</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">lookup_cache</span>
         <span class="p">)</span>
         <span class="n">local_as_id</span> <span class="o">=</span> <span class="n">resolve_asn</span><span class="p">(</span>
             <span class="n">bgp_session_local_as</span><span class="p">,</span> <span class="n">nb</span><span class="p">,</span> <span class="n">rir_id</span><span class="p">,</span> <span class="n">job</span><span class="p">,</span> <span class="n">ret</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">lookup_cache</span>
@@ -10625,8 +10695,6 @@ fields need resolution.</p>
         <span class="n">resolution_errors</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">local_ip_id</span><span class="p">:</span>
             <span class="n">resolution_errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"local IP '</span><span class="si">{</span><span class="n">bgp_session_local_address</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">remote_ip_id</span><span class="p">:</span>
-            <span class="n">resolution_errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"remote IP '</span><span class="si">{</span><span class="n">bgp_session_remote_address</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">local_as_id</span><span class="p">:</span>
             <span class="n">resolution_errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"local ASN '</span><span class="si">{</span><span class="n">bgp_session_local_as</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">remote_as_id</span><span class="p">:</span>
@@ -10638,6 +10706,17 @@ fields need resolution.</p>
             <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
             <span class="k">continue</span>
 
+        <span class="k">if</span> <span class="n">remote_prefix</span><span class="p">:</span>
+            <span class="n">remote_id</span> <span class="o">=</span> <span class="n">resolve_prefix</span><span class="p">(</span>
+                <span class="n">remote_prefix</span><span class="p">,</span> <span class="n">nb</span><span class="p">,</span> <span class="n">job</span><span class="p">,</span> <span class="n">ret</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">sname</span><span class="p">,</span> <span class="n">lookup_cache</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">remote_id</span> <span class="o">=</span> <span class="n">resolve_ip</span><span class="p">(</span>
+                <span class="n">remote_address</span><span class="p">,</span> <span class="n">nb</span><span class="p">,</span> <span class="n">job</span><span class="p">,</span> <span class="n">ret</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">lookup_cache</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">remote_id</span><span class="p">:</span>
+            <span class="k">continue</span>
+
         <span class="n">existing_sessions</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">identity</span><span class="p">)</span>
         <span class="n">addr_family</span> <span class="o">=</span> <span class="n">get_addr_family</span><span class="p">(</span><span class="n">bgp_session_local_address</span><span class="p">)</span>
 
@@ -10647,11 +10726,11 @@ fields need resolution.</p>
             <span class="s2">"device"</span><span class="p">:</span> <span class="n">device_id</span><span class="p">,</span>
             <span class="s2">"local_address"</span><span class="p">:</span> <span class="n">local_ip_id</span><span class="p">,</span>
             <span class="s2">"local_as"</span><span class="p">:</span> <span class="n">local_as_id</span><span class="p">,</span>
-            <span class="s2">"remote_address"</span><span class="p">:</span> <span class="n">remote_ip_id</span><span class="p">,</span>
             <span class="s2">"remote_as"</span><span class="p">:</span> <span class="n">remote_as_id</span><span class="p">,</span>
             <span class="s2">"status"</span><span class="p">:</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">"active"</span><span class="p">),</span>
             <span class="s2">"site"</span><span class="p">:</span> <span class="n">site_id</span><span class="p">,</span>
         <span class="p">}</span>
+        <span class="n">payload</span><span class="p">[</span><span class="s2">"remote_prefix"</span> <span class="k">if</span> <span class="n">remote_prefix</span> <span class="k">else</span> <span class="s2">"remote_address"</span><span class="p">]</span> <span class="o">=</span> <span class="n">remote_id</span>
         <span class="k">if</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tenant"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"tenant"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">bgp_session</span><span class="p">[</span><span class="s2">"tenant"</span><span class="p">]}</span>
         <span class="k">if</span> <span class="n">bgp_session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"custom_fields"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>

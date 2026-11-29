@@ -6897,6 +6897,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Markdown Agent Definitions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9088,7 +9116,17 @@ populated before parsing and running template outputs.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Result containing per-host TTP parsing output.</p>
+                <p>Result containing per-host TTP parsing output and selected hosts whose</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="norfab.models.Result">Result</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>platforms have no matching template input in <code>resources_unsupported</code>.</p>
               </div>
             </td>
           </tr>
@@ -9288,7 +9326,29 @@ populated before parsing and running template outputs.</p>
 <span class="normal">320</span>
 <span class="normal">321</span>
 <span class="normal">322</span>
-<span class="normal">323</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">323</span>
+<span class="normal">324</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span>
+<span class="normal">328</span>
+<span class="normal">329</span>
+<span class="normal">330</span>
+<span class="normal">331</span>
+<span class="normal">332</span>
+<span class="normal">333</span>
+<span class="normal">334</span>
+<span class="normal">335</span>
+<span class="normal">336</span>
+<span class="normal">337</span>
+<span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">]},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">ParseTTPInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">ParseTTPResult</span><span class="p">,</span>
@@ -9333,7 +9393,8 @@ populated before parsing and running template outputs.</p>
 <span class="sd">        **kwargs: Additional arguments forwarded to Nornir host filtering and the CLI collection task.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        Result containing per-host TTP parsing output.</span>
+<span class="sd">        Result containing per-host TTP parsing output and selected hosts whose</span>
+<span class="sd">        platforms have no matching template input in ``resources_unsupported``.</span>
 
 <span class="sd">    Raises:</span>
 <span class="sd">        RuntimeError: If ``strict=True`` and a host produces empty results.</span>
@@ -9371,14 +9432,26 @@ populated before parsing and running template outputs.</p>
                 <span class="p">}</span>
             <span class="p">)</span>
 
-    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
-        <span class="sa">f</span><span class="s2">"collecting output from </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">filtered_nornir</span><span class="o">.</span><span class="n">inventory</span><span class="o">.</span><span class="n">hosts</span><span class="p">)</span><span class="si">}</span><span class="s2"> devices for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">cli_runs</span><span class="p">)</span><span class="si">}</span><span class="s2"> TTP template input(s)"</span>
-    <span class="p">)</span>
-
-    <span class="c1"># collect commands output from devices</span>
+    <span class="c1"># Track selected hosts that have no matching template input.</span>
+    <span class="n">selected_hosts</span> <span class="o">=</span> <span class="n">filtered_nornir</span><span class="o">.</span><span class="n">inventory</span><span class="o">.</span><span class="n">hosts</span>
+    <span class="n">unsupported_hosts</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">selected_hosts</span><span class="p">)</span> <span class="k">if</span> <span class="n">cli_runs</span> <span class="k">else</span> <span class="nb">set</span><span class="p">()</span>
     <span class="n">host_parsers</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">host_templates</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">cli_run</span> <span class="ow">in</span> <span class="n">cli_runs</span><span class="p">:</span>
+        <span class="n">platform</span> <span class="o">=</span> <span class="n">cli_run</span><span class="p">[</span><span class="s2">"params"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"platform"</span><span class="p">)</span>
+        <span class="n">hosts</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">FFun</span><span class="p">(</span><span class="n">filtered_nornir</span><span class="p">,</span> <span class="n">FM</span><span class="o">=</span><span class="n">platform</span><span class="p">)</span><span class="o">.</span><span class="n">inventory</span><span class="o">.</span><span class="n">hosts</span>
+            <span class="k">if</span> <span class="n">platform</span>
+            <span class="k">else</span> <span class="n">selected_hosts</span>
+        <span class="p">)</span>
+        <span class="c1"># Skip collection for unmatched inputs and keep their candidate hosts tracked.</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">hosts</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">unsupported_hosts</span><span class="o">.</span><span class="n">difference_update</span><span class="p">(</span><span class="n">hosts</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"collecting output from </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">hosts</span><span class="p">)</span><span class="si">}</span><span class="s2"> devices for TTP input "</span>
+            <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">cli_run</span><span class="p">[</span><span class="s1">'input_name'</span><span class="p">]</span><span class="si">}</span><span class="s2">'"</span>
+        <span class="p">)</span>
         <span class="n">cli_run_filters</span> <span class="o">=</span> <span class="p">{</span>
             <span class="n">k</span><span class="p">:</span> <span class="n">cli_run</span><span class="p">[</span><span class="s2">"params"</span><span class="p">][</span><span class="n">k</span><span class="p">]</span>
             <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">cli_run</span><span class="p">[</span><span class="s2">"params"</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
@@ -9389,8 +9462,8 @@ populated before parsing and running template outputs.</p>
             <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
             <span class="o">**</span><span class="n">cli_run_filters</span><span class="p">,</span>
         <span class="p">}</span>
-        <span class="k">if</span> <span class="n">cli_run</span><span class="p">[</span><span class="s2">"params"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"platform"</span><span class="p">):</span>
-            <span class="n">cli_run_kwargs</span><span class="p">[</span><span class="s2">"FM"</span><span class="p">]</span> <span class="o">=</span> <span class="n">cli_run</span><span class="p">[</span><span class="s2">"params"</span><span class="p">][</span><span class="s2">"platform"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">platform</span><span class="p">:</span>
+            <span class="n">cli_run_kwargs</span><span class="p">[</span><span class="s2">"FM"</span><span class="p">]</span> <span class="o">=</span> <span class="n">platform</span>
         <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cli</span><span class="p">(</span>
             <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">,</span> <span class="n">commands</span><span class="o">=</span><span class="n">cli_run</span><span class="p">[</span><span class="s2">"commands"</span><span class="p">],</span> <span class="o">**</span><span class="n">cli_run_kwargs</span><span class="p">,</span> <span class="n">plugin</span><span class="o">=</span><span class="n">plugin</span>
         <span class="p">)</span>
@@ -9437,6 +9510,15 @@ populated before parsing and running template outputs.</p>
                 <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
                 <span class="k">if</span> <span class="n">strict</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+    <span class="c1"># report unsupported_hosts that matched no template input.</span>
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">unsupported_hosts</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">:</span>
+        <span class="n">template_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"getter '</span><span class="si">{</span><span class="n">get</span><span class="si">}</span><span class="s2">'"</span> <span class="k">if</span> <span class="n">get</span> <span class="k">else</span> <span class="s2">"template"</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"TTP </span><span class="si">{</span><span class="n">template_name</span><span class="si">}</span><span class="s2"> does not support: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
 
     <span class="c1"># parse once all inputs for each host have been populated</span>
     <span class="k">for</span> <span class="n">hname</span><span class="p">,</span> <span class="n">parser</span> <span class="ow">in</span> <span class="n">host_parsers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
