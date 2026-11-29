@@ -484,7 +484,7 @@ class CreateBgpPeeringInput(
     @model_validator(mode="before")
     @classmethod
     def validate_single_or_bulk_pre(cls, values: Dict[str, Any]) -> Dict[str, Any]:
-        if not values.get("bulk_create"):
+        if values.get("bulk_create") is None:
             if not values.get("device"):
                 raise ValueError("Single-session mode requires 'device'.")
             if not any(
@@ -3100,9 +3100,9 @@ class SyncVrrpDeviceDiff(BaseModel):
 
 
 class SyncVrrpResult(Result):
-    result: Dict[StrictStr, SyncVrrpDeviceDiff] = Field(
-        default_factory=dict,
-        description="Per-device group, VIP, and assignment actions computed before writes",
+    result: Union[Dict[StrictStr, SyncVrrpDeviceDiff], SyncActionSummaryMap] = Field(
+        default_factory=SyncActionSummaryMap,
+        description="Per-device completed actions or the comparison for previews",
     )
     diff: Dict[StrictStr, SyncVrrpDeviceDiff] = Field(
         default_factory=dict,

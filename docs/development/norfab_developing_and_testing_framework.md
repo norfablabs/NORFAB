@@ -152,7 +152,7 @@ Choose a suite run or the all-suites run. Invoke prints `Docker test report: <pa
 
 ## Tests and local pytest
 
-Tests follow the code layout: `tests/core/`, `tests/services/<service>/`, `tests/clients/`, and `tests/nfcli/`. Shared fixtures are in `tests/conftest.py`; integration test inventory is in `tests/nf_tests_inventory/`. NetBox test helpers are in `tests/services/netbox/common.py`, with seed data in `tests/netbox_data.py`.
+Tests follow the code layout in `tests/core/`, `tests/services/<service>/`, and `tests/clients/`. NFCLI shell tests are in `tests/clients/nfcli_shell/`. Shared fixtures are in `tests/conftest.py`, and the integration test inventory is in `tests/nf_tests_inventory/`. NetBox test helpers are in `tests/services/netbox/common.py`, with seed data in `tests/netbox_data.py`.
 
 Run pytest through uv from `tests/`:
 
@@ -166,7 +166,7 @@ uv run pytest services/netbox/test_interfaces.py::TestGetInterfaces
 # Run only NetBox get_interfaces tests.
 uv run pytest services/netbox -m "netbox and netbox_get_interfaces"
 # Run NFCLI tests with printed output and individual test names.
-uv run pytest nfcli -s -v
+uv run pytest clients/nfcli_shell -s -v
 ```
 
 Use a directory, file, class, or method path to narrow collection; use `-m` for registered service or task markers. Local integration tests start NorFab through fixtures and need their configured external services. Local pytest shows its results in the terminal and does not create an Invoke Markdown report.

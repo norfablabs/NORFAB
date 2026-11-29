@@ -281,7 +281,7 @@ class TestSyncVrrp:
         response = self._sync_vrrp(nfclient)
         for result in self._successful_results(response):
             assert set(self.DUAL_STACK_KEYS).issubset(
-                _assignment_keys(result["result"][self.DEVICE]["create"])
+                _assignment_keys(result["result"][self.DEVICE]["created"])
             )
 
         nb = get_pynetbox(nfclient)
@@ -361,7 +361,7 @@ class TestSyncVrrp:
         vip_key = f"vip/group:{group_id}/{address}"
         for response in (dry_run, self._sync_vrrp(nfclient)):
             for result in self._successful_results(response):
-                actions = result["result"][self.DEVICE]
+                actions = result["diff"][self.DEVICE]
                 if reuse_existing:
                     assert actions["update"] == {
                         vip_key: {
@@ -418,7 +418,7 @@ class TestSyncVrrp:
         assert getattr(nb.ipam.ip_addresses.get(id=vip.id).role, "value", None) == role
 
         result = self._successful_results(self._sync_vrrp(nfclient))[0]
-        assert list(result["result"][self.DEVICE]["update"]) == [vip_key]
+        assert result["result"][self.DEVICE]["updated"] == [vip_key]
         updated = nb.ipam.ip_addresses.get(id=vip.id)
         assert updated.role.value == "vrrp"
         assert updated.assigned_object_id == original_group_id
@@ -557,7 +557,7 @@ class TestSyncVrrp:
         first_response = self._sync_vrrp(nfclient)
         for result in self._successful_results(first_response):
             assert (
-                _assignment_keys(result["result"][self.DEVICE]["create"])
+                _assignment_keys(result["result"][self.DEVICE]["created"])
                 == self.ALL_KEYS
             )
 
@@ -593,8 +593,8 @@ class TestSyncVrrp:
         second_response = self._sync_vrrp(nfclient)
         for result in self._successful_results(second_response):
             actions = result["result"][self.DEVICE]
-            assert actions["create"] == []
-            assert actions["update"] == {}
+            assert actions["created"] == []
+            assert actions["updated"] == []
             assert _assignment_keys(actions["in_sync"]) == self.ALL_KEYS
 
         rename_response = self._sync_vrrp(
@@ -602,7 +602,7 @@ class TestSyncVrrp:
             name_template="nf://netbox/vrrp_group_name.j2",
         )
         for result in self._successful_results(rename_response):
-            actions = result["result"][self.DEVICE]
+            actions = result["diff"][self.DEVICE]
             assert actions["create"] == []
             assert len(actions["update"]) == len(self.ALL_KEYS)
             assert all(
@@ -624,8 +624,8 @@ class TestSyncVrrp:
         )
         for result in self._successful_results(final_response):
             actions = result["result"][self.DEVICE]
-            assert actions["create"] == []
-            assert actions["update"] == {}
+            assert actions["created"] == []
+            assert actions["updated"] == []
             assert _assignment_keys(actions["in_sync"]) == self.ALL_KEYS
 
     @pytest.mark.usefixtures("sync_vrrp_fixture")
@@ -657,7 +657,9 @@ class TestSyncVrrp:
                 "priority": {"old_value": 1, "new_value": self.PRIORITIES[10]}
             }
         }
-        assert result["result"] == result["diff"]
+        assert result["result"][self.DEVICE]["updated"] == [
+            f"assignment/{self.KEYS[10]}"
+        ]
         assert (
             nb.ipam.fhrp_group_assignments.get(id=assignment.id).priority
             == self.PRIORITIES[10]
@@ -689,7 +691,8 @@ class TestSyncVrrp:
         assert preview["create"] == [f"vip/group:{group_id}/{new_host}"]
         assert preview["delete"] == [f"vip/group:{group_id}/{stale_host}"]
         assert preview["update"] == {}
-        assert result["result"] == result["diff"]
+        assert result["result"][self.DEVICE]["created"] == preview["create"]
+        assert result["result"][self.DEVICE]["deleted"] == []
         assert nb.ipam.fhrp_group_assignments.get(id=assignment.id).group.id == group_id
         assert nb.ipam.ip_addresses.get(id=vip.id).address == self.STALE_VIP_ADDRESS
         assert (
@@ -801,7 +804,7 @@ class TestSyncVrrp:
             nfclient, devices=[self.VRF_DEVICES[0]], vip_use_vrf=vip_use_vrf
         )
         assert (
-            _assignment_keys(first["result"][self.VRF_DEVICES[0]]["create"])
+            _assignment_keys(first["result"][self.VRF_DEVICES[0]]["created"])
             == self.VRF_KEYS
         )
         ips = list(self.nb.ipam.ip_addresses.filter(address=self.VRF_ADDRESS))
@@ -821,7 +824,7 @@ class TestSyncVrrp:
             nfclient, devices=[self.VRF_DEVICES[1]], vip_use_vrf=not vip_use_vrf
         )
         assert (
-            _assignment_keys(second["result"][self.VRF_DEVICES[1]]["create"])
+            _assignment_keys(second["result"][self.VRF_DEVICES[1]]["created"])
             == self.VRF_KEYS
         )
         assignments = list(
@@ -849,8 +852,8 @@ class TestSyncVrrp:
             assert (
                 _assignment_keys(repeated["result"][device]["in_sync"]) == self.VRF_KEYS
             )
-            assert repeated["result"][device]["create"] == []
-            assert repeated["result"][device]["update"] == {}
+            assert repeated["result"][device]["created"] == []
+            assert repeated["result"][device]["updated"] == []
         after_ips = list(self.nb.ipam.ip_addresses.filter(address=self.VRF_ADDRESS))
         assert {ip.id: ip.vrf.id if ip.vrf else None for ip in after_ips} == {
             ip.id: ip.vrf.id if ip.vrf else None for ip in ips
@@ -963,7 +966,7 @@ class TestSyncVrrp:
                     for error in result["errors"]
                 )
                 assert (
-                    _assignment_keys(result["result"][self.VRF_DEVICES[0]]["create"])
+                    _assignment_keys(result["result"][self.VRF_DEVICES[0]]["created"])
                     == self.VRF_KEYS[1:]
                 )
             assert not list(self.nb.ipam.vrfs.filter(name="TEST_VRRP_BLUE"))
@@ -1104,12 +1107,17 @@ class TestSyncVrrpEmptyResult:
             assert result["failed"] is False
             assert result["errors"] == []
             assert result["result"][self.DEVICE] == {
+                "created": [],
+                "updated": [],
+                "deleted": [],
+                "in_sync": [],
+            }
+            assert result["diff"][self.DEVICE] == {
                 "create": [],
                 "update": {},
                 "delete": [],
                 "in_sync": [],
             }
-            assert result["result"] == result["diff"]
         assignments_after = {
             assignment.id
             for interface_id in interface_ids
@@ -1158,7 +1166,7 @@ class TestSyncVrrpEmptyResult:
                     f"assignment/{key}",
                     f"group/group:{group.id}",
                 ]
-                assert result["result"] == result["diff"]
+                assert result["result"][self.DEVICE]["deleted"] == []
             assert nb.ipam.fhrp_group_assignments.get(id=assignment.id) is not None
         finally:
             if assignment is not None:
@@ -1295,10 +1303,10 @@ class TestSyncVrrpAristaPeers:
 
         key = f"{self.INTERFACE}:vrrp3:{self.GROUP_ID}"
         for result in self._successful_results(response):
-            assert _assignment_keys(result["result"][self.DEVICES[0]]["create"]) == [
+            assert _assignment_keys(result["result"][self.DEVICES[0]]["created"]) == [
                 key
             ]
-            assert _assignment_keys(result["result"][self.DEVICES[1]]["create"]) == [
+            assert _assignment_keys(result["result"][self.DEVICES[1]]["created"]) == [
                 key
             ]
 
@@ -1351,7 +1359,7 @@ class TestSyncVrrpAristaPeers:
         first_sync = self._sync_vrrp(nfclient)
         for result in self._successful_results(first_sync):
             for device_name in self.DEVICES:
-                assert _assignment_keys(result["result"][device_name]["create"]) == [
+                assert _assignment_keys(result["result"][device_name]["created"]) == [
                     key
                 ]
 
@@ -1386,8 +1394,8 @@ class TestSyncVrrpAristaPeers:
         for result in self._successful_results(second_sync):
             for device_name in self.DEVICES:
                 actions = result["result"][device_name]
-                assert actions["create"] == []
-                assert actions["update"] == {}
+                assert actions["created"] == []
+                assert actions["updated"] == []
                 assert _assignment_keys(actions["in_sync"]) == [key]
 
         matching, changed = self.DEVICES
@@ -1423,7 +1431,7 @@ class TestSyncVrrpAristaPeers:
         first_device, second_device = self.DEVICES
         first_sync = self._sync_vrrp(nfclient, devices=[first_device])
         for result in self._successful_results(first_sync):
-            assert _assignment_keys(result["result"][first_device]["create"]) == [key]
+            assert _assignment_keys(result["result"][first_device]["created"]) == [key]
         vip = self.nb.ipam.ip_addresses.get(address=self.VIRTUAL_ADDRESS)
         group_id = vip.assigned_object_id
         group_name = self.nb.ipam.fhrp_groups.get(id=group_id).name
@@ -1444,7 +1452,7 @@ class TestSyncVrrpAristaPeers:
 
         second_sync = self._sync_vrrp(nfclient, devices=devices)
         for result in self._successful_results(second_sync):
-            assert _assignment_keys(result["result"][second_device]["create"]) == [key]
+            assert _assignment_keys(result["result"][second_device]["created"]) == [key]
         interface = self.nb.dcim.interfaces.get(
             device=second_device, name=self.INTERFACE
         )
@@ -1461,6 +1469,6 @@ class TestSyncVrrpAristaPeers:
         repeated_sync = self._sync_vrrp(nfclient, devices=[second_device])
         for result in self._successful_results(repeated_sync):
             assert _assignment_keys(result["result"][second_device]["in_sync"]) == [key]
-            assert result["result"][second_device]["create"] == []
-            assert result["result"][second_device]["update"] == {}
+            assert result["result"][second_device]["created"] == []
+            assert result["result"][second_device]["updated"] == []
         assert self.nb.ipam.fhrp_groups.get(id=group_id).name == group_name

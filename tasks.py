@@ -201,7 +201,7 @@ SUITES = {
     },
     "nfcli": {
         "service": "nfcli-tests",
-        "tests": "tests/nfcli",
+        "tests": "tests/clients/nfcli_shell",
         "marker": "nfcli",
         "containers": {
             "base": "nfcli",

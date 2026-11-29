@@ -12,7 +12,7 @@ from .netbox_models import (
     SyncVrrpInput,
     SyncVrrpResult,
 )
-from .netbox_worker_utilities import review_sync_task_result, sync_diff_has_changes
+from .netbox_worker_utilities import review_sync_task_result
 
 log = logging.getLogger(__name__)
 
@@ -77,10 +77,11 @@ class NetboxFhrpTasks:
             **kwargs: Nornir host filters, combined with the device names.
 
         Returns:
-            Result: Per-device ``create``, ``update``, ``delete``, and
-            ``in_sync`` actions for groups, VIPs, and assignments. Both
-            ``result`` and ``diff`` report the comparison made before writes.
-            Deletion candidates are reported and retained.
+            Result: Live results report per-device ``created``, ``updated``,
+            ``deleted``, and ``in_sync`` lists for groups, VIPs, and assignments.
+            The per-device comparison in ``diff`` uses ``create``, ``update``,
+            ``delete``, and ``in_sync``. Dry runs and declined reviews return
+            that same comparison in ``result``. Deletion candidates are retained.
             Errors describe collection failures, missing objects, IP ownership
             conflicts, ambiguous group matches, or invalid live virtual addresses.
             Records with missing or invalid virtual addresses are reported and
@@ -621,17 +622,33 @@ class NetboxFhrpTasks:
                 for vip in vips:
                     vip["address"] = f"{host}/{length}"
 
-        # Return the same pre-write comparison for dry runs and applied syncs.
         diff = self.make_diff(live_state, netbox_state)
-        ret.diff = ret.result = diff
+        for device, actions in diff.items():
+            ret.diff[device] = {
+                "create": sorted(actions["create"]),
+                "update": dict(sorted(actions["update"].items())),
+                "delete": sorted(actions["delete"]),
+                "in_sync": sorted(actions["in_sync"]),
+            }
         if dry_run:
+            ret.result = ret.diff
             return ret
-        if not sync_diff_has_changes(diff, ignore_deletions=True):
+        ret.result = {
+            device: {
+                "created": [],
+                "updated": [],
+                "deleted": [],
+                "in_sync": actions["in_sync"],
+            }
+            for device, actions in diff.items()
+        }
+        if not any(actions["create"] or actions["update"] for actions in diff.values()):
             job.event("no VRRP changes required; deletion candidates are retained")
             return ret
-        if with_approval and not review_sync_task_result(job, "VRRP sync", diff):
+        if with_approval and not review_sync_task_result(job, "VRRP sync", ret.diff):
             ret.status = "skipped"
             ret.dry_run = True
+            ret.result = ret.diff
             ret.messages.append("review declined; changes were not applied")
             return ret
 
@@ -705,5 +722,8 @@ class NetboxFhrpTasks:
             if changed_records and kind == "assignment":
                 endpoint.update(changed_records)
 
+        for device, actions in diff.items():
+            ret.result[device]["created"] = list(actions["create"])
+            ret.result[device]["updated"] = list(actions["update"])
         job.event("vrrp sync complete; deletion candidates are retained")
         return ret

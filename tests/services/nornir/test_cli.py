@@ -51,7 +51,8 @@ class TestNornirCli:
             item for item in schema_field["anyOf"] if item.get("type") == "integer"
         )
         assert integer_schema["minimum"] == 0
-        
+
+    @pytest.mark.parametrize("model", [CliInput, NorniCliInput])
     @pytest.mark.parametrize(
         ("field", "minimum", "alias"),
         [

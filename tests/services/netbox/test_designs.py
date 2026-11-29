@@ -2720,8 +2720,8 @@ class TestDesignDeploy:
             nb.ipam.fhrp_groups.filter(
                 name=["ACME USER GATEWAY", "ACME MANAGEMENT GATEWAY"]
             )
-        ) or list(nb.ipam.fhrp_groups.filter(group_id=[10, 20])):
-            pytest.fail("ACME VRRP names or group IDs 10/20 already exist")
+        ) or list(nb.ipam.fhrp_groups.filter(protocol="vrrp2", group_id=[242, 243])):
+            pytest.fail("ACME VRRP names or VRRPv2 group IDs 242/243 already exist")
         try:
             previous_ids = None
             previous_allocated_asns = None
@@ -3010,7 +3010,7 @@ class TestDesignDeploy:
                     == 4
                 )
                 vip = nb.ipam.ip_addresses.get(address="192.0.2.1/24")
-                assert vip.assigned_object.group_id == 10
+                assert vip.assigned_object.group_id == 242
                 allocated_vip = nb.ipam.ip_addresses.get(
                     description="ACME allocated management VIP"
                 )
@@ -3019,6 +3019,7 @@ class TestDesignDeploy:
                 )
                 assert allocated_vip.assigned_object_type == "ipam.fhrpgroup"
                 assert allocated_vip.assigned_object_id == management_group.id
+                assert management_group.group_id == 243
                 assert allocated_vip.role.value == "vrrp"
                 assert allocated_vip.address.endswith("/24")
                 assert (

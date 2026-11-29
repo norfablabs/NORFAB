@@ -389,7 +389,7 @@ Proposed NFCLI model changes:
   task navigation.
 - `tests/services/nornir/test_runtime_inventory.py` or
   `tests/services/nornir/test_worker.py` - add service tests.
-- `tests/nfcli/` - add shell parsing coverage for the new command shape.
+- `tests/clients/nfcli_shell/` - add shell parsing coverage for the new command shape.
 
 ## Testing
 

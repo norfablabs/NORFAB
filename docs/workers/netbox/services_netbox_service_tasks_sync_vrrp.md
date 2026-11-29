@@ -107,8 +107,12 @@ For example, changing one peer's priority appears only in that peer's diff.
 When both peers need a change to a shared group or VIP, each reports the
 change and NetBox receives one update.
 
-Both `result` and `diff` contain the same per-device comparison, computed
-before any writes. Each action uses entity identities such as
+`diff` contains the per-device comparison computed before writes. Dry runs
+and declined approvals return that same comparison in `result`. Live results
+contain per-device `created`, `updated`, `deleted`, and `in_sync` lists.
+`deleted` is empty because sync retains stale records.
+
+Actions use entity identities such as
 `group/group:42`, `vip/group:42/192.0.2.1`, or
 `assignment/Ethernet1:vrrp3:10`. New groups and VIPs that reference them use
 a temporary group reference in the comparison.

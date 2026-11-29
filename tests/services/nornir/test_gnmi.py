@@ -1,13 +1,6 @@
 """gNMI integration tests against the cEOS lab through nfclient."""
 
-import builtins
-import json
-from io import StringIO
-
 import pytest
-from picle import App
-
-from norfab.clients.nfcli_shell.nornir.nornir_picle_shell_gnmi import NornirGnmiShell
 
 pytestmark = [pytest.mark.nornir, pytest.mark.nornir_gnmi]
 
@@ -56,34 +49,6 @@ class TestGnmiGet:
         assert result["result"] == {}, result
 
     @pytest.mark.parametrize(
-        "selector",
-        [
-            "path /system/config/hostname",
-            "openconfig-system",
-            "openconfig-interfaces",
-            "openconfig-lldp",
-            "openconfig-platform",
-        ],
-    )
-    def test_gnmi_get_shell(
-        self,
-        nfclient: object,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-        selector: str,
-    ) -> None:
-        """Run the real shell command through the integration client."""
-        monkeypatch.setattr(builtins, "NFCLIENT", nfclient, raising=False)
-        output = StringIO()
-        shell = App(NornirGnmiShell, stdout=output)
-        shell.onecmd(
-            f"get workers nornir-worker-1 FL ceos-spine-1 {selector} on-failed"
-        )
-        captured = capsys.readouterr().out + output.getvalue()
-        assert "ceos-spine-1" in captured, captured
-        assert "notification" in captured, captured
-
-    @pytest.mark.parametrize(
         "getter,node",
         [
             ("openconfig_system", "system"),
@@ -127,16 +92,17 @@ class TestGnmiSet:
             "run_task_retry": 0,
         }
         names = [f"Loopback{1983 + offset}" for offset in range(3)]
-        before = nfclient.run_job(
-            "nornir",
-            "gnmi_get",
-            workers="nornir-worker-1",
-            kwargs={**common, "openconfig_interfaces": True, "datatype": "config"},
-        )["nornir-worker-1"]
-        assert before["failed"] is False, before
-        assert all(name not in str(before["result"]) for name in names), before
         paths = [f"openconfig:/interfaces/interface[name={name}]" for name in names]
         try:
+            before = nfclient.run_job(
+                "nornir",
+                "gnmi_get",
+                workers="nornir-worker-1",
+                kwargs={**common, "openconfig_interfaces": True, "datatype": "config"},
+            )["nornir-worker-1"]
+            assert before["failed"] is False, before
+            existing = [name for name in names if name in str(before["result"])]
+            assert not existing, f"test loopbacks already exist: {existing}"
             created = nfclient.run_job(
                 "nornir",
                 "gnmi_set",
@@ -238,100 +204,31 @@ class TestGnmiSet:
             assert after["failed"] is False, after
             assert all(name not in str(after["result"]) for name in names), after
 
-    @pytest.mark.parametrize("delete_command", ["set delete", "delete path"])
-    def test_gnmi_set_shell(
-        self,
-        nfclient: object,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-        delete_command: str,
-    ) -> None:
-        common = {
-            "FL": ["ceos-spine-1"],
-            "on_failed": True,
-            "run_task_retry": 0,
-        }
-        name = "Loopback1994"
-        path = f"openconfig:/interfaces/interface[name={name}]"
-        before = nfclient.run_job(
-            "nornir",
-            "gnmi_get",
-            workers="nornir-worker-1",
-            kwargs={**common, "openconfig_interfaces": True, "datatype": "config"},
-        )["nornir-worker-1"]
-        assert before["failed"] is False, before
-        assert name not in str(before["result"]), before
-        monkeypatch.setattr(builtins, "NFCLIENT", nfclient, raising=False)
-        shell = App(NornirGnmiShell, stdout=StringIO())
-        payload = json.dumps(
-            [
-                [
-                    path + "/config",
-                    {
-                        "name": name,
-                        "type": "iana-if-type:softwareLoopback",
-                        "description": "norfab-gnmi-shell",
-                    },
-                ]
-            ]
-        )
-        try:
-            shell.onecmd(
-                f"set workers nornir-worker-1 FL ceos-spine-1 update {payload} on-failed task-retry 0"
-            )
-            readback = nfclient.run_job(
-                "nornir",
-                "gnmi_get",
-                workers="nornir-worker-1",
-                kwargs={**common, "openconfig_interfaces": True, "datatype": "config"},
-            )["nornir-worker-1"]
-            assert readback["failed"] is False, readback
-            assert "norfab-gnmi-shell" in str(
-                readback["result"]
-            ), capsys.readouterr().out
-            shell.onecmd(
-                f"{delete_command.split()[0]} workers nornir-worker-1 FL ceos-spine-1 {delete_command.split()[1]} {path} on-failed task-retry 0"
-            )
-            readback = nfclient.run_job(
-                "nornir",
-                "gnmi_get",
-                workers="nornir-worker-1",
-                kwargs={**common, "openconfig_interfaces": True, "datatype": "config"},
-            )["nornir-worker-1"]
-            assert readback["failed"] is False, readback
-            assert name not in str(readback["result"]), capsys.readouterr().out
-        finally:
-            cleanup = nfclient.run_job(
-                "nornir",
-                "gnmi_set",
-                workers="nornir-worker-1",
-                kwargs={**common, "delete": [path]},
-            )["nornir-worker-1"]
-            assert cleanup["failed"] is False, cleanup
-
     @pytest.mark.parametrize("delete_task", ["gnmi_set", "gnmi_delete"])
     def test_gnmi_files(
         self,
         nfclient: object,
         delete_task: str,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
     ) -> None:
         common = {"FL": ["ceos-spine-1"], "on_failed": True, "run_task_retry": 0}
-        before = nfclient.run_job(
-            "nornir",
-            "gnmi_get",
-            workers="nornir-worker-1",
-            kwargs={**common, "openconfig_interfaces": True, "datatype": "config"},
-        )["nornir-worker-1"]
-        assert before["failed"] is False, before
-        assert "Loopback1997" not in str(before["result"]), before
-        monkeypatch.setattr(builtins, "NFCLIENT", nfclient, raising=False)
-        shell = App(NornirGnmiShell, stdout=StringIO())
+        cleanup_kwargs = {
+            **common,
+            "path": ["openconfig:/interfaces/interface[name=Loopback1997]"],
+        }
+        get_kwargs = {**common, "openconfig_interfaces": True, "datatype": "config"}
         try:
-            shell.onecmd(
-                "set workers nornir-worker-1 FL ceos-spine-1 update nf://gnmi/update.yaml on-failed task-retry 0"
-            )
+            before = nfclient.run_job(
+                "nornir", "gnmi_get", workers="nornir-worker-1", kwargs=get_kwargs
+            )["nornir-worker-1"]
+            assert before["failed"] is False, before
+            assert "Loopback1997" not in str(before["result"]), before
+            updated = nfclient.run_job(
+                "nornir",
+                "gnmi_set",
+                workers="nornir-worker-1",
+                kwargs={**common, "update": "nf://gnmi/update.yaml"},
+            )["nornir-worker-1"]
+            assert updated["failed"] is False, updated
             readback = nfclient.run_job(
                 "nornir",
                 "gnmi_get",
@@ -339,9 +236,7 @@ class TestGnmiSet:
                 kwargs={**common, "path": "nf://gnmi/get.json", "datatype": "config"},
             )["nornir-worker-1"]
             assert readback["failed"] is False, readback
-            assert "norfab-file-update" in str(
-                readback["result"]
-            ), capsys.readouterr().out
+            assert "norfab-file-update" in str(readback["result"]), readback
             replaced = nfclient.run_job(
                 "nornir",
                 "gnmi_set",
@@ -361,12 +256,14 @@ class TestGnmiSet:
             )["nornir-worker-1"]
             assert readback["failed"] is False, readback
             assert "norfab-file-replace" in str(readback["result"]), readback
-            command, argument = (
-                ("set", "delete") if delete_task == "gnmi_set" else ("delete", "path")
-            )
-            shell.onecmd(
-                f"{command} workers nornir-worker-1 FL ceos-spine-1 {argument} nf://gnmi/delete.yaml on-failed task-retry 0"
-            )
+            delete_arg = "delete" if delete_task == "gnmi_set" else "path"
+            deleted = nfclient.run_job(
+                "nornir",
+                delete_task,
+                workers="nornir-worker-1",
+                kwargs={**common, delete_arg: "nf://gnmi/delete.yaml"},
+            )["nornir-worker-1"]
+            assert deleted["failed"] is False, deleted
             after = nfclient.run_job(
                 "nornir",
                 "gnmi_get",
@@ -374,18 +271,20 @@ class TestGnmiSet:
                 kwargs={**common, "openconfig_interfaces": True, "datatype": "config"},
             )["nornir-worker-1"]
             assert after["failed"] is False, after
-            assert "Loopback1997" not in str(after["result"]), capsys.readouterr().out
+            assert "Loopback1997" not in str(after["result"]), after
         finally:
             cleanup = nfclient.run_job(
                 "nornir",
                 "gnmi_delete",
                 workers="nornir-worker-1",
-                kwargs={
-                    **common,
-                    "path": ["openconfig:/interfaces/interface[name=Loopback1997]"],
-                },
+                kwargs=cleanup_kwargs,
             )["nornir-worker-1"]
             assert cleanup["failed"] is False, cleanup
+            remaining = nfclient.run_job(
+                "nornir", "gnmi_get", workers="nornir-worker-1", kwargs=get_kwargs
+            )["nornir-worker-1"]
+            assert remaining["failed"] is False, remaining
+            assert "Loopback1997" not in str(remaining["result"]), remaining
 
 
 class TestGnmiDelete:
@@ -509,19 +408,3 @@ class TestGnmiGetCapabilities:
         )["nornir-worker-1"]
         assert result["status"] == "no_match", result
         assert result["result"] == {}, result
-
-    def test_gnmi_get_capabilities_shell(
-        self,
-        nfclient: object,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-    ) -> None:
-        monkeypatch.setattr(builtins, "NFCLIENT", nfclient, raising=False)
-        output = StringIO()
-        shell = App(NornirGnmiShell, stdout=output)
-        shell.onecmd(
-            "get-capabilities workers nornir-worker-1 FL ceos-spine-1 on-failed"
-        )
-        captured = capsys.readouterr().out + output.getvalue()
-        assert "openconfig-interfaces" in captured, captured
-        assert "supported_encodings" in captured, captured

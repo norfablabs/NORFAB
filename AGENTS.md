@@ -25,7 +25,7 @@ NorFab is a cross-platform network automation framework. Clients submit jobs thr
 | Shared Pydantic models | `norfab/models/` |
 | CLI entry point | `norfab/utils/nfcli.py` |
 | Service integration tests | `tests/services/` |
-| Client and CLI tests | `tests/clients/`, `tests/nfcli/` |
+| Client and CLI tests | `tests/clients/`, including `tests/clients/nfcli_shell/` |
 | Fixtures and test inventory | `tests/conftest.py`, `tests/nf_tests_inventory/` |
 | Documentation and Docker environments | `docs/`, `docker/` |
 

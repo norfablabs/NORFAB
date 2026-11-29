@@ -1,4 +1,4 @@
-# 0.26.8 (draft)
+# 0.26.8
 
 ## BUGS
 
@@ -8,11 +8,12 @@
 4. Netbox `sync_vrrp` compares groups, VIPs, and assignments per device. Shared Netbox changes are applied once, and group creation is batched.
 5. Fixed Netbox `sync_vrfs` classifying a device as both failed and unsupported when Nornir workers disagree.
 6. Fixed Netbox `sync_bgp_asn` reporting a failure when every selected device is unsupported.
+7. Fixed Netbox design deployment querying unrelated FHRP groups when resolving VRRP assignments.
 
 ## CHANGES
 
 1. Netbox `sync_device_prefixes` requires named VRFs to exist when VRF matching is enabled. Missing VRFs are reported per device. `sync_all` runs VRF sync before prefix sync.
-2. Netbox `sync_vrrp` returns the per-device comparison in both `result` and `diff`, with separate group, VIP, and assignment identities. The VRRP stage of `sync_all` returns the same action format.
+2. Netbox `sync_vrrp` reports completed actions per device in live results and the per-device comparison in dry runs and declined approvals. The comparison identifies groups, VIPs, and assignments separately. The VRRP stage of `sync_all` uses the same result formats.
 3. Netbox interface and BGP ASN sync report Nornir parser worker failures in `errors`, including when another worker returns usable data.
 
 ## ENHANCEMENTS

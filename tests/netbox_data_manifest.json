@@ -446,6 +446,11 @@
       ],
       "cleanup": "Delete sessions on fn-bgp-* devices and unassigned addresses and source ASNs in the BGP-owned ranges."
     },
+    "test_bgp.py::TestSyncBgpPeerings::test_sync_bgp_peerings_multiple_deletions": {
+      "ip_addresses": ["198.18.244.1/32 (global)", "198.18.244.2/32 (global)"],
+      "bgp_sessions": "One <device>_MULTI_DEL_TEST session on each of the first two BGP create-session test devices.",
+      "cleanup": "Delete remaining test-created BGP sessions and temporary remote IPs by record ID."
+    },
     "test_bgp.py::TestSyncBgpPeerings::test_sync_bgp_peerings_dynamic[ios-xr]": {
       "device": "fn-bgp-dynamic-xr",
       "interfaces": ["Loopback245", "Loopback246"],
@@ -825,7 +830,7 @@
         "198.51.100.4/31"
       ],
       "read_only_parent": "198.19.64.0/20 (global; persistent seed retained with unchanged attributes)",
-      "fhrp_groups": ["ACME USER GATEWAY", "ACME MANAGEMENT GATEWAY"],
+      "fhrp_groups": ["ACME USER GATEWAY (vrrp2/242)", "ACME MANAGEMENT GATEWAY (vrrp2/243)"],
       "cleanup": "Owns the ACME-named objects and allocated child prefixes/IPs. Excludes the persistent parent from prefix guards and deletion. Removes only named ACME FHRP groups and their assignments by actual record IDs. Retains the Nornir and VRRP seed pools and read-only seed IPs.",
       "read_only_seed_ips": [
         "198.19.243.10/32",

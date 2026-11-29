@@ -1404,54 +1404,63 @@ class TestSyncBgpPeerings:
             kwargs={"devices": target_devices, "rir": "lab"},
         )
 
+        stale_ip_pool = ["198.18.244.1/32", "198.18.244.2/32"]
+        stale_names = [f"{device}_MULTI_DEL_TEST" for device in target_devices]
+        for address, name in zip(stale_ip_pool, stale_names):
+            assert not list(nb.ipam.ip_addresses.filter(address=address)), address
+            assert not nb.plugins.bgp.session.get(name=name), name
+
         stale_sessions = []
         stale_ips = []
-        stale_ip_pool = ["192.0.2.10", "192.0.2.11"]
-        for device_name, stale_ip_addr in zip(target_devices, stale_ip_pool):
-            # Cleanup any leftover from a previous failed run
-            for ip_obj in nb.ipam.ip_addresses.filter(q=f"{stale_ip_addr}/"):
-                ip_obj.delete()
-            stale_ip = nb.ipam.ip_addresses.create(address=f"{stale_ip_addr}/32")
-            stale_ips.append(stale_ip)
+        try:
+            for device_name, address, name in zip(
+                target_devices, stale_ip_pool, stale_names
+            ):
+                stale_ip = nb.ipam.ip_addresses.create(address=address)
+                stale_ips.append(stale_ip)
+                ref = list(nb.plugins.bgp.session.filter(device=device_name))[0]
+                nb_device = nb.dcim.devices.get(name=device_name)
+                stale_sessions.append(
+                    nb.plugins.bgp.session.create(
+                        name=name,
+                        device=nb_device.id,
+                        local_address=ref.local_address.id,
+                        remote_address=stale_ip.id,
+                        local_as=ref.local_as.id,
+                        remote_as=ref.remote_as.id,
+                        status="planned",
+                    )
+                )
 
-            ref = list(nb.plugins.bgp.session.filter(device=device_name))[0]
-            nb_device = nb.dcim.devices.get(name=device_name)
-            stale_name = f"{device_name}_MULTI_DEL_TEST"
-            for leftover in nb.plugins.bgp.session.filter(name=stale_name):
-                leftover.delete()
-            nb.plugins.bgp.session.create(
-                name=stale_name,
-                device=nb_device.id,
-                local_address=ref.local_address.id,
-                remote_address=stale_ip.id,
-                local_as=ref.local_as.id,
-                remote_as=ref.remote_as.id,
-                status="planned",
+            ret = nfclient.run_job(
+                "netbox",
+                "sync_bgp_peerings",
+                workers="any",
+                kwargs={
+                    "devices": target_devices,
+                    "process_deletions": True,
+                    "rir": "lab",
+                },
             )
-            stale_sessions.append(stale_name)
-
-        ret = nfclient.run_job(
-            "netbox",
-            "sync_bgp_peerings",
-            workers="any",
-            kwargs={"devices": target_devices, "process_deletions": True, "rir": "lab"},
-        )
-        pprint.pprint(ret)
-        for worker, res in ret.items():
-            assert res["failed"] == False, f"{worker} failed: {res['errors']}"
-            for device_name, stale_name in zip(target_devices, stale_sessions):
-                if device_name in res["result"]:
-                    assert (
-                        stale_name in res["result"][device_name]["deleted"]
-                    ), f"{worker}: '{stale_name}' not deleted for '{device_name}'"
-        # Verify both stale sessions are gone from NetBox
-        for stale_name in stale_sessions:
-            assert not nb.plugins.bgp.session.get(
-                name=stale_name
-            ), f"Stale session '{stale_name}' still present after batch deletion"
-        # Cleanup stale IPs
-        for ip_obj in stale_ips:
-            ip_obj.delete()
+            pprint.pprint(ret)
+            for worker, res in ret.items():
+                assert res["failed"] is False, f"{worker} failed: {res['errors']}"
+                for device_name, name in zip(target_devices, stale_names):
+                    if device_name in res["result"]:
+                        assert (
+                            name in res["result"][device_name]["deleted"]
+                        ), f"{worker}: '{name}' not deleted for '{device_name}'"
+            for session in stale_sessions:
+                assert not nb.plugins.bgp.session.get(
+                    session.id
+                ), f"Stale session '{session.name}' still present after batch deletion"
+        finally:
+            for session in stale_sessions:
+                remaining = nb.plugins.bgp.session.get(session.id)
+                if remaining:
+                    remaining.delete()
+            for ip in stale_ips:
+                ip.delete()
 
     def test_sync_bgp_peerings_filter_by_remote_as(self, nfclient):
         """Apply the remote-AS filter only to live sessions."""

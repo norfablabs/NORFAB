@@ -1,6 +1,6 @@
 [project]
 name = "norfab"
-version = "0.26.7"
+version = "0.26.8"
 description = "Network Automations Fabric [NorFab] - communication networks automations"
 requires-python = ">=3.10,<3.15"
 authors = [{name = "Denis Mulyalin", email = "d.mulyalin@gmail.com"}]
@@ -67,7 +67,7 @@ nornirservice = [
     "scrapli-community==2025.1.30",
     "scrapli-netconf==2026.1.12",
     "ttp==0.10.1",
-    "ttp-templates>=0.6.0",
+    "ttp-templates>=0.6.22",
     "xmltodict==1.0.4",
     "lxml==6.1.3",
     "textfsm==2.1.0",

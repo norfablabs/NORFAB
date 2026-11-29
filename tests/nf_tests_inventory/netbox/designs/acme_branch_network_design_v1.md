@@ -952,7 +952,7 @@ devices:
             tenant: ACME
             description: ACME shared user VIP
         vrrp:
-          group_id: 10
+          group_id: 242
           name: ACME USER GATEWAY
           vip: 192.0.2.1/24
           priority: 200
@@ -1113,7 +1113,7 @@ devices:
             tenant: ACME
             description: ACME shared user VIP
         vrrp:
-          group_id: 10
+          group_id: 242
           name: ACME USER GATEWAY
           vip: 192.0.2.1/24
           priority: 100
@@ -1530,7 +1530,7 @@ Aggregation switch A1 is preferred for management gateway group 20 with priority
 ```yaml design
 vrrp_groups:
   - protocol: vrrp2
-    group_id: 20
+    group_id: 243
     name: ACME MANAGEMENT GATEWAY
     assignments:
       - device: acme-branch-agg-1

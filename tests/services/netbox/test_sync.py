@@ -1977,7 +1977,7 @@ class TestSyncAll:
         for worker, res in ret.items():
             assert not res["failed"], f"{worker} failed - {res.get('errors')}"
             for device in self.SPINE_DEVICES:
-                assert self.TEST_VRRP_KEY in res["result"][device]["vrrp"]["create"]
+                assert self.TEST_VRRP_KEY in res["result"][device]["vrrp"]["created"]
 
         nb = get_pynetbox(None)
         group_ids = set()
@@ -2034,9 +2034,9 @@ class TestSyncAll:
                     f"{worker}:{device} unexpected IP creates on 2nd run: "
                     f"{ip_data.get('created')}"
                 )
-                assert not vrrp_data.get("create"), (
+                assert not vrrp_data["created"], (
                     f"{worker}:{device} unexpected VRRP creates on 2nd run: "
-                    f"{vrrp_data.get('create')}"
+                    f"{vrrp_data['created']}"
                 )
                 assert intf_data.get(
                     "in_sync"

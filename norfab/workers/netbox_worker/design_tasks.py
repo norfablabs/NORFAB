@@ -3741,7 +3741,12 @@ def process_vrrp_group_assignments(
             (item.group.id, item.interface_id): item
             for item in worker.bulk_filter(
                 nb.ipam.fhrp_group_assignments,
-                group_id=list(groups.values()),
+                group_id=sorted(
+                    {
+                        groups[(record["protocol"], record["group_id"])]
+                        for record in records
+                    }
+                ),
                 fields="id,group,interface_id",
             )
         }
