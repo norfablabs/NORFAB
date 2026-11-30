@@ -786,6 +786,34 @@ class TestSyncVrfs:
                 == self.CONTROL_PLANE_INTERFACES
             )
 
+    def test_sync_junos_virtual_router(self, nfclient: Any) -> None:
+        device_name = "fn-junos-3"
+        interface_name = "lo0.987"
+        vrf_name = "TEST_VRF_SYNC_VIRTUAL_ROUTER"
+        device = self.nb.dcim.devices.get(name=device_name)
+        assert self.nb.ipam.vrfs.get(name=vrf_name) is None
+        interface = self.nb.dcim.interfaces.create(
+            device=device.id, name=interface_name, type="virtual"
+        )
+        try:
+            for result in self._successful_results(self._sync(nfclient, [device_name])):
+                actions = result["result"][device_name]
+                assert actions["vrfs"]["created"] == [vrf_name]
+                assert actions["interfaces"]["updated"] == [interface_name]
+                assert actions["route_targets"]["created"] == []
+                assert actions["routing_policies"]["created"] == []
+
+            vrf = self.nb.ipam.vrfs.get(name=vrf_name)
+            assert vrf.rd is None
+            assert vrf.import_targets == []
+            assert vrf.export_targets == []
+            assert self.nb.dcim.interfaces.get(id=interface.id).vrf.id == vrf.id
+        finally:
+            interface.delete()
+            vrf = self.nb.ipam.vrfs.get(name=vrf_name)
+            if vrf is not None:
+                vrf.delete()
+
     def test_empty_interface_map_from_nf_url(self, nfclient: Any) -> None:
         response = self._sync(
             nfclient,

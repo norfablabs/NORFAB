@@ -403,6 +403,7 @@
       "ip_addresses": [
         "10.83.15.33/30",
         "10.83.250.250/32",
+        "2001:83ef:250::250/128",
         "10.184.0.0/31"
       ]
     },
@@ -599,6 +600,13 @@
       "devices": ["fn-vrf-unsupported-console"],
       "ownership": "Creates one disposable device and deletes only its returned record. Reads the seeded Arista cEOS device type, VirtualRouter role, and SALTNORNIR-LAB site as creation references.",
       "coverage": "Checks the missing device result before creation and the unsupported platform result after creation. The dry run does not write VRFs."
+    },
+    "test_vrfs.py::TestSyncVrfs::test_sync_junos_virtual_router": {
+      "mode": "main_mutating",
+      "devices": ["fn-junos-3"],
+      "vrfs": ["TEST_VRF_SYNC_VIRTUAL_ROUTER"],
+      "interfaces": ["lo0.987"],
+      "ownership": "Reads the seeded device and creates and deletes only its own interface and VRF."
     },
     "test_vrfs.py::TestSyncVrfs": {
       "mode": "main_mutating",

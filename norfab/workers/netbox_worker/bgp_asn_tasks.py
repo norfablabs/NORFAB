@@ -262,10 +262,11 @@ class NetboxBgpAsnTasks:
 
         Existing ASNs are updated without requiring an RIR. Missing ASNs are
         created only when ``rir`` identifies an existing NetBox RIR. The
-        selected ASN custom field and NetBox BGP sessions provide device
-        association evidence. Existing ASN updates apply only to devices that
-        report the ASN as local. Without association evidence sources for a
-        device, the task only compares ASN existence.
+        selected ASN custom field determines device membership when available.
+        Otherwise, NetBox BGP sessions provide device association evidence.
+        Existing ASN updates apply only to devices that report the ASN as local
+        or omit the local ASN marker. Without association evidence sources for
+        a device, the task only compares ASN existence.
         ASNs, memberships, and peerings are never deleted by this task.
 
         Args:
@@ -376,7 +377,7 @@ class NetboxBgpAsnTasks:
                     label, local = device_asns.get(asn, ("", False))
                     device_asns[asn] = (
                         label or record.get("description") or "",
-                        local or record.get("local_asn") is True,
+                        local or record.get("local_asn", True) is True,
                     )
                 collected = live_asn.setdefault(device, {})
                 for asn, (label, local) in device_asns.items():
@@ -531,7 +532,8 @@ class NetboxBgpAsnTasks:
                 ):
                     associated = (
                         device_id in members
-                        or device_id in session_members.get(asn, ())
+                        if device_custom_field
+                        else device_id in session_members.get(asn, ())
                     )
                     field = device_custom_field or "device_associated"
                     live[device][asn][field] = True

@@ -63,7 +63,8 @@ class NetboxVrfsTasks:
         existing NetBox associations. Routing-policy references are added to
         the configured VRF custom fields when the BGP plugin is installed.
         The configured devices field records which devices reported each VRF.
-        The task assigns existing mapped interfaces to their live VRFs.
+        The task syncs Junos virtual-router instances as VRFs and assigns
+        existing mapped interfaces to their live VRFs.
         Route distinguishers are outside this task's scope.
 
         Args:
@@ -234,7 +235,7 @@ class NetboxVrfsTasks:
             for device in live_vrfs
             for record in records_by_device[device]
         ):
-            if record.get("instance_type") not in (None, "", "vrf"):
+            if record.get("instance_type") not in (None, "", "vrf", "virtual-router"):
                 continue
             name = record["name"]
             if not name or name in live_vrfs[device]:
@@ -302,7 +303,7 @@ class NetboxVrfsTasks:
 
         candidate_names = {name for vrfs in live_vrfs.values() for name in vrfs}
         netbox_vrfs_by_name = {}
-        duplicate_names = set()
+        duplicate_vrf_ids = {}
         rows = []
         if candidate_names:
             rows = self.bulk_filter(
@@ -313,13 +314,8 @@ class NetboxVrfsTasks:
         for vrf in sorted(rows, key=lambda row: row.id):
             name = vrf.name
             if name in netbox_vrfs_by_name:
-                duplicate_names.add(name)
-                message = (
-                    f"multiple NetBox VRFs named '{name}'; "
-                    f"using ID {netbox_vrfs_by_name[name]['id']}"
-                )
-                job.event(message, severity="WARNING")
-                log.warning(message)
+                selected_id = netbox_vrfs_by_name[name]["id"]
+                duplicate_vrf_ids.setdefault(name, [selected_id]).append(vrf.id)
                 continue
 
             # Keep IDs with the normalized fields used for comparison.
@@ -349,6 +345,16 @@ class NetboxVrfsTasks:
                 )
             netbox_vrfs_by_name[name] = {"id": vrf.id, "fields": current}
 
+        # Warn the user about duplicate VRF names in NetBox.
+        for name, ids in duplicate_vrf_ids.items():
+            message = (
+                f"multiple NetBox VRFs named '{name}' "
+                f"(IDs: {', '.join(map(str, ids))}). Using ID {ids[0]}."
+            )
+            job.event(message, severity="WARNING")
+            log.warning(message)
+            ret.messages.append(message)
+
         # DeepDiff compares device VRFs and mapped interface assignments independently.
         netbox_vrfs = {device: {} for device in live_vrfs}
         netbox_interfaces = {device: {} for device in live_vrfs}
@@ -364,7 +370,7 @@ class NetboxVrfsTasks:
             current_name = current.vrf.name if current.vrf else None
             desired = {"vrf": name}
             comparable = {"vrf": current_name}
-            if current_name == name and name in duplicate_names:
+            if current_name == name and name in duplicate_vrf_ids:
                 desired["vrf_id"] = netbox_vrfs_by_name[name]["id"]
                 comparable["vrf_id"] = current.vrf.id
             desired_interfaces[device][interface] = desired

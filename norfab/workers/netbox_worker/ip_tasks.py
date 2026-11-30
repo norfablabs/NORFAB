@@ -1430,6 +1430,11 @@ class NetboxIpTasks:
 
         # fetch existing IP addresses from NetBox
         job.event(f"fetching {len(all_ip_live)} matching IP address(es) from NetBox")
+        nb_records = self.bulk_filter(
+            endpoint=nb.ipam.ip_addresses,
+            address=[ip["address"].split("/")[0] for ip in all_ip_live],
+            fields="id,address,vrf,role,assigned_object,assigned_object_type,assigned_object_id",
+        )
         nb_ips = [
             {
                 "id": ip.id,
@@ -1453,16 +1458,15 @@ class NetboxIpTasks:
                     else None
                 ),
             }
-            for ip in self.bulk_filter(
-                endpoint=nb.ipam.ip_addresses,
-                address=[i["address"].split("/")[0] for i in all_ip_live],
-                fields=(
-                    "id,address,vrf,role,assigned_object,"
-                    "assigned_object_type,assigned_object_id"
-                ),
-            )
+            for ip in {record.id: record for record in nb_records}.values()
         ]
         job.event(f"retrieved {len(nb_ips)} matching IP address object(s) from NetBox")
+        # Keep the fetched state for the diff when planning changes a working record.
+        nb_ips_by_id = {ip["id"]: ip.copy() for ip in nb_ips}
+        nb_ips_by_host = {}
+        for ip in nb_ips:
+            host = str(ipaddress.ip_interface(ip["address"]).ip)
+            nb_ips_by_host.setdefault(host, []).append(ip)
 
         # process IP addresses
         job.event("calculating IP address sync actions")
@@ -1476,9 +1480,7 @@ class NetboxIpTasks:
             # find existing NetBox IPs of same value
             ip_live_no_mask = ip_live["address"].split("/")[0]
             # do IP comparison ignoring mask, in case live and netbox IPs have mask mismatch
-            matching_nb_ips = [
-                i for i in nb_ips if i["address"].startswith(f"{ip_live_no_mask}/")
-            ]
+            matching_nb_ips = nb_ips_by_host.get(ip_live_no_mask, [])
             # Prefer the matching IP already assigned to the target interface.
             for nb_ip in matching_nb_ips:
                 if (
@@ -1674,7 +1676,6 @@ class NetboxIpTasks:
             }
             for device_name, actions in device_results.items()
         }
-        nb_ips_by_id = {ip_data["id"]: ip_data for ip_data in nb_ips}
         for key in bulk_create_ip:
             full_diff[key[0]]["create"].append(key[2])
         for key, payload in bulk_update_ip.items():

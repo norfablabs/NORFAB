@@ -11,6 +11,11 @@ commands:
   set cli complete-on-space off:
     output: Disabling complete-on-space
     prompt: 'nornir@{base_prompt}>'
+  'show configuration routing-instances | display inheritance | display set':
+    output: |
+      set routing-instances TEST_VRF_SYNC_VIRTUAL_ROUTER instance-type virtual-router
+      set routing-instances TEST_VRF_SYNC_VIRTUAL_ROUTER interface lo0.987
+    prompt: 'nornir@{base_prompt}>'
   'show bgp neighbor | display json':
     output: |
       {

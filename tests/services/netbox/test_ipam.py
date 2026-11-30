@@ -977,19 +977,51 @@ class TestSyncDeviceIP:
 
         self._cleanup(nfclient, self.ALL_DEVICES)
 
-    def test_sync_device_ip_anycast_reuses_unassigned_once(self, nfclient):
+    @pytest.mark.parametrize(
+        ("address", "anycast_range"),
+        [
+            (ANYCAST_IP, ANYCAST_RANGE),
+            ("2001:83ef:250::250/128", "2001:83ef:250::250/128"),
+        ],
+    )
+    def test_sync_device_ip_anycast_reuses_unassigned_once(
+        self,
+        nfclient: Any,
+        request: pytest.FixtureRequest,
+        address: str,
+        anycast_range: str,
+    ) -> None:
         """An unassigned anycast record is reused by only one device per sync."""
         devices = self.SPINE_DEVICES
-        self._cleanup(nfclient, devices)
+        self._delete_ip_addresses(nfclient, address)
+        request.addfinalizer(lambda: self._delete_ip_addresses(nfclient, address))
 
         pynb = get_pynetbox(nfclient)
-        unassigned_ip = pynb.ipam.ip_addresses.create(address=self.ANYCAST_IP)
+        unassigned_ip = pynb.ipam.ip_addresses.create(address=address)
+        sync_kwargs = {
+            "anycast_ranges": [anycast_range],
+            "filter_by_ip": str(ipaddress.ip_interface(address).ip),
+        }
+
+        preview = self._sync(nfclient, devices, dry_run=True, **sync_kwargs)
+        assert preview
+        for worker, res in preview.items():
+            assert not res["failed"], f"{worker} failed - {res}"
+            updates = [
+                diff["update"][address]
+                for diff in res["diff"].values()
+                if address in diff["update"]
+            ]
+            assert len(updates) == 1
+            assert updates[0]["role"] == {"old_value": None, "new_value": "anycast"}
+            assert updates[0]["assigned_object_id"]["old_value"] is None
+            assert updates[0]["assigned_object_id"]["new_value"] is not None
+            assert sum(address in diff["create"] for diff in res["diff"].values()) == 1
 
         ret = self._sync(
             nfclient,
             devices,
-            anycast_ranges=self.ANYCAST_RANGE,
-            batch_size=1,
+            **sync_kwargs,
         )
         pprint.pprint(ret)
         for worker, res in ret.items():
@@ -997,26 +1029,33 @@ class TestSyncDeviceIP:
             updated = [
                 device
                 for device in devices
-                if self.ANYCAST_IP in res["result"][device]["updated"]
+                if address in res["result"][device]["updated"]
             ]
             created = [
                 device
                 for device in devices
-                if self.ANYCAST_IP in res["result"][device]["created"]
+                if address in res["result"][device]["created"]
             ]
             assert len(updated) == 1, f"{worker} expected one reuse, got {updated}"
             assert (
                 len(created) == len(devices) - 1
             ), f"{worker} expected {len(devices) - 1} create(s), got {created}"
 
-        nb_anycast_ips = list(pynb.ipam.ip_addresses.filter(address=self.ANYCAST_IP))
+        nb_anycast_ips = list(pynb.ipam.ip_addresses.filter(address=address))
         assert len(nb_anycast_ips) == len(devices)
         assert unassigned_ip.id in {ip.id for ip in nb_anycast_ips}
         assert len({ip.id for ip in nb_anycast_ips}) == len(devices)
         assert {ip.assigned_object.device.name for ip in nb_anycast_ips} == set(devices)
         assert all(str(ip.role).lower() == "anycast" for ip in nb_anycast_ips)
 
-        self._cleanup(nfclient, devices)
+        rerun = self._sync(nfclient, devices, **sync_kwargs)
+        assert rerun
+        for worker, res in rerun.items():
+            assert not res["failed"], f"{worker} failed - {res}"
+            for device in devices:
+                actions = res["result"][device]
+                assert not actions["created"] and not actions["updated"]
+                assert address in actions["in_sync"]
 
     def test_sync_device_ip_vip_reuses_unassigned_once(self, nfclient):
         """Reuse one NetBox VIP and create another for the second interface."""

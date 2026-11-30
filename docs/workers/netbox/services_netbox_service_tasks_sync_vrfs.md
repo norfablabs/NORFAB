@@ -93,10 +93,10 @@ The task runs Nornir `parse_ttp` with `get="vrfs"`, which returns:
 ```
 
 The task uses `name`, `description`, `interfaces`, and the import/export route
-targets and policies from every address family. When
-`instance_type` is present, records whose value is not `vrf` are silently
-skipped. Description text and route-target values are used without string
-normalization, and null descriptions become an empty string.
+targets and policies from every address family. It accepts `vrf`, Junos
+`virtual-router`, and records with an empty or omitted `instance_type`. It skips
+all other instance types. Description text and route-target values are used
+without string normalization, and null descriptions become an empty string.
 
 ## Interface assignments
 

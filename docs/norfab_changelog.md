@@ -1,3 +1,20 @@
+# 0.26.9
+
+## BUGS
+
+1. Fixed duplicate Netbox updates when `sync_device_ip` reuses a shared address. If two switches report the anycast address `2001:db8::5/128` and Netbox has one unassigned record, the task updates that record once and creates a separate record for the other switch.
+2. Fixed missing role and interface changes in the per-device `sync_device_ip` diff. For example, a dry run now shows an unassigned address being assigned to `Loopback0` and gaining the `anycast` role.
+3. Fixed Netbox `sync_device_ip` matching equivalent IPv6 spellings. A device reporting `2001:db8::5/128` now matches a stored record written as `2001:0db8:0:0:0:0:0:5/128`.
+4. Fixed Netbox `sync_bgp_asn` skipping missing `devices` custom field links when a BGP session already references the ASN.
+5. Fixed Netbox `sync_bgp_asn` skipping device links when the parser omits `local_asn`. An omitted marker defaults to local again.
+6. Fixed Netbox `sync_vrfs` to process Junos `virtual-router` routing instances and their interface assignments.
+
+## ENHANCEMENTS
+
+1. Netbox `sync_vrfs` now includes one warning per duplicate VRF name in the task result. Each warning lists all matching Netbox IDs and identifies the lowest ID as the one used for sync.
+
+---
+
 # 0.26.8
 
 ## BUGS
