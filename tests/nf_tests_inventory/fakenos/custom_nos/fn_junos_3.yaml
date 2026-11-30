@@ -16,6 +16,8 @@ commands:
       set routing-instances TEST_VRF_SYNC_VIRTUAL_ROUTER instance-type virtual-router
       set routing-instances TEST_VRF_SYNC_VIRTUAL_ROUTER interface lo0.987
     prompt: 'nornir@{base_prompt}>'
+  'show configuration | display inheritance | display set | match "protocols bgp group"':
+    output: ''
   'show bgp neighbor | display json':
     output: |
       {

@@ -11,6 +11,8 @@ commands:
   set cli complete-on-space off:
     output: Disabling complete-on-space
     prompt: 'nornir@{base_prompt}>'
+  'show configuration | display inheritance | display set | match "protocols bgp group"':
+    output: ''
   'show bgp neighbor | display json':
     output: |
       {
