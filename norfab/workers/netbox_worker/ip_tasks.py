@@ -1212,9 +1212,8 @@ class NetboxIpTasks:
                 ``in_sync`` IP address lists. ``Result.diff`` contains the
                 corresponding ``create``, ``update``, ``delete``, and ``in_sync``
                 reconciliation plan; ``delete`` is always empty because this task
-                does not delete IP addresses.
-                Devices without an interface parser are listed in
-                ``resources_unsupported``.
+                does not delete IP addresses. Devices without an interface
+                parser are listed in ``resources_unsupported``.
         """
         devices = devices or []
         if self.is_url(interface_map):
@@ -1371,8 +1370,6 @@ class NetboxIpTasks:
                 continue
             nb_raw = nb_interfaces_result.result.get(device_name, {})
             for intf_name, intf_data in interfaces.items():
-                if intf_name not in nb_raw:
-                    continue
                 for ip_data in (intf_data.get("ipv4_addresses") or []) + (
                     intf_data.get("ipv6_addresses") or []
                 ):
@@ -1392,6 +1389,15 @@ class NetboxIpTasks:
                     ):
                         continue
                     if any(host_address in network for network in ignore_nets):
+                        continue
+                    if intf_name not in nb_raw:
+                        msg = (
+                            f"skipping IP {ip} for {device_name}:{intf_name}, "
+                            "interface missing from NetBox, run interface sync first"
+                        )
+                        ret.messages.append(msg)
+                        log.warning(msg)
+                        job.event(msg, severity="WARNING")
                         continue
                     vrf = (
                         None
@@ -1421,10 +1427,8 @@ class NetboxIpTasks:
                     all_ip_live.append(ip_live)
 
         if not all_ip_live:
-            log.info(
-                f"{self.name} - Sync device IP: no IP addresses found in live data"
-            )
-            job.event("no IP addresses found in live data")
+            log.info("no eligible IP addresses to sync")
+            job.event("no eligible IP addresses to sync")
             return ret
         job.event(f"collected {len(all_ip_live)} live IP address candidate(s)")
 

@@ -1,3 +1,11 @@
+# 0.26.10 (draft)
+
+## ENHANCEMENTS
+
+1. Netbox `sync_device_ip` reports each IP skipped because its interface is missing and directs users to run interface sync.
+
+---
+
 # 0.26.9
 
 ## BUGS
