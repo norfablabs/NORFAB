@@ -26,6 +26,7 @@
 3. Declare File Sharing `SKILL.md` files that agents can read on demand.
 4. Set per-request character limits for input and final answers and a limit for the main agent's tool calls, including skill reads and delegation calls.
 5. Select agents by inventory profile or published file and override their names to use separate conversation and RAG storage.
+6. **HTTP and HTTPS file downloads.** Clients and workers can fetch files and load agent definitions directly from web URLs.
 
 ---
 

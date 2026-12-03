@@ -63,6 +63,17 @@ In addition these parameters are supported
 
 3. `ip_allowlist` - exact source IP addresses allowed by the ZeroMQ authenticator. Connections from other addresses are rejected before CURVE client authentication. Defaults to `["*"]`, which allows connections from any source IP. This setting applies only when `zmq_auth` is enabled; CIDR ranges are not supported by the native PyZMQ allowlist.
 
+## Client Inventory Section
+
+HTTPS file downloads verify certificates and hostnames by default. Set
+`client.http_verify` to `false` in `inventory.yaml` to disable verification for
+standalone clients and clients embedded in workers using that inventory.
+
+```yaml
+client:
+  http_verify: false
+```
+
 ## Workers Inventory Section
 
 To understand how Simple Inventory Datastore serves workers inventory it is good to know that each worker has a unique name to identify it.

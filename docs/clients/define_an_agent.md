@@ -158,7 +158,7 @@ Publish the file through File Sharing and pass its URL to the worker. You can al
     )
     ```
 
-The client can also load a published file with `agent-file` or `agent_file`. Published definition URLs can use `nf://` or `git://`. Use `.md` or `.markdown` for Markdown.
+The client and Agent worker accept `nf://`, `git://`, `http://`, and `https://` definition URLs in `agent-file` or `agent_file`. Use a URL ending in `.md` or `.markdown` for Markdown.
 
 The agent name comes from the call's `name`, then the selected inventory key, then the file's `name`. A directly loaded file needs a name in the call or the definition. Use ASCII letters, digits, hyphens, and underscores.
 

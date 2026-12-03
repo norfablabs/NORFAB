@@ -40,7 +40,7 @@ from norfab.utils.nflogging import read_jsonl_logs, setup_process_logging
 from norfab.utils.worker_utils import is_need_argument
 
 from . import NFP
-from .client import NFPClient
+from .client import FILE_URL_SCHEMES, NFPClient
 from .keepalives import KeepAliver
 from .monitoring import ProcessMonitor, WorkerMonitoringStats, WorkerWatchDog
 from .security import generate_certificates
@@ -2316,23 +2316,23 @@ class NFPWorker:
 
     def is_url(self, url: str) -> bool:
         """
-        Check if the given string is a URL supported by NorFab File Service.
+        Check if the worker's client can fetch this URL.
 
         Args:
             url (str): The URL to check.
 
         Returns:
-            bool: True if the URL supported by NorFab File Service, False otherwise.
+            bool: True if the URL uses a supported scheme.
         """
-        return any(str(url).startswith(k) for k in ["nf://", "git://"])
+        return str(url).strip().startswith(FILE_URL_SCHEMES)
 
     def fetch_file(
         self, url: str | list[str], raise_on_fail: bool = False, read: bool = True
     ) -> str | None | list[str | None]:
-        """Fetch one or more published files through the worker's client.
+        """Fetch one or more files through the worker's client.
 
         Args:
-            url: An nf:// or git:// URL, or a list of URLs.
+            url: An nf://, git://, http://, or https:// URL, or a list of URLs.
             raise_on_fail: Raise after fetching if any URL failed. Defaults to False.
             read: Return text content when True (default), otherwise local paths.
 

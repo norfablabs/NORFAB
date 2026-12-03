@@ -26,6 +26,10 @@ from norfab.workers.netbox_worker.netbox_models import NetboxConfigModel
 class ClientConfig(BaseModel):
     """NorFab client-side configuration."""
 
+    http_verify: StrictBool = Field(
+        True, description="Verify HTTPS certificates and hostnames for file downloads"
+    )
+
     nfweb: NFWebConfig = Field(
         default_factory=NFWebConfig,
         description="Local NFWeb client configuration",

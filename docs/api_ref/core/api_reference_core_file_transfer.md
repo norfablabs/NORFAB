@@ -27,6 +27,7 @@ the batch. Native metadata and transfer timeouts raise `TimeoutError`.
 
 | Source | Worker selection and path resolution |
 | --- | --- |
+| `http://` or `https://` URL | The calling client downloads directly from the web server |
 | `nf://templates/router.j2` | Discover FileSharing workers, or select one with `worker`; resolve within its publication directory |
 | `git://assets/templates/router.j2` | Synchronize the configured remote, then fetch its published path from the same FileSharing worker |
 | `file://outputs/result.txt` | Requires `worker`; relative to that worker's working directory |
@@ -87,8 +88,8 @@ The URL must be present in the active job's arguments. There is no pre-staging.
 Fetch inputs sequentially within each job; use separate jobs for concurrency.
 `job.fetch_file("nf://...")` and Git URLs delegate to the worker fetch helper.
 
-`self.fetch_file(url, read=False, raise_on_fail=True)` fetches published nf:// or
-Git files through the worker's embedded client. It returns a path or text, or a
+`self.fetch_file(url, read=False, raise_on_fail=True)` fetches published and web
+files through the worker's embedded client. It returns a path or text, or a
 list for list input; without `raise_on_fail`, failed entries are `None`.
 
 ## Browse worker files

@@ -205,7 +205,7 @@ class AgentWorker(NFPWorker):
         if agent_profile is not None and agent_file is not None:
             raise ValueError("select one agent profile or agent file")
         if agent_file is not None:
-            source = agent_file
+            source = agent_file.strip()
             selected = None
             content = self.fetch_file(source, raise_on_fail=True, read=True)
             if source.lower().endswith((".md", ".markdown")):

@@ -7,15 +7,19 @@ import queue
 import shutil
 import socket
 import sqlite3
+import ssl
 import threading
 import time
 import zlib
 from contextlib import contextmanager
+from http.client import HTTPException
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Union
 
 if TYPE_CHECKING:
     from norfab.core.agent import NFAgent
-from urllib.parse import unquote
+from urllib.error import HTTPError
+from urllib.parse import unquote, urlsplit
+from urllib.request import urlopen
 from uuid import uuid4  # random uuid
 
 import orjson
@@ -36,6 +40,10 @@ from .monitoring import (
 from .security import generate_certificates
 
 log = logging.getLogger(__name__)
+
+HTTP_SCHEMES = ("http://", "https://")
+FILE_URL_SCHEMES = ("nf://", "git://", *HTTP_SCHEMES)
+
 
 # --------------------------------------------------------------------------------------------
 # NORFAB client, credits to https://rfc.zeromq.org/spec/9/
@@ -1900,7 +1908,8 @@ class NFPClient(object):
         Selection restarts on each call. Git URLs use each worker's resolved path.
 
         Args:
-            url: An nf:// or git:// URL, or a list of URLs. With worker, also
+            url: An nf://, git://, http://, or https:// URL, or a list. Web
+                URLs are downloaded directly by this client. With worker, also
                 accepts paths and file:// URLs resolved on that worker.
             chunk_size: Bytes per chunk. Defaults to 256000.
             pipeline: Maximum continuation requests in flight. Defaults to 10.
@@ -1928,8 +1937,9 @@ class NFPClient(object):
             url = [url]
         if not isinstance(url, list) or any(not isinstance(item, str) for item in url):
             raise TypeError("url must be a string or a list of strings")
+        url = [item.strip() for item in url]
         if destination is not None and (
-            not single or not worker or url[0].startswith(("nf://", "git://"))
+            not single or not worker or url[0].startswith(FILE_URL_SCHEMES)
         ):
             raise ValueError(
                 "destination requires a single native path and a named worker"
@@ -1963,8 +1973,9 @@ class NFPClient(object):
                     if not entry["failed"]
                 )
         if worker:
+            # Web downloads bypass the broker, even when the batch names a worker.
             metadata_urls.extend(
-                item for item in url if not item.startswith(("nf://", "git://"))
+                item for item in url if not item.startswith(FILE_URL_SCHEMES)
             )
         metadata = {}
         if metadata_urls:
@@ -1990,6 +2001,47 @@ class NFPClient(object):
         for item in url:
             result = {"status": "404", "content": None, "error": "file not found"}
             results.append(result)
+            if item.startswith(HTTP_SCHEMES):
+                try:
+                    path = unquote(urlsplit(item).path).replace("\\", "/")
+                    name = os.path.basename(path)
+                    context = None
+                    if not (self.inventory.client or {}).get("http_verify", True):
+                        # Keep the TLS override local to this download.
+                        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                        context.check_hostname = False
+                        context.verify_mode = ssl.CERT_NONE
+                    with urlopen(item, timeout=timeout, context=context) as response:
+                        data = response.read()
+                except (HTTPException, OSError, ValueError) as exc:
+                    if isinstance(exc, HTTPError):
+                        # urlopen raised before the with block could close the response.
+                        exc.close()
+                    result.update(status="500", error=str(exc))
+                    continue
+
+                # Reuse the path for this URL and separate URLs with the same filename.
+                directory = os.path.join(
+                    fetched_root, hashlib.sha256(item.encode()).hexdigest()
+                )
+                os.makedirs(directory, exist_ok=True)
+                local_path = os.path.join(directory, name)
+                temporary = os.path.join(directory, f".{uuid4().hex}.tmp")
+                try:
+                    # Stage the download so readers only see complete files.
+                    with open(temporary, "xb") as target:
+                        target.write(data)
+                    os.replace(temporary, local_path)
+                finally:
+                    if os.path.exists(temporary):
+                        os.remove(temporary)
+                content = local_path
+                if read:
+                    # Read the saved file as UTF-8, matching other file transfers.
+                    with open(local_path, "r", encoding="utf-8") as file_obj:
+                        content = file_obj.read()
+                result.update(status="200", content=content, error=None)
+                continue
             native = bool(worker) and not item.startswith(("nf://", "git://"))
             if not native and not item.startswith(("nf://", "git://")):
                 result.update(status="500", error="Invalid url format")
@@ -2439,9 +2491,9 @@ class NFPClient(object):
         profiles = (self.inventory.client or {}).get("agent_profiles", {})
         selected = agent_profile or profile
         if agent_file is not None:
-            source = agent_file
-            if not source.startswith(("nf://", "git://")):
-                raise ValueError(f"{source}: expected an nf:// or git:// agent file")
+            source = agent_file.strip()
+            if not source.startswith(FILE_URL_SCHEMES):
+                raise ValueError(f"{source}: unsupported agent file URL")
             fetched = self.fetch_file(source, read=True)
             if fetched["status"] != "200":
                 raise FileNotFoundError(f"{source}: {fetched['error']}")
