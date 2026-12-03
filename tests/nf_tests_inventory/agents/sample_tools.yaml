@@ -1,0 +1,9 @@
+---
+echo:
+  description: Check the File Sharing worker with an echo request.
+  norfab:
+    service: filesharing
+    task: echo
+    kwargs:
+      sleep: 0
+...

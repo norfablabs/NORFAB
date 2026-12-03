@@ -2406,49 +2406,101 @@ class NFPClient(object):
 
         return future.result(timeout=timeout, markdown=markdown)
 
-    def get_agent(self, profile: str = "default") -> "NFAgent":
-        """
-        Return an NFAgent bound to this client for agentic AI interactions.
-
-        The agent is built when first requested and cached by profile.
-        Configuration is read from ``inventory.yaml`` under
-        ``client -> agent_profiles -> <profile>``.
+    def get_agent(
+        self,
+        profile: str | None = None,
+        *,
+        agent_profile: str | None = None,
+        agent_file: str | None = None,
+        name: str | None = None,
+    ) -> "NFAgent":
+        """Load and cache a client agent by its resolved name.
 
         Args:
-            profile (str): Agent profile name defined in inventory.yaml.
-                Defaults to ``"default"``.
+            profile: Existing alias for the inventory profile selector.
+            agent_profile: Inventory profile to load. Defaults to "default"
+                when no file is supplied.
+            agent_file: Published YAML or Markdown definition URL.
+            name: Override the inventory key or definition name.
 
         Returns:
-            NFAgent: Configured agent instance.
+            Agent instance cached by its resolved name.
 
         Raises:
-            ImportError: A configured provider or optional feature is not installed.
-            ValueError: If the requested profile is not found in the inventory.
-            FileNotFoundError: If a profile YAML file does not exist.
-            yaml.YAMLError: If a profile file contains invalid YAML.
-
-        Example::
-
-            agent = client.get_agent(profile="default")
-            answer = agent.invoke("Show me interfaces with errors on all routers")
+            ValueError: Selectors conflict, the profile or definition is invalid,
+                or the name is already cached for another source.
+            FileNotFoundError: The definition file cannot be read.
+            ImportError: A configured provider or optional feature is unavailable.
         """
         from norfab.core.agent import NFAgent
 
-        if profile not in self.agents:
-            profiles = (self.inventory.client or {}).get("agent_profiles", {})
-            if profile not in profiles:
-                raise ValueError(f"agent profile '{profile}' not found in inventory")
-            config = copy.deepcopy(profiles[profile])
-            if "from_yaml_file" in config:
-                with open(config["from_yaml_file"], encoding="utf-8") as definition:
+        if sum(value is not None for value in (profile, agent_profile, agent_file)) > 1:
+            raise ValueError("select one agent profile or agent file")
+        profiles = (self.inventory.client or {}).get("agent_profiles", {})
+        selected = agent_profile or profile
+        if agent_file is not None:
+            source = agent_file
+            if not source.startswith(("nf://", "git://")):
+                raise ValueError(f"{source}: expected an nf:// or git:// agent file")
+            fetched = self.fetch_file(source, read=True)
+            if fetched["status"] != "200":
+                raise FileNotFoundError(f"{source}: {fetched['error']}")
+            if source.lower().endswith((".md", ".markdown")):
+                config = NFAgent.parse_markdown(fetched["content"], source)
+            else:
+                config = yaml.safe_load(fetched["content"])
+        else:
+            selected = selected or "default"
+            source = selected
+            if selected not in profiles:
+                raise ValueError(f"agent profile '{selected}' not found in inventory")
+            config = copy.deepcopy(profiles[selected])
+            if "from_markdown_file" in config and "from_yaml_file" in config:
+                raise ValueError(
+                    f"agent profile '{selected}' declares both file formats"
+                )
+            if "from_markdown_file" in config:
+                source = os.path.join(
+                    self.inventory.base_dir, config["from_markdown_file"]
+                )
+                with open(source, encoding="utf-8", newline="") as definition:
+                    config = NFAgent.parse_markdown(definition.read(), source)
+            elif "from_yaml_file" in config:
+                source = os.path.join(self.inventory.base_dir, config["from_yaml_file"])
+                with open(source, encoding="utf-8") as definition:
                     config = yaml.safe_load(definition)
-            if profile != "default" and profiles.get("default"):
-                defaults = copy.deepcopy(profiles["default"])
+
+        # Prefer the caller's name, then the inventory key, then the file's name.
+        resolved = name if name is not None else selected
+        if isinstance(config, dict):
+            if resolved is None:
+                resolved = config.get("name")
+            if selected != "default" and profiles.get("default"):
+                # Inherit model settings and limits so the selected agent keeps its own tools and skills.
+                defaults = {
+                    key: copy.deepcopy(profiles["default"][key])
+                    for key in ("llm", "guardrails")
+                    if key in profiles["default"]
+                }
                 merge_recursively(defaults, config)
                 config = defaults
-            self.agents[profile] = NFAgent(self, config, profile=profile)
-
-        return self.agents[profile]
+        if resolved is None:
+            raise ValueError(
+                f"{source}: agent name is required in the call or definition"
+            )
+        if isinstance(resolved, str) and resolved in self.agents:
+            # Keep the same agent name from silently reusing another definition's conversation.
+            if self.agents[resolved]._definition_key != (selected, source):
+                raise ValueError(
+                    f"agent '{resolved}' is already loaded from another source"
+                )
+            return self.agents[resolved]
+        if isinstance(config, dict):
+            config["name"] = resolved
+        agent = NFAgent(self, config, profile=resolved, source=source)
+        agent._definition_key = (selected, source)
+        self.agents[resolved] = agent
+        return agent
 
     def destroy(self) -> None:
         """

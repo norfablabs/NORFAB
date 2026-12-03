@@ -2,8 +2,22 @@
 
 Use the client agent for an ongoing conversation about your network. Ask it to
 collect device state, explain task results and follow up on earlier findings.
-It runs in your Python or NFCLI process and calls available NorFab services;
-an Agent service worker is not required.
+It runs in your Python or NFCLI process and calls available NorFab services.
+
+```mermaid
+flowchart LR
+    subgraph Local[Your machine]
+        User[You] -->|Question or follow-up| Client[Client agent in NFCLI or Python]
+        Client -->|Reply| User
+    end
+    subgraph NorFab[NorFab infrastructure]
+        Broker[NorFab broker] <-->|Jobs and results| Nornir[Nornir workers]
+        Broker <-->|Jobs and results| Netbox[Netbox workers]
+        Broker <-->|File requests and results| Files[File Sharing workers]
+    end
+    Client <-->|Tool requests and results| Broker
+    Client <-->|Prompts and responses| ClientLLM[LLM - local or hosted]
+```
 
 ## Configure a model
 
@@ -154,7 +168,7 @@ client:
 
     `/resume` lists up to 20 recent conversations with their IDs, last update
     times and opening questions. Copy an ID into `/resume <thread-id>` to
-    continue it. Use `agent-name` when opening chat to resume another profile.
+    continue it. Use `agent-profile` when opening chat to resume another profile.
     Press Tab after `/resume ` to complete saved thread IDs for the active profile.
 
     Give the current conversation a memorable ID after sending a message:
@@ -208,7 +222,6 @@ system_prompt: |
   Check interface health on the requested devices.
   Report problems with evidence and state which checks could not be completed.
 tools:
-  norfab_services: false
   inspect_interfaces:
     description: Read interface details from selected devices.
     input_schema:
@@ -241,13 +254,13 @@ client:
 
 The profile uses the default model. A local definition path is relative to the
 working directory where you start NorFab; its file contains the prompt and tools
-directly. See the [tool reference](../workers/agent/services_agent_service_inventory.md#tool-definitions)
+directly. See the [tool reference](define_an_agent.md#define-inline-tools)
 for fixed arguments and template `job_data`.
 
 === "CLI"
 
     ```bash
-    nf# client-agent chat agent-name interfaces_check_agent
+    nf# client-agent chat agent-profile interfaces_check_agent
     ```
 
     Ask: `Check interfaces on r1 and r2. Summarize problems by device.`
@@ -274,38 +287,32 @@ Recreate the client after editing profiles or changing which tasks are available
 
 ## Profile settings
 
-| Setting | Use |
-| --- | --- |
-| `llm.provider` | Provider from the table below. Defaults to `openai`. |
-| `llm.model` | Name of a model with tool-call support. |
-| `llm.api_key` | Optional API credential; omit to use the provider's environment settings. |
-| `llm.base_url` | Provider endpoint; OpenRouter defaults to `https://openrouter.ai/api/v1`. |
-| `llm.temperature` | Optional sampling setting. |
-| `system_prompt` | Instructions for every request; replaces the default network automation prompt. |
-| `tools.norfab_services` | Defaults to `true`; discovers available tasks. Set `false` to use only your named tools. |
-| `tools.filesystem` | Defaults to `false`; enable explicitly to read, write, edit and list local files. |
-| `memory` | Set `{enabled: true, backend: sqlite}` to save conversations across restarts. Otherwise history stays in memory. |
+Select an inventory entry with `agent_profile` in Python or `agent-profile`
+in NFCLI. To load a published definition directly, use `agent_file` or
+`agent-file` with an `nf://` or `git://` URL.
 
-Other `llm` keys are passed to the selected provider. Profiles inherit settings
-from `default`; values in the selected profile override matching defaults.
+```python
+agent = client.get_agent(
+    agent_file="nf://agents/interface-health.md", name="spine-review"
+)
+```
 
-| Provider | Package |
-| --- | --- |
-| `openai`, `openrouter` | `langchain-openai` |
-| `anthropic` | `langchain-anthropic` |
-| `ollama` | `langchain-ollama` |
-| `groq` | `langchain-groq` |
-| `mistral` | `langchain-mistralai` |
-| `google` | `langchain-google-genai` |
-| `bedrock` | `langchain-aws` |
+The name comes from the call, the selected inventory key, or the definition
+file, in that order. A directly loaded file needs a name in the call or file.
+Choose distinct names to keep conversations and RAG indexes separate. Use ASCII letters, digits, hyphens, and
+underscores in agent names.
 
-The client extra includes OpenAI, Anthropic and Ollama providers. Install the
-corresponding package for other providers and configure their credentials.
+Use `from_markdown_file: ./agents/interface-health.md` to load a Markdown
+definition. Put settings in YAML frontmatter and write the prompt below it.
+Named profiles inherit only model settings and guardrails from `default`.
+See [Define An Agent](define_an_agent.md) for complete YAML and Markdown examples.
+
+Run `/list-tools` in NFCLI chat to see the active agent's tools.
 
 ## Use local runbooks
 
-Add a runbook directory to your profile when the agent should consult local
-procedures as well as collect task results:
+Add `rag` to the base agent YAML or profile to let the agent search local
+runbooks as well as collect task results:
 
 ```yaml
 rag:
@@ -314,12 +321,18 @@ rag:
   top_k: 4
 ```
 
-Use Markdown or other UTF-8 text files on the client machine. PDF and Word
+Relative source paths resolve from the inventory directory. Use Markdown or
+other UTF-8 text files on the machine running the agent. PDF and Word
 files need conversion to text first. Ask the agent to consult the runbooks,
 run the relevant checks and cite the retrieved evidence. After removing source
-documents, stop the client process, remove
-`<inventory directory>/__norfab__/rag/<profile>/` and restart it to rebuild the
-knowledge store.
+documents, stop the agent, remove its database directory, and run it again to
+rebuild the index. Each client profile has its own database directory under
+`<inventory directory>/__norfab__/rag/`. Set `persist_dir` to use a different
+parent directory. NorFab still creates a separate subdirectory for each agent.
+On first use after upgrading, NorFab deletes the agent's legacy Qdrant collection and
+rebuilds it from `sources`. Keep the original runbooks available. If you manage the
+index separately, load your documents into the new LangChain Qdrant collection before
+querying it.
 
 External MCP tool calls are currently unavailable in this chat interface.
 Native NorFab tasks do not require MCP.

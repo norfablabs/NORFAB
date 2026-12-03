@@ -1,4 +1,20 @@
 service: agent
+agent_profiles:
+  echo:
+    tool_imports:
+      - from: nf://agents/sample_tools.yaml
+        select: [echo]
+  echo-discovered:
+    tools:
+      norfab_services:
+        - service: filesharing
+          tasks: [echo]
+default_llm:
+  provider: openrouter
+  model: openrouter/free
+  timeout: 30
+  max_retries: 0
+  api_key: '{{ env.get("OPENROUTER_API_KEY") }}'
 broker_endpoint: "tcp://127.0.0.1:5555"
 
 # default_llm:

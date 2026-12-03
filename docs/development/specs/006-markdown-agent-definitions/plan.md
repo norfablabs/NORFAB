@@ -11,7 +11,7 @@ Load Markdown through the existing client and worker entry points and normalize 
 
 ## Technical Context
 
-Use the repository's Python environment, PyYAML, LangChain, pytest, and NorFab File Sharing. Add Deep Agents to the relevant agent installation extras and update the lockfile after verifying compatibility with the existing LangChain pins. Use Deep Agents for agents declaring skills and the existing LangChain runtime for agents without skills. Keep the existing client profile cache and worker invocation lifecycle.
+Use the repository's Python environment, PyYAML, LangChain, pytest, and NorFab File Sharing. Add Deep Agents to the relevant agent installation extras and update the lockfile after verifying compatibility with the existing LangChain pins. Use Deep Agents as the single runtime for all agents. Enable skill discovery when skills are declared. Verify existing agent behavior before replacing the shared constructor. Keep the existing client profile cache and worker invocation lifecycle.
 
 ## Constitution Check
 
@@ -29,7 +29,7 @@ Pre-design and post-design review pass. The design keeps the parser in one linea
 
 ## Implementation Sequence
 
-1. Add static `NFAgent.parse_markdown(markdown, source)`. Scan exact delimiter lines with endings retained, safely parse YAML, reject duplicate keys before mapping construction overwrites them, and add the unchanged nonblank body as the prompt. Keep parser-specific logic inside the method.
+1. Add static `NFAgent.parse_markdown(markdown, source)`. Scan exact delimiter lines with endings retained, safely parse YAML and add the unchanged nonblank body as the prompt. Keep parser-specific logic inside the method.
 2. Route Markdown through the existing profile and worker loaders. Filter copied client defaults to `llm` and `guardrails` before using `merge_recursively`. Preserve line endings when reading definitions. Retain worker `default_llm` fallback and current cache and cleanup paths.
 3. Resolve shared YAML through File Sharing and validate selected bindings before model construction. Pass the output of `make_agent_inline_tools` to agent creation. Explicit imports bypass automatic operational tool discovery.
 4. Resolve and validate declared `SKILL.md` files before model construction. Stage them at `/skills/<name>/SKILL.md` in a scoped, read-only backend. Configure Deep Agents with `skills=["/skills/"]` and the existing configured model and tools. Verify the model sees the configured operational tools and the built-in skill reader, and that the reader can access only the declared documents. Let Deep Agents handle discovery, no-skill requests, and read errors through its normal model loop.

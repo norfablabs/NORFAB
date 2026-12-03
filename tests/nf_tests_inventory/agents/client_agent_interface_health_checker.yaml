@@ -15,7 +15,6 @@ system_prompt: |
     Include brief recommendations for any problematic interfaces.
 
 tools:
-  norfab_services: False
   get_devices_list:
     description: Get a complete list of all available devices names
     norfab:

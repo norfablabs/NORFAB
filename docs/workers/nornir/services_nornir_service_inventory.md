@@ -136,6 +136,7 @@ Sample Nornir Worker inventory parameters to fetch devices data from Netbox
 ``` yaml
 netbox:
   instance: prod
+  timeout: 180
   interfaces:
     ip_addresses: True
     inventory_items: True
@@ -165,6 +166,11 @@ List of exact device names to retrieve from Netbox, names used as hosts' names i
 **instance**
 
 Specifies the name of the NetBox instance to be used. This parameter is useful for environments with multiple NetBox instances, allowing to target a specific instance to fetch devices data.
+
+**timeout**
+
+How long the Nornir worker waits for the Netbox `get_nornir_inventory` job, in seconds.
+The default is 100 seconds. The worker uses 10 seconds for any value below 10.
 
 **interfaces**
 

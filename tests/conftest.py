@@ -45,6 +45,7 @@ def pytest_configure(config: pytest.Config) -> None:
         "workflow: Workflow service tests",
         "dummy: dummy plugin service tests",
         "clientagent: Client agent tests",
+        "agentservice: Agent worker tests",
         "nfcli: NFCLI shell client tests",
         "nornir_cfg: Nornir cfg task tests",
         "nornir_cli: Nornir CLI task tests",

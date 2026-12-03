@@ -192,6 +192,7 @@ Use a directory, file, class, or method path to narrow collection; use `-m` for 
 | Workflow | `workflow` | Workflow service tests |
 | Dummy | `dummy` | dummy plugin service tests |
 | Client agent | `clientagent` | Client agent tests |
+| Agent service | `agentservice` | Agent worker tests |
 | NFCLI | `nfcli` | NFCLI shell client tests |
 | Nornir | `nornir_cfg` | Nornir cfg task tests |
 | Nornir | `nornir_cli` | Nornir CLI task tests |
@@ -314,7 +315,7 @@ uv run inv docker-tests-netbox-crud
 uv run inv docker-tests-all --max-containers=2
 ```
 
-Suite names are `core`, `nornir`, `netbox`, `fakenos`, `containerlab`, `workflow`, `agent`, `fastmcp`, `fastapi`, `filesharing`, `dummy`, and `nfcli`. `docker-tests-all` runs the regular suites concurrently; run `docker-tests-containerlab` separately. The distributed topology uses `docker-tests-distributed`. The default suite run collects its test directory and applies its service marker. `--selector` accepts a directory, file, or pytest node ID; `--marker`, `--keyword`, and `--pytest-args` narrow the run. The default Netbox suite runs its configured marker groups in dedicated containers. See `uv run inv --help docker-tests-nornir` for all options.
+Suite names are `core`, `nornir`, `netbox`, `fakenos`, `containerlab`, `workflow`, `client-agent`, `agent-service`, `fastmcp`, `fastapi`, `filesharing`, `dummy`, and `nfcli`. `docker-tests-all` runs the regular suites concurrently; run `docker-tests-containerlab` separately. The distributed topology uses `docker-tests-distributed`. The default suite run collects its test directory and applies its service marker. `--selector` accepts a directory, file, or pytest node ID; `--marker`, `--keyword`, and `--pytest-args` narrow the run. The default Netbox suite runs its configured marker groups in dedicated containers. See `uv run inv --help docker-tests-nornir` for all options.
 
 Container selection is configured in `tasks.py` through `SUITES[service]["containers"]`:
 keys name containers and values are pytest marker expressions. `base` uses the

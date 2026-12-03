@@ -95,6 +95,7 @@ nav:
   - Inventory: reference/reference_norfab_inventory.md
 
 - Tutorials:
+  - Author NorFab AI Agents: tutorials/author-norfab-agents/SKILL.md
   - Author a Netbox Design with an Agent: tutorials/norfab_netbox_design_authoring.md
   - Docker Deployment: tutorials/norfab_docker_deployment.md
   - VSCode MCP Integration: tutorials/norfab_vscode_mcp_integration.md
@@ -245,7 +246,9 @@ nav:
     - Runtime Monitoring Dashboard: clients/clients_nfweb_monitoring.md
     - 3D Network Topology Application: clients/clients_nfweb_topology.md
   - NFCLI Shell Client: clients/clients_nfcli_overview.md
-  - Client Agent: clients/clients_agent.md
+  - Client Agent:
+    - Overview: clients/clients_agent.md
+    - Define An Agent Using Markdown or YAML: clients/define_an_agent.md
   - Python API Client: clients/clients_python_api_overview.md
   - ROBOT Client: clients/clients_robot_client_overview.md
 

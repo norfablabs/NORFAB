@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# NorFab Linux interactive installer. Requires Bash and Python 3.10+ with venv.
+# NorFab Linux interactive installer. Requires Bash and Python 3.11+ with venv.
 # Run: bash install_norfab_linux.sh
 # Download and run (prompts read from the terminal):
 # bash -c "$(curl -fsSL https://raw.githubusercontent.com/norfablabs/NORFAB/master/install_norfab_linux.sh)"
@@ -82,7 +82,7 @@ service_descriptions=(
     'FastAPI REST API service'
     'AI/LLM agent service (LangChain/Ollama)'
     'Model Context Protocol (MCP) server'
-    'FakeNOS simulated network devices (Python 3.10-3.12 only)'
+    'FakeNOS simulated network devices (Python 3.11-3.12 only)'
     'Workflow orchestration service (built-in, no extra pip packages)'
     'ContainerLab integration (built-in, no extra pip packages)'
 )
@@ -241,8 +241,8 @@ write_info '2. Choose service extras and optional add-ons'
 write_info '3. Create a NorFab environment with inventory files'
 write_step 'Checking Python installation...'
 python_exe=$(command -v python3 || command -v python || true)
-if [[ -z $python_exe ]] || ! "$python_exe" -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
-    write_info 'Python 3.10+ is required. Install Python and its venv support, then rerun.'
+if [[ -z $python_exe ]] || ! "$python_exe" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+    write_info 'Python 3.11+ is required. Install Python and its venv support, then rerun.'
     exit 1
 fi
 write_success "Found: $("$python_exe" --version)"
@@ -269,8 +269,8 @@ if [[ $answer == 2 ]]; then
     fi
     python_exe="$venv_path/bin/python"
 fi
-if ! "$python_exe" -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
-    write_info 'The selected environment requires Python 3.10 or later.'
+if ! "$python_exe" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+    write_info 'The selected environment requires Python 3.11 or later.'
     exit 1
 fi
 if ! "$python_exe" -m pip --version >/dev/null 2>&1; then
@@ -359,8 +359,8 @@ if read_yes_no 'Install robot - Robot Framework library?' n; then
 fi
 
 # Step 5 - Build pip install command and install
-if [[ ${selected[5]} == 1 ]] && ! "$python_exe" -c 'import sys; sys.exit(not ((3, 10) <= sys.version_info[:2] < (3, 13)))'; then
-    write_info 'FakeNOS requires Python 3.10-3.12. Restart with a supported Python or deselect FakeNOS.'
+if [[ ${selected[5]} == 1 ]] && ! "$python_exe" -c 'import sys; sys.exit(not ((3, 11) <= sys.version_info[:2] < (3, 13)))'; then
+    write_info 'FakeNOS requires Python 3.11-3.12. Restart with a supported Python or deselect FakeNOS.'
     exit 1
 fi
 write_header 'Installing NorFab'

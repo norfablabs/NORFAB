@@ -23,7 +23,7 @@ will be noted in service deployment details.
     | `norfab[agentservice]` | AI/LLM agent service (Ollama/LangChain) |
     | `norfab[clientagent]` | Client-side LangGraph AI agent |
     | `norfab[fastmcpservice]` | Model Context Protocol (MCP) server |
-    | `norfab[fakenosservice]` | FakeNOS simulated devices (Python 3.10–3.12) |
+    | `norfab[fakenosservice]` | FakeNOS simulated devices (Python 3.11–3.12) |
     | `norfab[robot]` | Robot Framework test library |
     | `norfab[tui]` | Textual terminal UI |
     | `norfab[full]` | All of the above |
@@ -96,7 +96,7 @@ will be noted in service deployment details.
     values automatically; sample Nornir hosts inherit the default credentials.
 
     !!! note "Prerequisite"
-        Python 3.10 or later must be installed and on your PATH.
+        Python 3.11 or later must be installed and on your PATH.
         Download from [python.org](https://www.python.org/downloads/).
 
     **Install Manually**
@@ -160,7 +160,7 @@ will be noted in service deployment details.
     It downloads and runs the installer while keeping terminal input available
     for prompts.
 
-    Use Python 3.10+ with pip and venv support. The installer defaults to a local
+    Use Python 3.11+ with pip and venv support. The installer defaults to a local
     virtual environment, includes CLI and TUI, and lets you select services and
     Robot Framework. System installation follows your distribution's pip policy;
     choose Local if Python is externally managed.

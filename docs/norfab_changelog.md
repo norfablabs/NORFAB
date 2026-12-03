@@ -1,8 +1,31 @@
 # 0.26.10 (draft)
 
+## CHANGES
+
+1. NorFab now requires Python 3.11 or later.
+2. NorFab uses Deep Agents as its shared client and worker agent runtime.
+3. Named client agent profiles inherit only model settings and guardrails from the default profile.
+4. Deep Agents filesystem tools replace the NorFab `fs_*` tools and `tools.filesystem` setting. Files are stored with the agent conversation.
+5. Deep Agents handles `SKILL.md` metadata during skill discovery.
+6. Agent RAG uses LangChain for document loading, chunking, embeddings, and retrieval. NorFab replaces legacy Qdrant collections on first use and indexes the configured sources.
+7. Agent service invocations use `agent_file` for definition URLs and `name` for agent name overrides.
+8. Agents discover NorFab tasks only when permitted by `tools.norfab_services` rules. Use `service` and `tasks` patterns in place of the previous boolean setting.
+
 ## ENHANCEMENTS
 
 1. Netbox `sync_device_ip` reports each IP skipped because its interface is missing and directs users to run interface sync.
+2. Client agent profiles resolve relative definition paths from the inventory directory.
+3. Agent service installations include the FastEmbed and Qdrant dependencies needed for RAG.
+4. RAG-enabled agents use separate on-disk Qdrant databases keyed by profile on both the client and worker.
+5. NFCLI `/list-tools` includes native Deep Agents tools.
+
+## FEATURES
+
+1. Define agents in Markdown with YAML frontmatter for settings and a Markdown body for the system prompt. Load local profiles with `from_markdown_file` or invoke published definitions by URL.
+2. Select named tools from shared YAML files with `tool_imports`.
+3. Declare File Sharing `SKILL.md` files that agents can read on demand.
+4. Set per-request character limits for input and final answers and a limit for the main agent's tool calls, including skill reads and delegation calls.
+5. Select agents by inventory profile or published file and override their names to use separate conversation and RAG storage.
 
 ---
 

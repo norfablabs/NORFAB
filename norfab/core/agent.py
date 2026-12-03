@@ -7,21 +7,55 @@ import importlib
 import logging
 import os
 import sqlite3
+import tempfile
 import uuid
+from contextlib import closing
 from fnmatch import fnmatch
-from typing import Callable, Iterator
+from hashlib import sha256
+from pathlib import Path
+from threading import Lock
+from typing import Annotated, Callable, Iterator
+
+import yaml
+from pydantic import BeforeValidator, RootModel, TypeAdapter, ValidationError
+
+from norfab.models.agent_configuration import (
+    AgentDefinition,
+    AgentProfileName,
+    AgentRAGConfig,
+    AgentTool,
+)
 
 try:
-    from langchain.agents import create_agent
+    from deepagents import create_deep_agent
+    from deepagents.backends import CompositeBackend, FilesystemBackend, StateBackend
+    from deepagents.middleware.filesystem import FilesystemPermission
+    from jsonschema.exceptions import ValidationError as JSONSchemaValidationError
+    from jsonschema.validators import validator_for
+    from langchain.agents.middleware import ToolCallLimitMiddleware
+    from langchain.agents.middleware.tool_call_limit import ToolCallLimitExceededError
     from langchain_core.callbacks import BaseCallbackHandler
     from langchain_core.language_models import BaseChatModel
     from langchain_core.tools import StructuredTool
     from langgraph.checkpoint.memory import MemorySaver
+    from referencing import Registry
 
     HAS_LIBS = True
 except ImportError:
     HAS_LIBS = False
     BaseCallbackHandler = object
+
+try:
+    from langchain_community.document_loaders import DirectoryLoader, TextLoader
+    from langchain_community.embeddings import FastEmbedEmbeddings
+    from langchain_qdrant import QdrantVectorStore
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+    from qdrant_client import QdrantClient
+    from qdrant_client.models import Distance, VectorParams
+
+    HAS_RAG_LIBS = True
+except ImportError:
+    HAS_RAG_LIBS = False
 
 DEPENDENCY_ERROR = (
     'agent dependencies are unavailable; run pip install "norfab[clientagent]" '
@@ -29,6 +63,7 @@ DEPENDENCY_ERROR = (
 )
 
 log = logging.getLogger(__name__)
+_rag_lock = Lock()
 
 
 class AgentProgress(BaseCallbackHandler):
@@ -56,6 +91,7 @@ class AgentProgress(BaseCallbackHandler):
 # LLM Factory
 # ------------------------------------------------------------------------------------------
 
+
 # Maps provider name → (module, class).  OpenRouter reuses ChatOpenAI with a
 # custom base_url, so no extra package is needed beyond langchain-openai.
 _PROVIDER_MAP = {
@@ -70,7 +106,7 @@ _PROVIDER_MAP = {
 }
 
 
-def _make_llm(cfg: dict) -> BaseChatModel:
+def make_llm(cfg: dict) -> BaseChatModel:
     """Instantiate a LangChain chat model from an agent profile LLM config dict.
 
     Args:
@@ -109,7 +145,7 @@ def _make_llm(cfg: dict) -> BaseChatModel:
 # ------------------------------------------------------------------------------------------
 
 
-def _make_norfab_tools(client: object, timeout: int = 10) -> list:
+def make_norfab_tools(client: object, policy: list[dict], timeout: int = 10) -> dict:
     """
     Auto-discover NorFab services and generate one LangChain tool per task.
 
@@ -117,10 +153,11 @@ def _make_norfab_tools(client: object, timeout: int = 10) -> list:
 
     Args:
         client: NFPClient instance.
+        policy: Ordered service and task rules.
         timeout (int): Timeout in seconds for each discovery call.
 
     Returns:
-        list[StructuredTool]: List of LangChain StructuredTool objects.
+        dict: Allowed tool definitions keyed by name.
     """
     tools = {}
 
@@ -130,12 +167,15 @@ def _make_norfab_tools(client: object, timeout: int = 10) -> list:
         log.warning(
             f"agent - NorFab service discovery failed: {svc_result.get('errors')}"
         )
-        return []
+        return {}
 
     services = list({s["service"] for s in svc_result.get("results", [])})
     log.debug(f"agent - discovered services for tool generation: {services}")
 
     for service in services:
+        # Skip discovery for services that no rule mentions.
+        if not any(fnmatch(service, rule.get("service", "*")) for rule in policy):
+            continue
         tasks_result = client.run_job(
             service=service,
             task="list_tasks",
@@ -145,11 +185,22 @@ def _make_norfab_tools(client: object, timeout: int = 10) -> list:
         if not tasks_result:
             continue
         for wres in tasks_result.values():
-            for task in wres.get("result", []):
+            for task in wres.get("result") or []:
                 if (
                     task.get("agent") is False
                     or task.get("agent", {}).get("enabled") is False
                 ):
+                    continue
+                # Use the first matching rule and deny tasks with no match.
+                action = "reject"
+                for rule in policy:
+                    if fnmatch(service, rule.get("service", "*")) and any(
+                        fnmatch(task["name"], pattern)
+                        for pattern in rule.get("tasks", ["*"])
+                    ):
+                        action = rule.get("action", "allow")
+                        break
+                if action == "reject":
                     continue
                 task_name = f"service_{service}__task_{task['name']}".replace("-", "_")
                 description = (
@@ -168,7 +219,7 @@ def _make_norfab_tools(client: object, timeout: int = 10) -> list:
                     "norfab": {"service": service, "task": task["name"]},
                 }
 
-    return make_agent_inline_tools(client, tools)
+    return tools
 
 
 # ------------------------------------------------------------------------------------------
@@ -176,18 +227,45 @@ def _make_norfab_tools(client: object, timeout: int = 10) -> list:
 # ------------------------------------------------------------------------------------------
 
 
-def make_runnable(client: object, tool: dict, tool_name: str) -> Callable:
+def make_runnable(
+    client: object,
+    tool: dict,
+    tool_name: str,
+    *,
+    allowed_services: frozenset[str] | None = None,
+    schema: dict | None = None,
+) -> Callable:
     """Wrap a native task call for an agent tool.
 
     Args:
         client (object): NFPClient used to execute the task.
         tool (dict): Inline tool definition with a ``norfab`` task mapping.
         tool_name (str): Name used in logging and progress events.
+        allowed_services: Approved services for the bound task, if restricted.
+        schema: JSON Schema for model-supplied arguments.
 
     Returns:
         Callable: Function accepting model keyword arguments and returning task
             results. Fixed arguments override model-supplied values.
     """
+
+    if schema is None:
+        schema = {"type": "object", **tool.get("input_schema", {})}
+    validator_class = validator_for(schema)
+    validator_class.check_schema(schema)
+    # Resolve local schema references without fetching remote schemas.
+    validator = validator_class(schema, registry=Registry())
+
+    def validate_input(arguments: object) -> object:
+        try:
+            validator.validate(arguments)
+        except JSONSchemaValidationError as exc:
+            location = ".".join(map(str, exc.absolute_path))
+            raise ValueError(f"{location or 'arguments'}: {exc.message}") from exc
+        return arguments
+
+    # Run JSON Schema validation through Pydantic before changing the arguments.
+    input_model = RootModel[Annotated[dict, BeforeValidator(validate_input)]]
 
     def run_norfab_task(**kwargs: object) -> dict:
         """
@@ -199,9 +277,21 @@ def make_runnable(client: object, tool: dict, tool_name: str) -> Callable:
         fixed_kwargs = copy.deepcopy(tool["norfab"].get("kwargs", {}))
 
         # get service name
-        service = tool["norfab"].get("service") or kwargs.pop("service", None)
+        fixed_service = tool["norfab"].get("service")
+        service = fixed_service or kwargs.get("service")
         if not service:
             raise RuntimeError(f"No service name provided for '{tool_name}' tool call")
+        # Check the target here because a model can send values outside the published choices.
+        if allowed_services is not None and (
+            not isinstance(service, str) or service not in allowed_services
+        ):
+            raise ValueError(
+                f"NorFab service {service!r} is not allowed for '{tool_name}'"
+            )
+
+        kwargs = input_model.model_validate(kwargs).root
+        if not fixed_service:
+            kwargs.pop("service")
 
         # extract job data from LLM kwargs
         job_data = fixed_kwargs.pop("job_data", {})
@@ -240,12 +330,19 @@ def make_runnable(client: object, tool: dict, tool_name: str) -> Callable:
     return run_norfab_task
 
 
-def make_agent_inline_tools(client: object, tools: dict) -> list[StructuredTool]:
+def make_agent_inline_tools(
+    client: object,
+    tools: dict,
+    approved_services_by_task: dict[str, set[str]] | None = None,
+    discovered: bool = False,
+) -> list[StructuredTool]:
     """Build named native tools from inline definitions.
 
     Args:
         client (object): NFPClient used to execute tasks.
         tools (dict): Tool names mapped to definitions.
+        approved_services_by_task: Services approved for each discovered task.
+        discovered: Apply the approved targets to fixed bindings as well.
 
     Returns:
         list: LangChain tools using the supplied descriptions and schemas.
@@ -253,18 +350,93 @@ def make_agent_inline_tools(client: object, tools: dict) -> list[StructuredTool]
     ret = []
 
     for tool_name, tool in tools.items():
+        schema = {"type": "object", **copy.deepcopy(tool.get("input_schema", {}))}
+        binding = tool["norfab"]
+        fixed_service = binding.get("service")
+        allowed_services = None
+        if discovered or not fixed_service:
+            allowed_services = frozenset(
+                (approved_services_by_task or {}).get(binding["task"], ())
+            )
+
+        if not fixed_service:
+            properties = schema.setdefault("properties", {})
+            service_schema = properties.setdefault("service", {})
+            # Keep only services allowed by both the policy and the tool schema.
+            allowed_services = allowed_services.intersection(
+                service_schema.get("enum", allowed_services)
+            )
+            if not allowed_services:
+                continue
+            service_schema.update(type="string", enum=sorted(allowed_services))
+            if "service" not in schema.setdefault("required", []):
+                schema["required"].append("service")
         ret.append(
             StructuredTool.from_function(
                 name=tool_name,
-                func=make_runnable(client, tool, tool_name),
+                func=make_runnable(
+                    client,
+                    tool,
+                    tool_name,
+                    allowed_services=allowed_services,
+                    schema=schema,
+                ),
                 infer_schema=False,
                 parse_docstring=False,
                 description=tool["description"],
-                args_schema={"type": "object", **tool.get("input_schema", {})},
+                args_schema=schema,
             )
         )
 
     return ret
+
+
+def load_agent_tool_imports(client: object, imports: list[dict]) -> dict:
+    """Load selected tool definitions from File Sharing.
+
+    Args:
+        client: NorFab client used to fetch shared tool definitions.
+        imports: File Sharing references and their selected tool names.
+
+    Returns:
+        Selected tool definitions keyed by name.
+
+    Raises:
+        ValueError: An import or selected definition is invalid or unavailable,
+            or a tool name is selected more than once.
+    """
+    selected = {}
+    files = {}
+    for entry in imports:
+        if not isinstance(entry, dict) or entry.keys() != {"from", "select"}:
+            raise ValueError("tool import must contain from and select")
+        source, names = entry["from"], entry["select"]
+        if not source.startswith("nf://"):
+            raise ValueError(f"{source}: tool imports use File Sharing URLs")
+        if source not in files:
+            # Fetch each shared file once even when several rules select from it.
+            fetched = client.fetch_file(source, read=True)
+            if fetched["status"] != "200":
+                raise ValueError(f"{source}: {fetched['error']}")
+            try:
+                definitions = yaml.safe_load(fetched["content"])
+            except yaml.YAMLError as exc:
+                raise ValueError(f"{source}: invalid YAML tool file: {exc}") from exc
+            if not isinstance(definitions, dict):
+                raise ValueError(f"{source}: tool file must be a YAML mapping")
+            files[source] = definitions
+        for name in names:
+            if name in selected:
+                raise ValueError(f"{source}: duplicate selected tool {name!r}")
+            try:
+                selected[name] = AgentTool.model_validate(
+                    files[source].get(name)
+                ).model_dump(exclude_unset=True)
+            except ValidationError as exc:
+                raise ValueError(
+                    f"{source}: invalid selected tool {name!r}: {exc}"
+                ) from exc
+    return selected
 
 
 # ------------------------------------------------------------------------------------------
@@ -272,7 +444,7 @@ def make_agent_inline_tools(client: object, tools: dict) -> list[StructuredTool]
 # ------------------------------------------------------------------------------------------
 
 
-async def _make_mcp_tools_async(mcp_servers: list) -> list:
+async def make_mcp_tools_async(mcp_servers: list) -> list:
     """Load MCP server tools via langchain-mcp-adapters.
 
     Args:
@@ -308,7 +480,7 @@ async def _make_mcp_tools_async(mcp_servers: list) -> list:
     return await mcp_client.get_tools()
 
 
-def _make_mcp_tools(mcp_servers: list) -> list:
+def make_mcp_tools(mcp_servers: list) -> list:
     """Synchronous wrapper around the async MCP tool loader.
 
     Args:
@@ -326,405 +498,115 @@ def _make_mcp_tools(mcp_servers: list) -> list:
     if loop.is_running():
         # Already inside a running event loop (e.g. Jupyter) — delegate to a new thread
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(asyncio.run, _make_mcp_tools_async(mcp_servers))
+            future = pool.submit(asyncio.run, make_mcp_tools_async(mcp_servers))
             return future.result()
 
-    return loop.run_until_complete(_make_mcp_tools_async(mcp_servers))
+    return loop.run_until_complete(make_mcp_tools_async(mcp_servers))
 
 
 # ------------------------------------------------------------------------------------------
 # RAG Retriever Tool
 # ------------------------------------------------------------------------------------------
 
-_CHUNK_SIZE = 800
-_CHUNK_OVERLAP = 100
 
-
-def _split_text(text: str) -> list[str]:
-    """Split text into overlapping chunks of _CHUNK_SIZE characters.
-
-    Args:
-        text (str): Input text to split.
-
-    Returns:
-        list[str]: List of overlapping text chunks.
-    """
-    chunks = []
-    step = _CHUNK_SIZE - _CHUNK_OVERLAP
-    for start in range(0, len(text), step):
-        chunk = text[start : start + _CHUNK_SIZE].strip()
-        if chunk:
-            chunks.append(chunk)
-    return chunks
-
-
-def _make_rag_tool(rag_cfg: dict, base_dir: str) -> StructuredTool:
-    """
-    Build a LangChain retriever tool backed by fastembed embeddings and Qdrant.
-
-    Sources (files or directories) are indexed on first use if provided.
-    The Qdrant collection is persisted on disk under ``__norfab__/rag/<profile>/``.
+def make_rag_tool(
+    rag_cfg: dict, base_dir: str, storage_dir: str, profile: str
+) -> StructuredTool:
+    """Build a retrieval tool for an agent's local Qdrant knowledge base.
 
     Args:
-        rag_cfg (dict): RAG configuration dict from the agent profile.
-        base_dir (str): NorFab inventory base directory.
+        rag_cfg: Knowledge base settings from the agent definition.
+        base_dir: Inventory directory used to resolve relative paths.
+        storage_dir: Default parent directory for local Qdrant databases.
+        profile: Agent name used to isolate its database.
 
     Returns:
-        StructuredTool: LangChain tool that searches the Qdrant knowledge base.
+        A tool that retrieves relevant passages with source labels.
+
+    Raises:
+        ImportError: Optional RAG dependencies are unavailable.
     """
-    from fastembed import TextEmbedding
-    from qdrant_client import QdrantClient
-    from qdrant_client.models import Distance, PointStruct, VectorParams
-
-    embed_model = rag_cfg.get("embed_model", "sentence-transformers/all-MiniLM-L6-v2")
-    collection = rag_cfg.get("collection", "norfab")
-    profile_name = rag_cfg.get("_profile", "default")
-    persist_dir = rag_cfg.get(
-        "persist_dir",
-        os.path.join(base_dir, "__norfab__", "rag", profile_name),
-    ).replace("{profile}", profile_name)
-    sources = rag_cfg.get("sources") or []
-    top_k = rag_cfg.get("top_k", 4)
-
-    embedder = TextEmbedding(model_name=embed_model)
+    if not HAS_RAG_LIBS:
+        raise ImportError(DEPENDENCY_ERROR)
+    rag = AgentRAGConfig.model_validate(rag_cfg)
+    agent_key = sha256(f"{storage_dir}:{profile}".encode()).hexdigest()
+    persist_dir = os.path.join(base_dir, rag.persist_dir or storage_dir, agent_key)
+    collection = rag.collection
+    embeddings = FastEmbedEmbeddings(model_name=rag.embed_model)
+    documents = []
+    for source in rag.sources or []:
+        path = Path(base_dir, source)
+        if path.is_dir():
+            documents.extend(
+                DirectoryLoader(
+                    str(path),
+                    glob="**/*",
+                    load_hidden=True,
+                    loader_cls=TextLoader,
+                    loader_kwargs={"encoding": "utf-8"},
+                    silent_errors=True,
+                ).load()
+            )
+        elif path.is_file():
+            documents.extend(TextLoader(str(path), encoding="utf-8").load())
+        else:
+            log.warning("agent - RAG source not found: %s", path)
+    chunks = RecursiveCharacterTextSplitter(
+        chunk_size=800, chunk_overlap=100
+    ).split_documents(documents)
 
     os.makedirs(persist_dir, exist_ok=True)
-    qdrant = QdrantClient(path=persist_dir)
-
-    # Determine vector size from a single test embedding
-    _sample_vec = list(embedder.embed(["probe"]))[0]
-    vector_size = len(_sample_vec)
-
-    existing_cols = {c.name for c in qdrant.get_collections().collections}
-    if collection not in existing_cols:
-        qdrant.create_collection(
-            collection_name=collection,
-            vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
-        )
-
-    # Index sources if provided
-    if sources:
-        chunks: list[tuple[str, str]] = []  # (source_path, text)
-        for src in sources:
-            if os.path.isdir(src):
-                for root, _, files in os.walk(src):
-                    for fname in files:
-                        fpath = os.path.join(root, fname)
-                        try:
-                            with open(fpath, encoding="utf-8", errors="ignore") as fh:
-                                text = fh.read()
-                            chunks.extend((fpath, c) for c in _split_text(text))
-                        except Exception as exc:  # noqa: BLE001
-                            log.warning(
-                                f"agent - could not read RAG source {fpath}: {exc}"
-                            )
-            elif os.path.isfile(src):
-                try:
-                    with open(src, encoding="utf-8", errors="ignore") as fh:
-                        text = fh.read()
-                    chunks.extend((src, c) for c in _split_text(text))
-                except Exception as exc:  # noqa: BLE001
-                    log.warning(f"agent - could not read RAG source {src}: {exc}")
-            else:
-                log.warning(f"agent - RAG source not found: {src}")
-
-        if chunks:
-            texts = [c[1] for c in chunks]
-            vectors = [v.tolist() for v in embedder.embed(texts)]
-            points = [
-                PointStruct(
-                    id=i,
-                    vector=vectors[i],
-                    payload={"text": chunks[i][1], "source": chunks[i][0]},
-                )
-                for i in range(len(chunks))
-            ]
-            qdrant.upsert(collection_name=collection, points=points)
-            log.info(
-                f"agent - indexed {len(chunks)} chunks into Qdrant collection '{collection}'"
+    # Local Qdrant allows only one open client per database directory.
+    with _rag_lock, closing(QdrantClient(path=persist_dir)) as qdrant:
+        if qdrant.collection_exists(collection) and isinstance(
+            qdrant.get_collection(collection).config.params.vectors,
+            VectorParams,
+        ):
+            # Legacy NorFab collections used unnamed vectors and flat payloads.
+            qdrant.delete_collection(collection)
+        if not qdrant.collection_exists(collection):
+            qdrant.create_collection(
+                collection,
+                vectors_config={
+                    "dense": VectorParams(
+                        size=len(embeddings.embed_query("probe")),
+                        distance=Distance.COSINE,
+                    )
+                },
             )
+        if chunks:
+            # Reuse chunk IDs so indexing unchanged sources does not add copies.
+            QdrantVectorStore(
+                client=qdrant,
+                collection_name=collection,
+                embedding=embeddings,
+                vector_name="dense",
+                validate_collection_config=False,
+            ).add_documents(chunks, ids=list(range(len(chunks))))
 
     def search_knowledge_base(query: str) -> str:
-        """Search the NorFab knowledge base for information relevant to the query.
-
-        Args:
-            query (str): Natural language search query.
-
-        Returns:
-            str: Formatted search results from the Qdrant knowledge base.
-        """
-        service = "rag"
-        task_name = "search_knowledge_base"
-        log.info(f"agent - tool call started: service='{service}', task='{task_name}'")
-        try:
-            query_vec = list(embedder.embed([query]))[0].tolist()
-            results = qdrant.query_points(
+        """Find relevant passages in the NorFab knowledge base."""
+        with _rag_lock, closing(QdrantClient(path=persist_dir)) as qdrant:
+            retriever = QdrantVectorStore(
+                client=qdrant,
                 collection_name=collection,
-                query=query_vec,
-                limit=top_k,
+                embedding=embeddings,
+                vector_name="dense",
+                validate_collection_config=False,
+            ).as_retriever(search_kwargs={"k": rag.top_k})
+            results = retriever.invoke(query)
+        return (
+            "\n\n---\n\n".join(
+                f"[Source: {document.metadata.get('source', 'unknown')}]\n{document.page_content}"
+                for document in results
             )
-            hit_count = len(results.points or [])
-            log.info(
-                f"agent - tool call completed: service='{service}', task='{task_name}', hits={hit_count}"
-            )
-            if not results.points:
-                return "No relevant information found."
-            return "\n\n---\n\n".join(
-                f"[Source: {p.payload.get('source', 'unknown')}]\n{p.payload.get('text', '')}"
-                for p in results.points
-            )
-        except Exception as exc:  # noqa: BLE001
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', error='{exc}'",
-                exc_info=True,
-            )
-            return f"Error searching knowledge base: {exc}"
+            or "No relevant information found."
+        )
 
     return StructuredTool.from_function(
-        func=search_knowledge_base,
+        search_knowledge_base,
         name="norfab_knowledge_base",
-        description="Search NorFab documentation and knowledge base for relevant information.",
     )
-
-
-# ------------------------------------------------------------------------------------------
-# Filesystem Tools
-# ------------------------------------------------------------------------------------------
-
-
-def _make_filesystem_tools() -> list:
-    """
-    Build built-in filesystem tools: read, write, edit, and list-directory.
-
-    All paths are resolved relative to the current working directory and access
-    outside that directory is denied.
-
-    Returns:
-        list[StructuredTool]: Four LangChain StructuredTool objects.
-    """
-
-    base_dir = os.path.abspath(os.getcwd())
-
-    def _safe_path(path: str) -> str:
-        """Resolve *path* and verify it stays within the current working directory."""
-        resolved = os.path.abspath(path)
-        root = base_dir
-        if not resolved.startswith(root + os.sep) and resolved != root:
-            raise PermissionError(
-                f"Access denied: '{path}' is outside the allowed base directory '{root}'"
-            )
-        return resolved
-
-    def fs_read_file(path: str) -> str:
-        """Read and return the text contents of a file.
-
-        Args:
-            path (str): Path to the file to read.
-
-        Returns:
-            str: File contents as text, or an error message.
-        """
-        service = "filesystem"
-        task_name = "read_file"
-        log.info(
-            f"agent - tool call started: service='{service}', task='{task_name}', path='{path}'"
-        )
-        try:
-            safe = _safe_path(path)
-        except PermissionError as exc:
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='{exc}'"
-            )
-            return f"Error: {exc}"
-        if not os.path.isfile(safe):
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='file not found'"
-            )
-            return f"Error: file not found: {path}"
-        try:
-            with open(safe, encoding="utf-8", errors="replace") as fh:
-                ret = fh.read()
-        except Exception as exc:
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='{exc}'"
-            )
-            return f"Error reading '{path}': {exc}"
-
-        log.info(
-            f"agent - tool call completed: service='{service}', task='{task_name}', path='{path}'"
-        )
-        return ret
-
-    def fs_write_file(path: str, content: str) -> str:
-        """Create a new file or overwrite an existing file with the provided content.
-
-        Missing parent directories are created automatically.
-
-        Args:
-            path (str): Destination file path.
-            content (str): Text content to write.
-
-        Returns:
-            str: Success or error message.
-        """
-        service = "filesystem"
-        task_name = "write_file"
-        log.info(
-            f"agent - tool call started: service='{service}', task='{task_name}', path='{path}'"
-        )
-        try:
-            safe = _safe_path(path)
-        except PermissionError as exc:
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='{exc}'"
-            )
-            return f"Error: {exc}"
-        try:
-            parent = os.path.dirname(safe)
-            if parent:
-                os.makedirs(parent, exist_ok=True)
-            with open(safe, "w", encoding="utf-8") as fh:
-                fh.write(content)
-            ret = f"File written successfully: {path}"
-        except Exception as exc:
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='{exc}'"
-            )
-            return f"Error writing '{path}': {exc}"
-
-        log.info(
-            f"agent - tool call completed: service='{service}', task='{task_name}', path='{path}'"
-        )
-        return ret
-
-    def fs_edit_file(path: str, old_text: str, new_text: str) -> str:
-        """Edit an existing file by replacing the first occurrence of *old_text* with *new_text*.
-
-        Use this for targeted in-place edits rather than rewriting the entire file.
-
-        Args:
-            path (str): Path to the file to edit.
-            old_text (str): Exact text to find and replace.
-            new_text (str): Replacement text.
-
-        Returns:
-            str: Success or error message.
-        """
-        service = "filesystem"
-        task_name = "edit_file"
-        log.info(
-            f"agent - tool call started: service='{service}', task='{task_name}', path='{path}'"
-        )
-        try:
-            safe = _safe_path(path)
-        except PermissionError as exc:
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='{exc}'"
-            )
-            return f"Error: {exc}"
-        if not os.path.isfile(safe):
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='file not found'"
-            )
-            return f"Error: file not found: {path}"
-        try:
-            with open(safe, encoding="utf-8", errors="replace") as fh:
-                original = fh.read()
-            if old_text not in original:
-                log.error(
-                    f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='old_text not found'"
-                )
-                return f"Error: old_text not found in '{path}'"
-            updated = original.replace(old_text, new_text, 1)
-            with open(safe, "w", encoding="utf-8") as fh:
-                fh.write(updated)
-            ret = f"File edited successfully: {path}"
-        except Exception as exc:
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='{exc}'"
-            )
-            return f"Error editing '{path}': {exc}"
-
-        log.info(
-            f"agent - tool call completed: service='{service}', task='{task_name}', path='{path}'"
-        )
-        return ret
-
-    def fs_list_dir(path: str = ".") -> str:
-        """List files and sub-directories at the given path.
-
-        Directories are shown with a trailing ``/``.  Entries are sorted
-        alphabetically.
-
-        Args:
-            path (str): Directory path to list. Defaults to the current directory.
-
-        Returns:
-            str: Newline-separated list of directory entries, or an error message.
-        """
-        service = "filesystem"
-        task_name = "list_dir"
-        log.info(
-            f"agent - tool call started: service='{service}', task='{task_name}', path='{path}'"
-        )
-        try:
-            safe = _safe_path(path)
-        except PermissionError as exc:
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='{exc}'"
-            )
-            return f"Error: {exc}"
-        if not os.path.isdir(safe):
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='directory not found'"
-            )
-            return f"Error: directory not found: {path}"
-        try:
-            entries = sorted(os.listdir(safe))
-            lines = []
-            for entry in entries:
-                suffix = "/" if os.path.isdir(os.path.join(safe, entry)) else ""
-                lines.append(f"{entry}{suffix}")
-            ret = "\n".join(lines) if lines else "(empty)"
-        except Exception as exc:
-            log.error(
-                f"agent - tool call failed: service='{service}', task='{task_name}', path='{path}', error='{exc}'"
-            )
-            return f"Error listing '{path}': {exc}"
-
-        log.info(
-            f"agent - tool call completed: service='{service}', task='{task_name}', path='{path}'"
-        )
-        return ret
-
-    return [
-        StructuredTool.from_function(
-            func=fs_read_file,
-            name="fs_read_file",
-            description="Read and return the text contents of a file.",
-        ),
-        StructuredTool.from_function(
-            func=fs_write_file,
-            name="fs_write_file",
-            description=(
-                "Create a new file or overwrite an existing file with the provided content. "
-                "Parent directories are created automatically."
-            ),
-        ),
-        StructuredTool.from_function(
-            func=fs_edit_file,
-            name="fs_edit_file",
-            description=(
-                "Edit an existing file by replacing the first occurrence of old_text with "
-                "new_text. Use for targeted in-place edits rather than full rewrites."
-            ),
-        ),
-        StructuredTool.from_function(
-            func=fs_list_dir,
-            name="fs_list_dir",
-            description="List files and sub-directories at the given path.",
-        ),
-    ]
 
 
 # ------------------------------------------------------------------------------------------
@@ -787,8 +669,8 @@ class NFAgent:
     Args:
         client: NFPClient used to discover and execute NorFab tasks.
         config (dict): Agent definition with ``llm``, optional ``system_prompt``
-            and ``tools``. Native task discovery defaults to enabled; filesystem,
-            MCP and RAG tools require explicit configuration. Copied on entry.
+            and ``tools``. NorFab task discovery requires a policy. MCP and RAG
+            tools require explicit configuration. Copied on entry.
         profile (str): Instance label used for profile-specific storage.
             Defaults to ``"default"``.
 
@@ -807,72 +689,141 @@ class NFAgent:
         client: object,
         config: dict,
         profile: str = "default",
+        *,
+        source: str | None = None,
+        rag_storage_dir: str | None = None,
     ) -> None:
         self.client = client
-        self.profile = profile
         self.tools = []
         self._agent = None
         self.thread_id = str(uuid.uuid4())
         self._memory_connection = None
-        self._cfg = copy.deepcopy(config)
+        self._skill_directory = None
+        self._rag_storage_dir = rag_storage_dir
+        try:
+            self.profile = TypeAdapter(AgentProfileName).validate_python(profile)
+            self._cfg = AgentDefinition.model_validate(config).model_dump(
+                by_alias=True, exclude_unset=True
+            )
+        except ValidationError as exc:
+            raise ValueError(
+                f"{source or profile}: invalid agent definition: {exc}"
+            ) from exc
         if not HAS_LIBS:
             return
         try:
-            self._build()
+            self._initialize_agent()
         except Exception:
             self.close()
             raise
 
-    def _build(self) -> None:
-        """Build the agent graph during construction."""
+    @staticmethod
+    def parse_markdown(markdown: str, source: str) -> dict:
+        """Extract agent settings and prompt from a Markdown document.
+
+        Args:
+            markdown: Document text with original line endings.
+            source: Path or URL used in validation errors.
+
+        Returns:
+            Agent settings with unresolved references.
+
+        Raises:
+            ValueError: The document has invalid frontmatter or conflicting prompts.
+        """
+        # Keep the original line endings and spacing in the prompt body.
+        lines = markdown.splitlines(keepends=True)
+        if not lines or lines[0].rstrip("\r\n") != "---":
+            raise ValueError(f"{source}: missing opening frontmatter delimiter")
+        for end, line in enumerate(lines[1:], 1):
+            if line.rstrip("\r\n") == "---":
+                break
+        else:
+            raise ValueError(f"{source}: missing closing frontmatter delimiter")
+
+        try:
+            config = yaml.safe_load("".join(lines[1:end]))
+        except yaml.YAMLError as exc:
+            raise ValueError(f"{source}: invalid YAML frontmatter: {exc}") from exc
+        if not isinstance(config, dict):
+            raise ValueError(f"{source}: frontmatter must be a YAML mapping")
+
+        prompt = "".join(lines[end + 1 :])
+        if prompt.strip():
+            if "system_prompt" in config:
+                raise ValueError(
+                    f"{source}: system_prompt conflicts with Markdown body"
+                )
+            config["system_prompt"] = prompt
+        return config
+
+    def _initialize_agent(self) -> None:
+        """Configure tools and initialize the Deep Agents runtime."""
         cfg = self._cfg
         llm_cfg = cfg.get("llm", {})
-        tools_cfg = cfg.get("tools", {})
-        mcp_cfg = cfg.get("mcp", {})
-        rag_cfg = cfg.get("rag", {})
         memory_cfg = cfg.get("memory", {})
         system_prompt = cfg.get("system_prompt", SYSTEM_PROMPT)
+        limits = cfg.get("guardrails", {})
+        if "tool_imports" in cfg:
+            if "tools" in cfg:
+                raise ValueError("agent cannot declare both tools and tool_imports")
+            selected = load_agent_tool_imports(self.client, cfg["tool_imports"])
+            self.tools.extend(make_agent_inline_tools(self.client, selected))
+        else:
+            tools_cfg = cfg.get("tools", {}).copy()
+            mcp_cfg = cfg.get("mcp", {})
+            rag_cfg = cfg.get("rag", {})
 
-        # Auto-generate LangChain tools from discovered NorFab services
-        if tools_cfg.pop("norfab_services", True):
-            log.info(
-                f"agent - discovering NorFab service tools for profile '{self.profile}'"
-            )
-            norfab_tools = _make_norfab_tools(self.client)
-            self.tools.extend(norfab_tools)
-            log.info(f"agent - discovered {len(norfab_tools)} NorFab service tools")
+            # Auto-generate LangChain tools from discovered NorFab services
+            policy = tools_cfg.pop("norfab_services", [])
+            approved_services_by_task = {}
+            if policy:
+                log.info(
+                    f"agent - discovering NorFab service tools for profile '{self.profile}'"
+                )
+                definitions = make_norfab_tools(self.client, policy)
+                # Group the approved services once for tool schemas and dispatch.
+                for definition in definitions.values():
+                    binding = definition["norfab"]
+                    approved_services_by_task.setdefault(binding["task"], set()).add(
+                        binding["service"]
+                    )
+                norfab_tools = make_agent_inline_tools(
+                    self.client, definitions, approved_services_by_task, discovered=True
+                )
+                self.tools.extend(norfab_tools)
+                log.info(f"agent - discovered {len(norfab_tools)} NorFab service tools")
 
-        # Add built-in filesystem tools
-        fs_cfg = tools_cfg.pop("filesystem", False)
-        if fs_cfg is True or (isinstance(fs_cfg, dict) and fs_cfg.get("enabled", True)):
-            fs_tools = _make_filesystem_tools()
-            self.tools.extend(fs_tools)
-            log.info(f"agent - added {len(fs_tools)} built-in filesystem tools")
+            if tools_cfg:
+                log.info(f"agent - building tools from profile '{self.profile}'")
+                self.tools.extend(
+                    make_agent_inline_tools(
+                        self.client, tools_cfg, approved_services_by_task
+                    )
+                )
 
-        if tools_cfg:
-            log.info(f"agent - building tools from profile '{self.profile}'")
-            self.tools.extend(make_agent_inline_tools(self.client, tools_cfg))
+            # Load tools from external MCP servers
+            if mcp_cfg.get("enabled") and mcp_cfg.get("servers"):
+                log.info(f"agent - loading MCP tools for profile '{self.profile}'")
+                mcp_tools = make_mcp_tools(mcp_cfg["servers"])
+                self.tools.extend(mcp_tools)
+                log.info(f"agent - loaded {len(mcp_tools)} MCP tools")
 
-        # Load tools from external MCP servers
-        if mcp_cfg.get("enabled") and mcp_cfg.get("servers"):
-            log.info(f"agent - loading MCP tools for profile '{self.profile}'")
-            mcp_tools = _make_mcp_tools(mcp_cfg["servers"])
-            self.tools.extend(mcp_tools)
-            log.info(f"agent - loaded {len(mcp_tools)} MCP tools")
-
-        # Add RAG retriever tool
-        if rag_cfg.get("enabled"):
-            log.info(f"agent - setting up RAG retriever for profile '{self.profile}'")
-            rag_cfg["_profile"] = self.profile
-            rag_tool = _make_rag_tool(rag_cfg, self.client.inventory.base_dir)
-            self.tools.append(rag_tool)
-            log.info("agent - RAG retriever tool ready")
+            # Add RAG retriever tool
+            if rag_cfg.get("enabled"):
+                base_dir = os.path.abspath(self.client.inventory.base_dir)
+                storage_dir = self._rag_storage_dir or os.path.join(
+                    base_dir, "__norfab__", "rag"
+                )
+                self.tools.append(
+                    make_rag_tool(rag_cfg, base_dir, storage_dir, self.profile)
+                )
 
         names = [tool.name for tool in self.tools]
         if len(names) != len(set(names)):
             raise ValueError("duplicate agent tool names")
 
-        llm = _make_llm(llm_cfg)
+        llm = make_llm(llm_cfg)
 
         # Conversation memory — always enable at least an in-memory checkpointer
         # so every agent instance supports continuous multi-turn chat by default.
@@ -888,12 +839,55 @@ class NFAgent:
         else:
             self._checkpointer = MemorySaver()
 
-        self._agent = create_agent(
+        skills = cfg.get("skills", {})
+        skill_files = {}
+        for name, source in skills.items():
+            if not source.startswith("nf://"):
+                raise ValueError(f"{source}: skills use File Sharing URLs")
+            fetched = self.client.fetch_file(source, read=True)
+            if fetched["status"] != "200":
+                raise ValueError(f"{source}: {fetched['error']}")
+            skill_files[name] = fetched["content"]
+
+        backend = None
+        permissions = []
+        if skill_files:
+            # Stage published skills so Deep Agents can discover and read them locally.
+            self._skill_directory = tempfile.TemporaryDirectory(prefix="norfab-skills-")
+            for name, content in skill_files.items():
+                path = Path(self._skill_directory.name, name, "SKILL.md")
+                path.parent.mkdir(parents=True)
+                path.write_text(content, encoding="utf-8")
+            backend = CompositeBackend(
+                default=StateBackend(),
+                routes={
+                    "/skills/": FilesystemBackend(root_dir=self._skill_directory.name)
+                },
+            )
+            # Protect the staged skills while leaving conversation files writable.
+            permissions.append(
+                FilesystemPermission(
+                    operations=["write"], paths=["/skills", "/skills/**"], mode="deny"
+                )
+            )
+
+        middleware = []
+        if "max_tool_calls" in limits:
+            middleware.append(
+                ToolCallLimitMiddleware(
+                    run_limit=limits["max_tool_calls"], exit_behavior="error"
+                )
+            )
+        self._agent = create_deep_agent(
             name=cfg.get("name", self.profile),
             model=llm,
             tools=self.tools,
             system_prompt=system_prompt,
             checkpointer=self._checkpointer,
+            middleware=middleware,
+            backend=backend,
+            skills=["/skills/"] if skills else None,
+            permissions=permissions,
         )
 
     def _run_config(self, thread_id: str | None) -> dict:
@@ -908,7 +902,10 @@ class NFAgent:
         return {"configurable": {"thread_id": thread_id or self.thread_id}}
 
     def close(self) -> None:
-        """Close the owned conversation database. Repeated calls are harmless."""
+        """Release the skill files and conversation database owned by this agent."""
+        if self._skill_directory is not None:
+            self._skill_directory.cleanup()
+            self._skill_directory = None
         if self._memory_connection is not None:
             self._memory_connection.close()
             self._memory_connection = None
@@ -924,18 +921,20 @@ class NFAgent:
             list[dict]: Thread ID, last checkpoint timestamp and first user message
                 as a title, newest first. Empty conversations are omitted.
         """
-        conversations = {}
+        latest = {}
         for checkpoint in self._checkpointer.list(None):
             config = checkpoint.config["configurable"]
             thread_id = config["thread_id"]
-            if config.get("checkpoint_ns") or thread_id in conversations:
-                continue
-            messages = checkpoint.checkpoint["channel_values"].get("messages", [])
+            if not config.get("checkpoint_ns") and thread_id not in latest:
+                latest[thread_id] = (checkpoint.config, checkpoint.checkpoint["ts"])
+        conversations = {}
+        for thread_id, (config, timestamp) in latest.items():
+            messages = self._agent.get_state(config).values.get("messages", [])
             if not messages:
                 continue
             conversations[thread_id] = {
                 "thread_id": thread_id,
-                "updated_at": checkpoint.checkpoint["ts"],
+                "updated_at": timestamp,
                 "title": next((m.text[:80] for m in messages if m.type == "human"), ""),
             }
         return sorted(
@@ -1021,12 +1020,21 @@ class NFAgent:
             return DEPENDENCY_ERROR
         config = self._run_config(thread_id)
         config["callbacks"] = callbacks
-        result = self._agent.invoke(
-            {"messages": [{"role": "user", "content": message}]},
-            config=config,
-        )
+        limits = self._cfg.get("guardrails", {})
+        if "max_input_chars" in limits and len(message) > limits["max_input_chars"]:
+            raise ValueError("guardrail max_input_chars exceeded")
+        try:
+            result = self._agent.invoke(
+                {"messages": [{"role": "user", "content": message}]},
+                config=config,
+            )
+        except ToolCallLimitExceededError as exc:
+            raise ValueError("guardrail max_tool_calls exceeded") from exc
+        answer = result["messages"][-1].text
+        if "max_output_chars" in limits and len(answer) > limits["max_output_chars"]:
+            raise ValueError("guardrail max_output_chars exceeded")
 
-        return result if verbose_result else result["messages"][-1].text
+        return result if verbose_result else answer
 
     def stream(self, message: str, thread_id: str = None) -> Iterator[str]:
         """
@@ -1039,13 +1047,24 @@ class NFAgent:
         Yields:
             str: Text token chunks from the agent's response.
         """
-        for chunk in self._agent.stream(
-            {"messages": [{"role": "user", "content": message}]},
-            config=self._run_config(thread_id),
-            stream_mode="messages",
-        ):
-            if chunk and chunk[0].text:
-                yield chunk[0].text
+        limits = self._cfg.get("guardrails", {})
+        if "max_output_chars" in limits:
+            answer = self.invoke(message, thread_id=thread_id)
+            if answer:
+                yield answer
+            return
+        if "max_input_chars" in limits and len(message) > limits["max_input_chars"]:
+            raise ValueError("guardrail max_input_chars exceeded")
+        try:
+            for chunk in self._agent.stream(
+                {"messages": [{"role": "user", "content": message}]},
+                config=self._run_config(thread_id),
+                stream_mode="messages",
+            ):
+                if chunk and chunk[0].text:
+                    yield chunk[0].text
+        except ToolCallLimitExceededError as exc:
+            raise ValueError("guardrail max_tool_calls exceeded") from exc
 
     def list_tools(self, name: str = "*") -> list:
         """List tools matching a name pattern.
@@ -1056,4 +1075,11 @@ class NFAgent:
         Returns:
             list: Tool names and descriptions.
         """
-        return [{t.name: t.description} for t in self.tools if fnmatch(t.name, name)]
+        tools = self._agent.nodes["tools"].bound.tools_by_name
+        return [
+            {tool_name: tool.description}
+            for tool_name, tool in tools.items()
+            # Deep Agents hides its shell tool for the backends NorFab uses.
+            if (tool_name != "execute" or tool in self.tools)
+            and fnmatch(tool_name, name)
+        ]

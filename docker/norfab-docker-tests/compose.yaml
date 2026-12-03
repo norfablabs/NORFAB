@@ -104,7 +104,7 @@ services:
     environment:
       <<: *test-runner-env
       PYTEST_JUNIT_XML: /workspace/tests/nf_tests_inventory/__norfab__/artifacts/core-junit.xml
-      NORFAB_TEST_WORKERS: filesharing-worker-1,nornir-worker-1,nornir-worker-2,dummy-worker-1
+      NORFAB_TEST_WORKERS: filesharing-worker-1,nornir-worker-1,nornir-worker-2,dummy-worker-1,fakenos-worker-1,nornir-worker-4
     command:
       - -m
       - core
@@ -210,23 +210,44 @@ services:
         source: ./workflow-service-tests/__norfab__
         target: /workspace/tests/nf_tests_inventory/__norfab__
 
-  agent-tests:
+  client-agent-tests:
     <<: *test-runner-common
-    image: norfab:agent-tests-py${PYTHON_VERSION:-3.12}
+    image: norfab:client-agent-tests-py${PYTHON_VERSION:-3.12}
     env_file:
       - ./agent-tests/.env
     environment:
       <<: *test-runner-env
-      PYTEST_JUNIT_XML: /workspace/tests/nf_tests_inventory/__norfab__/artifacts/agent-junit.xml
-      NORFAB_TEST_WORKERS: filesharing-worker-1,nornir-worker-1
+      PYTEST_JUNIT_XML: /workspace/tests/nf_tests_inventory/__norfab__/artifacts/client-agent-junit.xml
+      NORFAB_TEST_WORKERS: filesharing-worker-1,fakenos-worker-1,nornir-worker-4
     command:
       - -m
       - clientagent
+      - tests/clients/agent
     volumes:
       - *workspace-volume
       - *inventory-volume
       - type: bind
-        source: ./agent-tests/__norfab__
+        source: ./client-agent-tests/__norfab__
+        target: /workspace/tests/nf_tests_inventory/__norfab__
+
+  agent-service-tests:
+    <<: *test-runner-common
+    image: norfab:agent-service-tests-py${PYTHON_VERSION:-3.12}
+    env_file:
+      - ./agent-tests/.env
+    environment:
+      <<: *test-runner-env
+      PYTEST_JUNIT_XML: /workspace/tests/nf_tests_inventory/__norfab__/artifacts/agent-service-junit.xml
+      NORFAB_TEST_WORKERS: filesharing-worker-1,fakenos-worker-1,nornir-worker-4,agent-worker-1
+    command:
+      - -m
+      - agentservice
+      - tests/services/agent
+    volumes:
+      - *workspace-volume
+      - *inventory-volume
+      - type: bind
+        source: ./agent-service-tests/__norfab__
         target: /workspace/tests/nf_tests_inventory/__norfab__
 
   fastmcp-service-tests:

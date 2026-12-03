@@ -4,11 +4,11 @@ Use the [plan](plan.md), [specification](spec.md), and [validation quickstart](q
 
 ## Phase 1 - Setup
 
-- [ ] T001 Run the existing agent baseline with `uv run pytest tests/core/test_agent.py` and reuse its broker, client and deterministic model patterns.
+- [X] T001 Run the existing agent baseline with `uv run pytest tests/core/test_agent.py` and reuse its broker, client and deterministic model patterns.
 
 ## Phase 2 - Foundational Work
 
-- [ ] T002 Add static `NFAgent.parse_markdown(markdown, source)` in `norfab/core/agent.py`. Keep delimiter scanning, safe YAML parsing, nested duplicate-key detection, field validation and prompt extraction in one linear method. Accept LF and CRLF, preserve body text, and report source-specific errors. Leave references unresolved.
+- [X] T002 Add static `NFAgent.parse_markdown(markdown, source)` in `norfab/core/agent.py`. Keep delimiter scanning, safe YAML parsing, nested duplicate-key detection, field validation and prompt extraction in one linear method. Accept LF and CRLF, preserve body text, and report source-specific errors. Leave references unresolved.
 
 ## Phase 3 - User Story 1 - Author And Run A Markdown Agent (P1)
 
@@ -21,8 +21,8 @@ Use the [plan](plan.md), [specification](spec.md), and [validation quickstart](q
 
 ### Implementation
 
-- [ ] T005 [P] [US1] In `norfab/core/client.py`, select the local profile loader, preserve Markdown line endings, reject both file selectors, and use the existing recursive merge on copied `llm` and `guardrails` defaults before caching the successful agent.
-- [ ] T006 [P] [US1] In `norfab/workers/agent_worker/agent_worker.py`, select the parser for Markdown URLs on the existing `nf://` and `git://` paths. Preserve source text, default LLM fallback, built-in agent behavior, worker failure reporting and cleanup. Update the Google-style `AgentWorker.invoke` docstring with the supported formats and URLs, default model fallback, and source-specific definition errors.
+- [X] T005 [P] [US1] In `norfab/core/client.py`, select the local profile loader, preserve Markdown line endings, reject both file selectors, and use the existing recursive merge on copied `llm` and `guardrails` defaults before caching the successful agent.
+- [X] T006 [P] [US1] In `norfab/workers/agent_worker/agent_worker.py`, select the parser for Markdown URLs on the existing `nf://` and `git://` paths. Preserve source text, default LLM fallback, built-in agent behavior, worker failure reporting and cleanup. Update the Google-style `AgentWorker.invoke` docstring with the supported formats and URLs, default model fallback, and source-specific definition errors.
 
 ## Phase 4 - User Story 2 - Reuse Tool Definitions (P2)
 
@@ -34,27 +34,29 @@ Use the [plan](plan.md), [specification](spec.md), and [validation quickstart](q
 
 ### Implementation
 
-- [ ] T008 [US2] In `norfab/core/agent.py`, resolve imports before model construction. Each entry has a File Sharing URL in `from` and nonempty exact names in `select`. Each selected name is unique across the definition. Reject invalid sources, duplicate keys, unknown names and invalid selected bindings with source details.
+- [ ] T008 [US2] In `norfab/core/agent.py`, resolve imports before model construction. Each entry has a File Sharing URL in `from` and nonempty exact names in `select`. Each selected name is unique across the definition. Reject invalid sources, unknown names and invalid selected bindings with source details.
 - [ ] T009 [US2] In `norfab/core/agent.py`, reject simultaneous explicit imports and inline tools and make explicit imports authoritative, including an empty list. Reuse the existing native tool builder and task dispatch with fixed arguments and job data keys. Pass template URLs unchanged.
 
 ## Phase 5 - Shared Skills And Guardrails
 
-Before T010-T014, evaluate built-in skill and guardrail handling against FR-016 and record the results in research.md. Verify the full requirements, including atomic batch rejection and final-answer-only output limits. Reuse every suitable built-in and document each required fallback.
+Before switching the shared constructor to Deep Agents, verify that it preserves the built-in agent and existing YAML profiles, including model-visible tools, callbacks, streaming, verbose results, and SQLite conversation resume. Record results in research.md. Report any parity blocker before switching.
 
-- [ ] T010 In `tests/core/test_agent.py`, exercise declared skill selection through `get_agent().invoke()` with deterministic responses. Check that selected instructions reach the model, callable tools stay fixed, and invalid skill metadata fails before invocation. Cover no skill read, a scoped built-in read with empty imports, and a rejected undeclared path.
-- [ ] T011 In `norfab/core/agent.py`, resolve declared skills through File Sharing and validate each declared name and metadata description before construction. Configure Deep Agents built-in discovery and reads with a backend scoped to declared skill files. Exclude unrelated harness tools and count dispatched skill reads under the configured tool budget.
-- [ ] T012 In `tests/core/test_agent.py`, exercise each limit separately through public invocation or streaming. Check zero model calls on oversized input, zero dispatches from an oversized parallel batch, request-local budgets, and zero delivered text on an oversized capped stream. Check worker failure reporting through `run_job`.
-- [ ] T013 In `norfab/core/agent.py`, validate positive integer limits for submitted text, tool calls and final text. Enforce the input limit before execution and reserve tool calls against request-local state before each batch dispatch. Keep retries within the cap.
-- [ ] T014 In `norfab/core/agent.py`, validate final text before returning it and buffer output-limited streams until validation passes. Preserve progressive streaming for uncapped requests.
+- [X] T010 Resolve a compatible Deep Agents release for the agent extras in pyproject.toml and regenerate uv.lock. Verify installation with the existing LangChain pins and report any required pin changes.
+- [ ] T011 In docs/development/specs/006-markdown-agent-definitions/research.md, record the pinned-version verification of built-in skill loading and LangChain tool-call limits, including atomic batch rejection and retries. Reuse suitable built-ins and justify any fallback under FR-016.
+- [ ] T012 In `tests/core/test_agent.py`, exercise declared skill selection through `get_agent().invoke()` and worker `run_job` with deterministic responses. Check that selected instructions reach the model, callable tools stay fixed, and Deep Agents handles invalid skill metadata during discovery. Cover no skill read, a scoped built-in read with empty imports, and a rejected undeclared path. With a budget of one, verify that reading a declared skill consumes the allowance and a subsequent NorFab tool call is rejected before dispatch.
+- [X] T013 In `norfab/core/agent.py`, resolve declared skills through File Sharing and validate each declared name and metadata description before construction. Switch the shared constructor to Deep Agents for all agents. Configure built-in discovery and reads when skills are declared, with a backend scoped to declared skill files. Exclude unrelated harness tools and count dispatched skill reads under the configured tool budget.
+- [ ] T014 In `tests/core/test_agent.py`, exercise each limit separately through public invocation or streaming. Check zero model calls on oversized input, zero dispatches from an oversized parallel batch, request-local budgets, and zero delivered text on an oversized capped stream, including when a prior model turn emitted intermediate text. Check worker failure reporting through `run_job`.
+- [ ] T015 In `norfab/core/agent.py`, validate positive integer limits for submitted text, tool calls and final text. Enforce the input limit before execution and use one request-local budget for all dispatched calls. Start with LangChain's built-in limiter and add a pre-dispatch check only if the pinned version requires it to reject a whole over-budget batch. Keep retries within the cap.
+- [ ] T016 In `norfab/core/agent.py`, validate final text before returning it and buffer output-limited streams until validation passes. Preserve progressive streaming for uncapped requests.
 
 ## Phase 6 - Documentation And Verification
 
-- [ ] T015 [P] Document Markdown setup, tool imports, skill references and limits in `docs/clients/clients_agent.md` and `docs/workers/agent/services_agent_service_inventory.md`. Record the user-facing change in `docs/norfab_changelog.md`.
-- [ ] T016 Run the focused suite, lint and docs commands in `docs/development/specs/006-markdown-agent-definitions/quickstart.md`. Run the worker and Nornir scenario there and record any unavailable prerequisites.
+- [X] T017 Document Markdown setup, tool imports, skill references and limits in `docs/clients/clients_agent.md` and `docs/workers/agent/services_agent_service_inventory.md`. Record the user-facing change in `docs/norfab_changelog.md`.
+- [ ] T018 Run the focused suite, lint and docs commands in `docs/development/specs/006-markdown-agent-definitions/quickstart.md`. Run the worker and Nornir scenario there and record any unavailable prerequisites.
 
 ## Dependencies And Execution Order
 
-T001 precedes T002. US1 tests establish expected behavior before T005 and T006, which can proceed in parallel because they change separate loaders. US2 builds on both loaders. Its tests can be reviewed independently of the loader implementations, and T009 follows T008 because both change the shared runtime. Land skills and limits in separate verified increments after the import path works. T015 can run alongside the final runtime checks after behavior is stable. T016 closes the feature.
+T001 precedes T002. US1 tests establish expected behavior before T005 and T006, which can proceed in parallel because they change separate loaders. US2 builds on both loaders. T009 follows T008 because both change the shared runtime. Land skills and limits in separate verified increments after the import path works. T017 follows the runtime changes, and T018 verifies the completed feature.
 
 ## Implementation Strategy
 

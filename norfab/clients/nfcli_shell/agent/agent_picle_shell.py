@@ -78,7 +78,13 @@ class AgentInvoke(ClientRunJobArgs):
     instructions: StrictStr = Field(None, description="Provide instructions")
     name: StrictStr = Field(
         None,
-        description="Agent name to interact with",
+        description="Override the agent name",
+    )
+    agent_profile: StrictStr = Field(
+        None, alias="agent-profile", description="Agent profile in worker inventory"
+    )
+    agent_file: StrictStr = Field(
+        None, alias="agent-file", description="Published agent definition URL"
     )
     progress: Optional[StrictBool] = Field(
         True,
@@ -93,6 +99,11 @@ class AgentInvoke(ClientRunJobArgs):
     @staticmethod
     def source_name(choice: str = None) -> list:
         return ["NorFab"] + ClientRunJobArgs.walk_norfab_files(choice)
+
+    @staticmethod
+    def source_agent_file(choice: str = None) -> list:
+        # Complete published definition paths through File Sharing.
+        return ClientRunJobArgs.walk_norfab_files(choice)
 
     @staticmethod
     def run(*args: object, **kwargs: object):
