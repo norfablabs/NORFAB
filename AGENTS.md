@@ -33,11 +33,9 @@ Workers extend `NFPWorker`; `@task` exposes methods to clients. Worker plugins a
 
 ## Testing
 
-Follow [NORFAB Developing and Testing Framework](docs/development/norfab_developing_and_testing_framework.md) when writing or running tests:
+ALWAYS read and follow [tests/AGENTS.md](tests/AGENTS.md) before writing, modifying, reviewing, or running tests.
 
-- Always use integration tests through the public client interface when possible, integeation tests are preferred
-- Keep tests small and focused. Extend related tests; add a dedicated test when existing tests are unrelated.
-- Run commands from the repository root; use the guide for suite selection, build options, and reports.
+Follow the [NORFAB Developing and Testing Framework](docs/development/norfab_developing_and_testing_framework.md) when writing or running tests for extra context not covered in [tests/AGENTS.md](tests/AGENTS.md)
 
 ### Netbox Test Data
 

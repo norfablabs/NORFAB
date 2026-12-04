@@ -286,8 +286,10 @@ class NetboxBgpAsnTasks:
             **kwargs: Nornir FFun host filters.
 
         Returns:
-            Result: Per-device ASN synchronization actions and devices skipped in
-                ``resources_unsupported``.
+            Result: Per-device ASN synchronization actions, parser and sync failures
+                in ``resources_failed``, and devices skipped in
+                ``resources_unsupported``. A device reported by the parser in both
+                lists appears in both.
         """
         devices = list(devices or [])
         instance = instance or self.default_instance
@@ -359,9 +361,7 @@ class NetboxBgpAsnTasks:
         live_asn = {}
         for worker_name, worker_data in (parse_data or {}).items():
             ret.messages.extend(worker_data.get("messages") or [])
-            ret.resources_unsupported.extend(
-                worker_data.get("resources_unsupported") or []
-            )
+            ret.resources_unsupported.extend(worker_data["resources_unsupported"])
             ret.resources_failed.extend(worker_data.get("resources_failed") or [])
             if worker_data.get("failed"):
                 ret.errors.append(f"worker '{worker_name}' failed to collect BGP ASNs")
@@ -384,10 +384,8 @@ class NetboxBgpAsnTasks:
                     previous_label, previous_local = collected.get(asn, ("", False))
                     collected[asn] = (previous_label or label, previous_local or local)
 
-        ret.resources_failed = sorted(set(ret.resources_failed) - live_asn.keys())
-        ret.resources_unsupported = sorted(
-            set(ret.resources_unsupported) - set(ret.resources_failed)
-        )
+        ret.resources_failed = sorted(set(ret.resources_failed))
+        ret.resources_unsupported = sorted(set(ret.resources_unsupported))
         # Exit successfully when no selected device has a matching parser.
         if not ret.errors and set(devices).issubset(ret.resources_unsupported):
             return ret

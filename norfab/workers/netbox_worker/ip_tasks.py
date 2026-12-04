@@ -94,29 +94,36 @@ def collect_live_interface_ip_data(
         timeout=timeout,
     )
 
+    ret.resources_unsupported = sorted(
+        {
+            device
+            for worker_data in parse_data.values()
+            for device in worker_data["resources_unsupported"]
+        }
+    )
     normalised_live_all = {}
     for worker_name, worker_data in parse_data.items():
         ret.messages.extend(worker_data["messages"])
-        ret.resources_unsupported.extend(worker_data["resources_unsupported"])
-        resources_failed = worker_data.get("resources_failed") or []
-        if resources_failed:
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(resources_failed)
-            )
+        worker_failures = worker_data["resources_failed"]
+        ret.resources_failed.extend(worker_failures)
+        reportable_failures = set(worker_failures).difference(ret.resources_unsupported)
+        if reportable_failures:
             msg = (
                 f"{worker_name} failed to fetch interface data from devices "
-                f"{', '.join(sorted(resources_failed))}"
+                f"{', '.join(sorted(reportable_failures))}"
             )
             job.event(msg, severity="ERROR")
             log.error(f"Failed to collect live interface data: {msg}")
             ret.errors.append(msg)
-        if worker_data.get("failed"):
+        if worker_data["failed"]:
             msg = f"{worker_name} - failed to parse interface data from devices"
             ret.errors.append(msg)
             log.warning(msg)
             job.event(msg, severity="WARNING")
             continue
         for device_name, host_interfaces in worker_data["result"].items():
+            if device_name in ret.resources_unsupported:
+                continue
             filtered = {}
             for interface in host_interfaces:
                 interface_name = map_interface_name(
@@ -142,7 +149,7 @@ def collect_live_interface_ip_data(
                 filtered[interface_name] = interface
             normalised_live_all[device_name] = filtered
 
-    ret.resources_unsupported = sorted(set(ret.resources_unsupported))
+    ret.resources_failed = sorted(set(ret.resources_failed))
     live_interface_count = sum(len(v) for v in normalised_live_all.values())
     job.event(f"normalised IP data from {live_interface_count} live interface(s)")
     return normalised_live_all

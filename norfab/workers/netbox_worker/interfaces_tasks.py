@@ -907,6 +907,9 @@ class NetboxInterfacesTasks:
 
         - Interface sync does not handle IP addresses
         - Clearing interface mode also clears untagged and tagged VLAN assignments
+        - Changing interface mode to access clears tagged VLAN assignments
+        - Updating a cabled interface also clears its manual ``mark_connected`` flag
+        - Missing parent or LAG targets are reported as errors and skipped during updates
         - Interface sync does not handle MAC addresses
         - Sync interfaces uses device running configuration as the primary source;
           operational state only fills missing MTU, duplex, and speed values
@@ -984,7 +987,8 @@ class NetboxInterfacesTasks:
             Result: Per-device action summaries or dry-run plans, with the
                 comparison in ``diff``. Devices without a configuration parser
                 are listed in ``resources_unsupported`` and omitted from the result
-                and diff.
+                and diff. Devices reported by the parser as failed also appear in
+                ``resources_failed``, including devices reported in both lists.
         """
         devices = list(devices or [])
         if self.is_url(interface_map):
@@ -1128,17 +1132,23 @@ class NetboxInterfacesTasks:
             workers="all",
             timeout=timeout,
         )
+        ret.resources_unsupported = sorted(
+            {
+                device
+                for wdata in parse_data.values()
+                for device in wdata["resources_unsupported"]
+            }
+        )
         live_device_config = {}
-        for wname, wdata in (parse_data or {}).items():
-            ret.resources_unsupported.extend(wdata["resources_unsupported"])
-            resources_failed = wdata.get("resources_failed") or []
-            if resources_failed:
-                ret.resources_failed = sorted(
-                    set(ret.resources_failed) | set(resources_failed)
-                )
+        for wname, wdata in parse_data.items():
+            ret.resources_failed.extend(wdata["resources_failed"])
+            reportable_failures = set(wdata["resources_failed"]).difference(
+                ret.resources_unsupported
+            )
+            if reportable_failures:
                 msg = (
                     f"{wname} failed to fetch interface data from devices "
-                    f"{', '.join(sorted(resources_failed))}"
+                    f"{', '.join(sorted(reportable_failures))}"
                 )
                 job.event(msg, severity="ERROR")
                 log.error(f"{self.name} - {msg}")
@@ -1150,11 +1160,10 @@ class NetboxInterfacesTasks:
                 job.event(msg, severity="WARNING")
                 continue
             for device_name, records in wdata["result"].items():
-                live_device_config.setdefault(device_name, []).extend(records)
+                if device_name not in ret.resources_unsupported:
+                    live_device_config.setdefault(device_name, []).extend(records)
 
-        ret.resources_unsupported = sorted(
-            set(ret.resources_unsupported) - set(ret.resources_failed)
-        )
+        ret.resources_failed = sorted(set(ret.resources_failed))
         if ret.resources_unsupported:
             ret.messages.append(
                 "TTP getter 'interfaces' does not support: "
@@ -1206,6 +1215,7 @@ class NetboxInterfacesTasks:
                 ret.errors.append(msg)
             if wdata.get("failed"):
                 msg = f"{wname} - failed to parse interface status data from devices"
+                ret.errors.append(msg)
                 log.warning(msg)
                 job.event(msg, severity="WARNING")
                 continue
@@ -1284,6 +1294,7 @@ class NetboxInterfacesTasks:
         for dev_name, dev_diff in full_diff.items():
             for intf_name in list(dev_diff["update"].keys()):
                 intf_updates = dev_diff["update"][intf_name]
+                current = nb_interfaces_result.result[dev_name][intf_name]
                 type_change = intf_updates.get("type")
                 if type_change:
                     old_type = type_change["old_value"]
@@ -1300,9 +1311,7 @@ class NetboxInterfacesTasks:
                         intf_updates.pop("type")
 
                     # NetBox does not allow cabled interfaces to become virtual.
-                    elif new_type == "virtual" and nb_interfaces_result.result[
-                        dev_name
-                    ][intf_name].get("cable"):
+                    elif new_type == "virtual" and current.get("cable"):
                         intf_updates.pop("type")
                         msg = (
                             f"{dev_name}:{intf_name} - cannot transition interface "
@@ -1327,6 +1336,12 @@ class NetboxInterfacesTasks:
                 if not intf_updates:
                     dev_diff["update"].pop(intf_name)
                     dev_diff["in_sync"].append(intf_name)
+                elif current.get("cable") and current.get("mark_connected") is True:
+                    # NetBox rejects if cabled interface stays marked as connected
+                    intf_updates["mark_connected"] = {
+                        "old_value": True,
+                        "new_value": False,
+                    }
             dev_diff["in_sync"].sort()
         create_count = sum(len(actions["create"]) for actions in full_diff.values())
         update_count = sum(len(actions["update"]) for actions in full_diff.values())
@@ -1604,17 +1619,41 @@ class NetboxInterfacesTasks:
         for device_name, actions in full_diff.items():
             for intf_name, field_changes in actions["update"].items():
                 desired = normalised_live_all[device_name][intf_name]
+                changed_fields = set(field_changes)
                 payload = _build_interface_payload(
                     desired=desired,
-                    changed_fields=set(field_changes.keys()),
+                    changed_fields=changed_fields,
                     object_cache=object_cache,
                     device_name=device_name,
                     intf_name=intf_name,
                 )
-                # Clear VLAN assignments in the same request when removing interface mode.
-                if "mode" in field_changes and desired["mode"] is None:
-                    payload["untagged_vlan"] = None
-                    payload["tagged_vlans"] = []
+                for field in ("parent", "lag"):
+                    if (
+                        field in changed_fields
+                        and desired[field]
+                        and payload[field] is None
+                    ):
+                        msg = (
+                            f"cannot update {field} for {device_name}:{intf_name}: "
+                            f"target interface {desired[field]!r} is missing in NetBox"
+                        )
+                        log.error(msg)
+                        ret.errors.append(msg)
+                        del payload[field]
+                        changed_fields.remove(field)
+                if not changed_fields - {"mark_connected"}:
+                    continue
+                if "mode" in field_changes:
+                    # NetBox rejects tagged VLAN assignments in access or routed mode.
+                    if desired["mode"] is None:
+                        payload["untagged_vlan"] = None
+                        payload["tagged_vlans"] = []
+                    elif desired["mode"] == "access":
+                        payload["tagged_vlans"] = []
+                if "mark_connected" in field_changes:
+                    payload["mark_connected"] = field_changes["mark_connected"][
+                        "new_value"
+                    ]
                 payload["id"] = object_cache[("interface", device_name, intf_name)]
                 bulk_update_interfaces[(device_name, intf_name)] = payload
         job.event(f"prepared {len(bulk_update_interfaces)} interface update payload(s)")
@@ -1867,29 +1906,38 @@ class NetboxInterfacesTasks:
 
         # collect all discovered MAC addresses applying interface and MAC filters
         job.event("collecting live MAC address candidates")
+        ret.resources_unsupported = sorted(
+            {
+                device
+                for wdata in parse_data.values()
+                for device in wdata["resources_unsupported"]
+            }
+        )
         all_mac_live: dict = {}  # {mac: {"device": ..., "interface": ...}}
         for wname, wdata in parse_data.items():
             ret.messages.extend(wdata["messages"])
-            ret.resources_unsupported.extend(wdata["resources_unsupported"])
-            resources_failed = wdata.get("resources_failed") or []
-            if resources_failed:
-                ret.resources_failed = sorted(
-                    set(ret.resources_failed) | set(resources_failed)
-                )
+            worker_failures = wdata["resources_failed"]
+            ret.resources_failed.extend(worker_failures)
+            reportable_failures = set(worker_failures).difference(
+                ret.resources_unsupported
+            )
+            if reportable_failures:
                 msg = (
                     f"{wname} failed to fetch interface data from devices "
-                    f"{', '.join(sorted(resources_failed))}"
+                    f"{', '.join(sorted(reportable_failures))}"
                 )
                 job.event(msg, severity="ERROR")
                 log.error(f"{self.name} - {msg}")
                 ret.errors.append(msg)
-            if wdata.get("failed"):
+            if wdata["failed"]:
                 msg = f"{wname} - failed to parse interface data from devices"
                 ret.errors.append(msg)
                 log.warning(msg)
                 job.event(msg, severity="WARNING")
                 continue
             for device_name, host_interfaces in wdata["result"].items():
+                if device_name in ret.resources_unsupported:
+                    continue
                 for data in host_interfaces:
                     intf_name = data["name"]
                     intf_description = data["description"]
@@ -1913,7 +1961,7 @@ class NetboxInterfacesTasks:
                         "interface": intf_name,
                     }
 
-        ret.resources_unsupported = sorted(set(ret.resources_unsupported))
+        ret.resources_failed = sorted(set(ret.resources_failed))
         devices = [
             device for device in devices if device not in ret.resources_unsupported
         ]

@@ -748,12 +748,13 @@ class TestSyncDeviceInventory:
                             result["result"][name][key] is None for key in stages
                         )
                         assert result["diff"] == dict.fromkeys(stages, {})
-                        assert sum(
-                            message.startswith("Skipped ") and name in message
-                            for message in result["messages"]
-                        ) == len(stages)
                         if task == "check_device_sync":
                             assert result["result"][name]["in_sync"] is None
+                        assert any(name in message for message in result["messages"])
+                        assert not any(
+                            message.startswith("Skipped ")
+                            for message in result["messages"]
+                        )
                     else:
                         assert result["resources_unsupported"] == [name]
                         assert result["result"] == result["diff"] == {}

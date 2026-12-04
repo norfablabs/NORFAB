@@ -580,6 +580,8 @@ class NetboxVlansTasks:
             Result: Per-device created, updated, deleted and in_sync references.
                 Diff contains per-device VLAN actions by scope and interface field changes.
                 Devices without a VLAN parser are listed in ``resources_unsupported``.
+                Devices reported by the parser in both resource lists are skipped
+                and also appear in ``resources_failed``.
         """
         instance = instance or self.default_instance
         ret = Result(
@@ -671,34 +673,41 @@ class NetboxVlansTasks:
             timeout=timeout,
             kwargs={"get": "vlans", "FL": sorted(nb_devices)},
         )
+        ret.resources_unsupported = sorted(
+            {
+                device
+                for response in parsed.values()
+                for device in response["resources_unsupported"]
+            }
+        )
         live_by_device = {}
         for worker, response in parsed.items():
-            ret.resources_unsupported.extend(response["resources_unsupported"])
-            resources_failed = response.get("resources_failed") or []
-            if resources_failed:
-                ret.resources_failed = sorted(
-                    set(ret.resources_failed) | set(resources_failed)
-                )
-                message = f"{worker} failed to fetch VLAN data from devices {', '.join(sorted(resources_failed))}"
+            ret.resources_failed.extend(response["resources_failed"])
+            reportable_failures = set(response["resources_failed"]).difference(
+                ret.resources_unsupported
+            )
+            if reportable_failures:
+                message = f"{worker} failed to fetch VLAN data from devices {', '.join(sorted(reportable_failures))}"
                 job.event(message, severity="ERROR")
                 log.error(message)
                 ret.errors.append(message)
-            if response.get("failed"):
+            if response["failed"]:
                 message = f"worker '{worker}' failed to collect live VLAN data"
                 job.event(message, severity="ERROR")
                 log.error(message)
                 ret.errors.append(message)
                 continue
             for device, records in response["result"].items():
-                live_by_device.setdefault(device, []).extend(records)
-        ret.resources_unsupported = sorted(
-            set(ret.resources_unsupported) - set(ret.resources_failed)
-        )
+                if device not in ret.resources_unsupported:
+                    live_by_device.setdefault(device, []).extend(records)
+        ret.resources_failed = sorted(set(ret.resources_failed))
         if ret.resources_unsupported:
             ret.messages.append(
                 "TTP getter 'vlans' does not support: "
                 f"{', '.join(ret.resources_unsupported)}"
             )
+        if not ret.errors and set(devices).issubset(ret.resources_unsupported):
+            return ret
         live_vlans = []
         interface_names_by_device = {}
         for device, records in sorted(live_by_device.items()):
@@ -801,9 +810,6 @@ class NetboxVlansTasks:
                 fields="id,name,vid_ranges,scope_type,scope_id,scope",
             ):
                 groups[group.id] = group
-        # Exit successfully when none of the selected devices supports VLAN parsing.
-        if not ret.errors and set(devices).issubset(ret.resources_unsupported):
-            return ret
         if not live_by_device:
             message = "no live VLAN data collected"
             job.event(message, severity="ERROR")

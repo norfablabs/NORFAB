@@ -1,6 +1,7 @@
 import pprint
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from pydantic import ValidationError
@@ -43,62 +44,6 @@ except ModuleNotFoundError as exc:
     )
 
 pytestmark = pytest.mark.netbox
-
-
-@pytest.mark.netbox_worker
-def test_sync_interfaces_classifies_support_from_configuration() -> None:
-    def parse_ttp(
-        _service: str, _task: str, *, kwargs: dict, **_options: object
-    ) -> dict:
-        if kwargs["get"] == "interfaces":
-            return {
-                "worker-one": Result(
-                    result={}, resources_unsupported=["console"]
-                ).model_dump(),
-                "worker-two": Result(result={"router": []}).model_dump(),
-            }
-        return {
-            "worker-one": Result(
-                result={}, resources_unsupported=kwargs["FL"]
-            ).model_dump()
-        }
-
-    worker = SimpleNamespace(
-        name="netbox-test",
-        default_instance="test",
-        is_url=lambda value: False,
-        _get_pynetbox=lambda *args, **kwargs: SimpleNamespace(
-            dcim=SimpleNamespace(devices=object())
-        ),
-        bulk_filter=lambda endpoint, **kwargs: [
-            SimpleNamespace(
-                id=index, name=name, device_type=SimpleNamespace(model="test")
-            )
-            for index, name in enumerate(kwargs["name"], start=1)
-        ],
-        get_interfaces=lambda **kwargs: Result(
-            result={
-                "console": {"eth0": {"id": 101, "type": {"value": "other"}}},
-                "router": {},
-            }
-        ),
-        client=SimpleNamespace(run_job=parse_ttp),
-        make_diff=lambda source, target: NetboxWorker.make_diff(None, source, target),
-    )
-
-    result = NetboxInterfacesTasks.sync_device_interfaces(
-        worker,
-        job=SimpleNamespace(event=lambda *args, **kwargs: None),
-        devices=["console", "router"],
-        dry_run=True,
-        process_deletions=True,
-    )
-
-    assert not result.failed
-    assert result.errors == result.resources_failed == []
-    assert result.resources_unsupported == ["console"]
-    assert set(result.result) == set(result.diff) == {"router"}
-    assert result.diff["router"]["delete"] == []
 
 
 @pytest.mark.netbox_get_interfaces
@@ -782,10 +727,132 @@ class TestSyncDeviceInterfaces:
         "Loopback11",
     }
 
-    @pytest.fixture(scope="class", autouse=True)
-    @classmethod
-    def ensure_fakenos_netbox_devices(cls, netbox):
-        cls._ensure_netbox_devices(netbox)
+    @pytest.fixture(scope="class", name="nfclient")
+    def interface_sync_client(self, nfclient, netbox):
+        self._ensure_netbox_devices(netbox)
+        return nfclient
+
+    def test_sync_interfaces_classifies_support_from_configuration(self) -> None:
+        def parse_ttp(
+            _service: str, _task: str, *, kwargs: dict, **_options: object
+        ) -> dict:
+            if kwargs["get"] == "interfaces":
+                return {
+                    "worker-one": Result(
+                        result={}, resources_unsupported=["console"]
+                    ).model_dump(),
+                    "worker-two": Result(result={"router": []}).model_dump(),
+                }
+            return {
+                "worker-one": Result(
+                    result={}, resources_unsupported=kwargs["FL"]
+                ).model_dump()
+            }
+
+        worker = SimpleNamespace(
+            name="netbox-test",
+            default_instance="test",
+            is_url=lambda value: False,
+            _get_pynetbox=lambda *args, **kwargs: SimpleNamespace(
+                dcim=SimpleNamespace(devices=object())
+            ),
+            bulk_filter=lambda endpoint, **kwargs: [
+                SimpleNamespace(
+                    id=index, name=name, device_type=SimpleNamespace(model="test")
+                )
+                for index, name in enumerate(kwargs["name"], start=1)
+            ],
+            get_interfaces=lambda **kwargs: Result(
+                result={
+                    "console": {"eth0": {"id": 101, "type": {"value": "other"}}},
+                    "router": {},
+                }
+            ),
+            client=SimpleNamespace(run_job=parse_ttp),
+            make_diff=lambda source, target: NetboxWorker.make_diff(
+                None, source, target
+            ),
+        )
+
+        result = NetboxInterfacesTasks.sync_device_interfaces(
+            worker,
+            job=SimpleNamespace(event=lambda *args, **kwargs: None),
+            devices=["console", "router"],
+            dry_run=True,
+            process_deletions=True,
+        )
+
+        assert not result.failed
+        assert result.errors == result.resources_failed == []
+        assert result.resources_unsupported == ["console"]
+        assert set(result.result) == set(result.diff) == {"router"}
+        assert result.diff["router"]["delete"] == []
+
+    @pytest.mark.parametrize("dry_run", [True, False])
+    def test_sync_interfaces_clears_manual_mark_only_on_cabled_updates(
+        self,
+        dry_run: bool,
+    ) -> None:
+        worker = Mock(default_instance="test")
+        worker.name = "netbox-test"
+        worker.is_url.return_value = False
+        worker.make_diff.side_effect = lambda source, target: NetboxWorker.make_diff(
+            None, source, target
+        )
+        worker.bulk_filter.return_value = [
+            SimpleNamespace(
+                id=1, name="router", device_type=SimpleNamespace(model="test")
+            )
+        ]
+        cabled = {"id": 10, "type": {"value": "other"}, "cable": {"id": 2}}
+        worker.get_interfaces.return_value = Result(
+            result={
+                "router": {
+                    "eth0": {**cabled, "mark_connected": True},
+                    "eth1": {**cabled, "id": 11, "cable": None, "mark_connected": True},
+                    "eth2": {**cabled, "id": 12, "mark_connected": False},
+                    "eth3": {**cabled, "id": 13, "mark_connected": True},
+                }
+            }
+        )
+        live = [
+            {"name": name, "type": "other", "description": description}
+            for name, description in (
+                ("eth0", "up"),
+                ("eth1", "up"),
+                ("eth2", "up"),
+                ("eth3", ""),
+            )
+        ]
+        worker.client.run_job.side_effect = [
+            {"nornir": Result(result={"router": records}).model_dump()}
+            for records in (live, [])
+        ]
+
+        result = NetboxInterfacesTasks.sync_device_interfaces(
+            worker, job=Mock(), devices=["router"], dry_run=dry_run
+        )
+
+        assert not result.failed, result.errors
+        updates = result.diff["router"]["update"]
+        assert updates["eth0"]["mark_connected"] == {
+            "old_value": True,
+            "new_value": False,
+        }
+        assert set(updates["eth1"]) == set(updates["eth2"]) == {"description"}
+        assert result.diff["router"]["in_sync"] == ["eth3"]
+        update = worker._get_pynetbox.return_value.dcim.interfaces.update
+        if dry_run:
+            assert result.result == result.diff
+            update.assert_not_called()
+        else:
+            update.assert_called_once()
+            payloads = {item["name"]: item for item in update.call_args.args[0]}
+            assert set(payloads) == {"eth0", "eth1", "eth2"}
+            assert payloads["eth0"]["mark_connected"] is False
+            assert payloads["eth0"]["description"] == "up"
+            assert "mark_connected" not in payloads["eth1"]
+            assert "mark_connected" not in payloads["eth2"]
 
     def test_sync_device_interfaces_flags_defaults_and_aliases(self):
         defaults = SyncDeviceInterfacesInput()

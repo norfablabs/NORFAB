@@ -425,7 +425,9 @@ class NetboxDevicesTasks:
 
         Returns:
             Result object containing the normalized diff, per-device sync
-            outcome, and any partial errors.
+            outcome, and any partial errors. Devices reported by the parser in
+            both ``resources_failed`` and ``resources_unsupported`` appear in both
+            lists and are skipped.
         """
         devices = list(devices or [])
         instance = instance or self.default_instance
@@ -593,39 +595,41 @@ class NetboxDevicesTasks:
             return ret
 
         live_records_by_device = {device_name: [] for device_name in devices}
-        failed_devices = set()
+        ret.resources_unsupported = sorted(
+            {
+                device
+                for worker_data in parse_data.values()
+                for device in worker_data["resources_unsupported"]
+            }
+        )
         for worker_name, worker_data in parse_data.items():
-            ret.messages.extend(worker_data.get("messages") or [])
-            ret.resources_unsupported.extend(
-                worker_data.get("resources_unsupported") or []
+            ret.messages.extend(worker_data["messages"])
+            worker_failures = worker_data["resources_failed"]
+            ret.resources_failed.extend(worker_failures)
+            reportable_failures = set(worker_failures).difference(
+                ret.resources_unsupported
             )
-            resources_failed = worker_data.get("resources_failed") or []
-            if resources_failed:
-                failed_devices.update(resources_failed)
-                ret.resources_failed = sorted(
-                    set(ret.resources_failed) | set(resources_failed)
-                )
+            if reportable_failures:
                 msg = (
                     f"{worker_name} failed to fetch inventory data from devices "
-                    f"{', '.join(sorted(resources_failed))}"
+                    f"{', '.join(sorted(reportable_failures))}"
                 )
                 job.event(msg, severity="ERROR")
                 log.error(f"{self.name} - {msg}")
                 ret.errors.append(msg)
-            if worker_data["failed"]:
-                if not worker_data["result"]:
-                    msg = f"{worker_name} - failed to parse inventory data from devices"
-                    parse_worker_errors.append(msg)
-                    log.warning(f"{msg}: {worker_data['errors']}")
-                    job.event(msg, severity="WARNING")
-                    continue
+            if worker_data["failed"] and not worker_data["result"]:
+                msg = f"{worker_name} - failed to parse inventory data from devices"
+                parse_worker_errors.append(msg)
+                log.warning(f"{msg}: {worker_data['errors']}")
+                job.event(msg, severity="WARNING")
+                continue
             for device_name, host_inventory in worker_data["result"].items():
                 if device_name not in live_records_by_device:
                     continue
                 if isinstance(host_inventory, list):
                     live_records_by_device[device_name].extend(host_inventory)
 
-        ret.resources_unsupported = sorted(set(ret.resources_unsupported))
+        ret.resources_failed = sorted(set(ret.resources_failed))
         # Exit successfully when no selected device has a matching parser.
         if (
             not ret.errors
@@ -638,7 +642,7 @@ class NetboxDevicesTasks:
         job.event("normalising live and NetBox inventory data")
         for device_name in devices:
             if (
-                device_name in failed_devices
+                device_name in ret.resources_failed
                 or device_name in ret.resources_unsupported
             ):
                 continue
@@ -1270,14 +1274,16 @@ class NetboxDevicesTasks:
 
         Returns:
             Result: Per-device summary with every category present. True means
-            no drift, False means drift or failure, and None means disabled.
-            Enabled checks continue after failures; errors and failed resources
-            are propagated. Diff contains each child dry-run diff, or None for
-            disabled checks. In_sync considers enabled checks only::
+            no drift. False means drift, missing check data, or a stage-wide
+            failure without named devices. None means disabled or the device
+            was reported as failed or unsupported. Enabled checks continue
+            after failures and forward each child's errors and messages.
+            Diff contains each child dry-run diff, or None for disabled checks.
+            The overall in_sync value considers enabled checks with a result::
 
                 {
                     "<device>": {
-                        "in_sync": True | False,
+                        "in_sync": True | False | None,
                         "inventory":     True | False | None,
                         "interfaces":    True | False | None,
                         "vrfs":          True | False | None,
@@ -1570,22 +1576,15 @@ class NetboxDevicesTasks:
             check_results["bgp_communities"] = community_result
 
         for category, child_result in check_results.items():
-            unsupported_devices = child_result.resources_unsupported
-            if unsupported_devices:
-                ret.messages.append(
-                    f"Skipped {category} check for unsupported devices: "
-                    f"{', '.join(sorted(unsupported_devices))}"
-                )
+            ret.messages.extend(child_result.messages)
             ret.failed = ret.failed or child_result.failed
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(child_result.resources_failed)
-            )
             for device in devices:
-                if device in unsupported_devices:
-                    continue
-                if device in child_result.resources_failed or (
-                    child_result.failed and not child_result.resources_failed
+                if (
+                    device in child_result.resources_unsupported
+                    or device in child_result.resources_failed
                 ):
+                    ret.result[device][category] = None
+                elif child_result.failed and not child_result.resources_failed:
                     ret.result[device][category] = False
                 elif ret.result[device][category] is None:
                     ret.result[device][category] = False
@@ -1697,7 +1696,7 @@ class NetboxDevicesTasks:
             sections contain child task results, including previews in dry-run
             mode; failed sections are False and skipped or unexecuted sections
             are None. Diff contains child diffs keyed by category, with None for
-            unexecuted stages. Errors and failed resources are propagated.
+            unexecuted stages. Each stage's errors and messages are propagated.
             Execution stops on a failed stage or declined review.
         """
         devices = devices or []
@@ -1767,15 +1766,8 @@ class NetboxDevicesTasks:
             if inventory_result.errors:
                 job.event("inventory sync completed with errors", severity="WARNING")
                 ret.errors.extend(inventory_result.errors)
+            ret.messages.extend(inventory_result.messages)
             ret.diff["inventory"] = inventory_result.diff
-            if inventory_result.resources_unsupported:
-                ret.messages.append(
-                    "Skipped inventory sync for unsupported devices: "
-                    f"{', '.join(inventory_result.resources_unsupported)}"
-                )
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(inventory_result.resources_failed)
-            )
             if inventory_result.failed and not inventory_result.resources_failed:
                 for device in devices:
                     if device not in inventory_result.resources_unsupported:
@@ -1789,7 +1781,10 @@ class NetboxDevicesTasks:
             for device, data in inventory_result.result.items():
                 ret.result.setdefault(device, {})["inventory"] = data
             for device in devices:
-                if device in inventory_result.resources_failed:
+                if (
+                    device in inventory_result.resources_failed
+                    and device not in inventory_result.resources_unsupported
+                ):
                     ret.result[device]["inventory"] = False
             if inventory_result.failed:
                 ret.failed = True
@@ -1823,16 +1818,9 @@ class NetboxDevicesTasks:
             if intf_result.errors:
                 job.event("interface sync completed with errors", severity="WARNING")
                 ret.errors.extend(intf_result.errors)
+            ret.messages.extend(intf_result.messages)
             ret.diff["interfaces"] = intf_result.diff
             unsupported_devices = intf_result.resources_unsupported
-            if unsupported_devices:
-                ret.messages.append(
-                    "Skipped interface sync for unsupported devices: "
-                    f"{', '.join(unsupported_devices)}"
-                )
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(intf_result.resources_failed)
-            )
             if intf_result.failed and not intf_result.resources_failed:
                 for device in devices:
                     if device not in unsupported_devices:
@@ -1845,7 +1833,10 @@ class NetboxDevicesTasks:
             for device, data in intf_result.result.items():
                 ret.result.setdefault(device, {})["interfaces"] = data
             for device in devices:
-                if device in intf_result.resources_failed:
+                if (
+                    device in intf_result.resources_failed
+                    and device not in intf_result.resources_unsupported
+                ):
                     ret.result[device]["interfaces"] = False
             if intf_result.failed:
                 ret.failed = True
@@ -1877,20 +1868,18 @@ class NetboxDevicesTasks:
             if vrf_result.errors:
                 job.event("VRF sync completed with errors", severity="WARNING")
                 ret.errors.extend(vrf_result.errors)
+            ret.messages.extend(vrf_result.messages)
             ret.diff["vrfs"] = vrf_result.diff
-            if vrf_result.resources_unsupported:
-                ret.messages.append(
-                    "Skipped VRF sync for unsupported devices: "
-                    f"{', '.join(vrf_result.resources_unsupported)}"
-                )
             vrf_failed_devices = set(vrf_result.resources_failed)
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | vrf_failed_devices
-            )
             for device, data in (vrf_result.result or {}).items():
                 if device in ret.result and device not in vrf_failed_devices:
                     ret.result[device]["vrfs"] = data
-            devices = [device for device in devices if device not in vrf_failed_devices]
+            devices = [
+                device
+                for device in devices
+                if device not in vrf_failed_devices
+                or device in vrf_result.resources_unsupported
+            ]
             if vrf_result.failed or not devices:
                 ret.failed = True
                 job.event(
@@ -1921,16 +1910,9 @@ class NetboxDevicesTasks:
             if prefix_result.errors:
                 job.event("prefix sync completed with errors", severity="WARNING")
                 ret.errors.extend(prefix_result.errors)
+            ret.messages.extend(prefix_result.messages)
             ret.diff["prefixes"] = prefix_result.diff
             unsupported_devices = prefix_result.resources_unsupported
-            if unsupported_devices:
-                ret.messages.append(
-                    "Skipped prefix sync for unsupported devices: "
-                    f"{', '.join(unsupported_devices)}"
-                )
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(prefix_result.resources_failed)
-            )
             if prefix_result.failed and not prefix_result.resources_failed:
                 for device in devices:
                     if device not in unsupported_devices:
@@ -1984,16 +1966,9 @@ class NetboxDevicesTasks:
             if vlan_result.errors:
                 job.event("VLAN sync completed with errors", severity="WARNING")
                 ret.errors.extend(vlan_result.errors)
+            ret.messages.extend(vlan_result.messages)
             ret.diff["vlans"] = vlan_result.diff
             unsupported_devices = vlan_result.resources_unsupported
-            if unsupported_devices:
-                ret.messages.append(
-                    "Skipped VLAN sync for unsupported devices: "
-                    f"{', '.join(unsupported_devices)}"
-                )
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(vlan_result.resources_failed)
-            )
             if vlan_result.failed and not vlan_result.resources_failed:
                 for device in devices:
                     if device not in unsupported_devices:
@@ -2039,16 +2014,9 @@ class NetboxDevicesTasks:
             if ip_result.errors:
                 job.event("IP address sync completed with errors", severity="WARNING")
                 ret.errors.extend(ip_result.errors)
+            ret.messages.extend(ip_result.messages)
             ret.diff["ip_addresses"] = ip_result.diff
             unsupported_devices = ip_result.resources_unsupported
-            if unsupported_devices:
-                ret.messages.append(
-                    "Skipped IP address sync for unsupported devices: "
-                    f"{', '.join(unsupported_devices)}"
-                )
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(ip_result.resources_failed)
-            )
             if ip_result.failed and not ip_result.resources_failed:
                 for device in devices:
                     if device not in unsupported_devices:
@@ -2061,7 +2029,10 @@ class NetboxDevicesTasks:
             for device, data in ip_result.result.items():
                 ret.result.setdefault(device, {})["ip_addresses"] = data
             for device in devices:
-                if device in ip_result.resources_failed:
+                if (
+                    device in ip_result.resources_failed
+                    and device not in ip_result.resources_unsupported
+                ):
                     ret.result[device]["ip_addresses"] = False
             if ip_result.failed:
                 ret.failed = True
@@ -2093,16 +2064,9 @@ class NetboxDevicesTasks:
             if vrrp_result.errors:
                 job.event("VRRP sync completed with errors", severity="WARNING")
                 ret.errors.extend(vrrp_result.errors)
+            ret.messages.extend(vrrp_result.messages)
             ret.diff["vrrp"] = vrrp_result.diff
             unsupported_devices = vrrp_result.resources_unsupported
-            if unsupported_devices:
-                ret.messages.append(
-                    "Skipped VRRP sync for unsupported devices: "
-                    f"{', '.join(unsupported_devices)}"
-                )
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(vrrp_result.resources_failed)
-            )
             if vrrp_result.failed and not vrrp_result.resources_failed:
                 for device in devices:
                     if device not in unsupported_devices:
@@ -2113,7 +2077,10 @@ class NetboxDevicesTasks:
             for device, data in vrrp_result.result.items():
                 ret.result.setdefault(device, {})["vrrp"] = data
             for device in devices:
-                if device in vrrp_result.resources_failed:
+                if (
+                    device in vrrp_result.resources_failed
+                    and device not in vrrp_result.resources_unsupported
+                ):
                     ret.result[device]["vrrp"] = False
             if vrrp_result.failed:
                 ret.failed = True
@@ -2145,16 +2112,9 @@ class NetboxDevicesTasks:
             if asn_result.errors:
                 job.event("bgp ASN sync completed with errors", severity="WARNING")
                 ret.errors.extend(asn_result.errors)
+            ret.messages.extend(asn_result.messages)
             ret.diff["bgp_asns"] = asn_result.diff
             unsupported_devices = asn_result.resources_unsupported
-            if unsupported_devices:
-                ret.messages.append(
-                    "Skipped BGP ASN sync for unsupported devices: "
-                    f"{', '.join(sorted(unsupported_devices))}"
-                )
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(asn_result.resources_failed)
-            )
             for device in devices:
                 if device in unsupported_devices:
                     continue
@@ -2195,16 +2155,9 @@ class NetboxDevicesTasks:
             if bgp_result.errors:
                 job.event("BGP peerings sync completed with errors", severity="WARNING")
                 ret.errors.extend(bgp_result.errors)
+            ret.messages.extend(bgp_result.messages)
             ret.diff["bgp_peerings"] = bgp_result.diff
             unsupported_devices = bgp_result.resources_unsupported
-            if unsupported_devices:
-                ret.messages.append(
-                    "Skipped BGP peering sync for unsupported devices: "
-                    f"{', '.join(unsupported_devices)}"
-                )
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(bgp_result.resources_failed)
-            )
             if bgp_result.failed and not bgp_result.resources_failed:
                 for device in devices:
                     if device not in unsupported_devices:
@@ -2217,7 +2170,10 @@ class NetboxDevicesTasks:
             for device, data in bgp_result.result.items():
                 ret.result.setdefault(device, {})["bgp_peerings"] = data
             for device in devices:
-                if device in bgp_result.resources_failed:
+                if (
+                    device in bgp_result.resources_failed
+                    and device not in bgp_result.resources_unsupported
+                ):
                     ret.result[device]["bgp_peerings"] = False
             if bgp_result.failed:
                 ret.failed = True
@@ -2251,16 +2207,9 @@ class NetboxDevicesTasks:
                     "bgp community sync completed with errors", severity="WARNING"
                 )
                 ret.errors.extend(community_result.errors)
+            ret.messages.extend(community_result.messages)
             ret.diff["bgp_communities"] = community_result.diff
             unsupported_devices = community_result.resources_unsupported
-            if unsupported_devices:
-                ret.messages.append(
-                    "Skipped BGP community sync for unsupported devices: "
-                    f"{', '.join(unsupported_devices)}"
-                )
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(community_result.resources_failed)
-            )
             if community_result.failed and not community_result.resources_failed:
                 for device in devices:
                     if device not in unsupported_devices:
@@ -2278,7 +2227,10 @@ class NetboxDevicesTasks:
                     device, {}
                 )
             for device in devices:
-                if device in community_result.resources_failed:
+                if (
+                    device in community_result.resources_failed
+                    and device not in community_result.resources_unsupported
+                ):
                     ret.result[device]["bgp_communities"] = False
             if community_result.failed:
                 ret.failed = True

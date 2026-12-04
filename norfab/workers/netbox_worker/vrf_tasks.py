@@ -92,7 +92,8 @@ class NetboxVrfsTasks:
             Result: Per-device VRF, route-target, routing-policy, and interface actions.
                 Devices without a matching parser are reported in
                 ``resources_unsupported``. Collection and interface mapping failures
-                are reported in ``resources_failed``.
+                are reported in ``resources_failed``. A device reported by the
+                parser in both lists appears in both.
         """
         # Resolve the selected devices and collect covered live observations.
         instance = instance or self.default_instance
@@ -179,28 +180,32 @@ class NetboxVrfsTasks:
             workers="all",
             timeout=timeout,
         )
+        ret.resources_unsupported = sorted(
+            {
+                device
+                for response in parsed.values()
+                for device in response["resources_unsupported"]
+            }
+        )
         records_by_device = {}
-        for worker, response in (parsed or {}).items():
-            ret.messages.extend(response.get("messages") or [])
-            ret.resources_unsupported.extend(
-                response.get("resources_unsupported") or []
-            )
-            worker_failures = response.get("resources_failed") or []
+        for worker, response in parsed.items():
+            ret.messages.extend(response["messages"])
+            worker_failures = response["resources_failed"]
             ret.resources_failed.extend(worker_failures)
-            if worker_failures:
+            reportable_failures = set(worker_failures).difference(
+                ret.resources_unsupported
+            )
+            if reportable_failures:
                 ret.errors.append(
                     f"worker '{worker}' failed to collect live VRF data for "
-                    f"{', '.join(sorted(worker_failures))}"
+                    f"{', '.join(sorted(reportable_failures))}"
                 )
-            elif response.get("failed"):
+            if response["failed"]:
                 ret.errors.append(f"worker '{worker}' failed to collect live VRF data")
-            if not response.get("failed"):
-                records_by_device.update(response.get("result") or {})
+                continue
+            records_by_device.update(response["result"])
 
-        # A collection failure takes precedence over a skip.
-        ret.resources_unsupported = sorted(
-            set(ret.resources_unsupported) - set(ret.resources_failed)
-        )
+        ret.resources_failed = sorted(set(ret.resources_failed))
         # Exit when no devices have VRF parser support.
         if not ret.errors and set(devices).issubset(ret.resources_unsupported):
             return ret
@@ -275,9 +280,7 @@ class NetboxVrfsTasks:
             for message in ret.errors:
                 job.event(message, severity="ERROR")
                 log.error(message)
-            ret.resources_failed = sorted(
-                set(ret.resources_failed).intersection(devices)
-            )
+            ret.resources_failed = sorted(set(ret.resources_failed))
             ret.failed = True
             return ret
 
@@ -486,7 +489,7 @@ class NetboxVrfsTasks:
         for message in ret.errors:
             job.event(message, severity="ERROR")
             log.error(message)
-        ret.resources_failed = sorted(set(ret.resources_failed).intersection(devices))
+        ret.resources_failed = sorted(set(ret.resources_failed))
         interface_update_count = sum(
             len(diff["update"]) for diff in interface_diffs.values()
         )

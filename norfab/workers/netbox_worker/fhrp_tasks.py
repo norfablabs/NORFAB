@@ -155,23 +155,33 @@ class NetboxFhrpTasks:
             kwargs={"get": "vrrp", "FL": devices},
             timeout=timeout,
         )
+        ret.resources_unsupported = sorted(
+            {
+                device
+                for data in parsed.values()
+                for device in data["resources_unsupported"]
+            }
+        )
         live = {}
         seen = set()
         incomplete = set()
         for worker, data in parsed.items():
             ret.messages.extend(data["messages"])
-            ret.resources_unsupported.extend(data["resources_unsupported"])
-            failed = data["resources_failed"]
-            ret.resources_failed = sorted(set(ret.resources_failed) | set(failed))
-            if failed:
+            worker_failures = data["resources_failed"]
+            ret.resources_failed.extend(worker_failures)
+            reportable_failures = set(worker_failures).difference(
+                ret.resources_unsupported
+            )
+            if reportable_failures:
                 ret.errors.append(
-                    f"{worker} failed to fetch VRRP data from {', '.join(failed)}"
+                    f"{worker} failed to fetch VRRP data from "
+                    f"{', '.join(sorted(reportable_failures))}"
                 )
             if data["failed"]:
                 ret.errors.append(f"worker '{worker}' failed to collect live VRRP data")
                 continue
             for device, records in data["result"].items():
-                if device not in devices:
+                if device not in devices or device in ret.resources_unsupported:
                     continue
                 seen.add(device)
                 for record in records:
@@ -212,17 +222,15 @@ class NetboxFhrpTasks:
                         authentication_type=auth,
                         interface_id=interface_id,
                     )
-        ret.resources_unsupported = sorted(set(ret.resources_unsupported))
-        devices = [
-            device for device in devices if device not in ret.resources_unsupported
-        ]
-        if not devices:
-            ret.failed = bool(ret.errors)
-            return ret
-        missing = set(devices) - seen - set(ret.resources_failed)
+        missing = set(devices).difference(
+            seen, ret.resources_failed, ret.resources_unsupported
+        )
         for device in sorted(missing):
             ret.errors.append(f"device '{device}' is missing a live VRRP result")
         ret.resources_failed = sorted(set(ret.resources_failed) | missing | incomplete)
+        if set(devices).issubset(ret.resources_unsupported):
+            ret.failed = bool(ret.errors)
+            return ret
         peers = {}
         # Sort peers so a shared group's name always uses the same first peer.
         for member, data in sorted(live.items()):
@@ -236,9 +244,12 @@ class NetboxFhrpTasks:
 
         # Discover relevant groups from selected assignments and matching VIP owners.
         job.event("loading NetBox VRRP groups, VIPs, and memberships")
+        assignments = {
+            device: {} for device in devices if device not in ret.resources_unsupported
+        }
         selected_assignments = self.bulk_filter(
             nb.ipam.fhrp_group_assignments,
-            device=devices,
+            device=list(assignments),
             fields="id,group,interface_type,interface_id,priority",
         )
         addresses = sorted({data["virtual_address"] for data in live.values()})
@@ -299,7 +310,6 @@ class NetboxFhrpTasks:
             else []
         )
         # Keep API fields ready for comparison, with the update ID alongside.
-        assignments = {device: {} for device in devices}
         for item in selected_assignments:
             vrrp_group_identity = f"group:{item.group.id}"
             if (
@@ -398,8 +408,8 @@ class NetboxFhrpTasks:
             else set()
         )
         group_live = {}
-        live_state = {device: {} for device in devices}
-        netbox_state = {device: {} for device in devices}
+        live_state = {device: {} for device in assignments}
+        netbox_state = {device: {} for device in assignments}
         record_ids = {}
         new_vips = {}
 
@@ -655,8 +665,7 @@ class NetboxFhrpTasks:
         # Deduplicate shared group and VIP writes while keeping assignments device-scoped.
         creates = {"group": {}, "vip": {}, "assignment": {}}
         updates = {"group": {}, "vip": {}, "assignment": {}}
-        for device in devices:
-            actions = diff[device]
+        for device, actions in diff.items():
             for key in actions["create"]:
                 kind = key.partition("/")[0]
                 write_key = (device, key) if kind == "assignment" else key

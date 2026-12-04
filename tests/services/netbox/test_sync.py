@@ -647,7 +647,7 @@ sync_device_interfaces:
             worker, self._job(), devices=["device-1", "device-2"]
         )
         assert not result.failed
-        assert result.resources_failed == ["device-2"]
+        assert result.resources_failed == []
         assert set(result.result) == {"device-1", "device-2"}
         assert result.result["device-2"]["vrfs"] is None
         assert result.result["device-1"]["vrfs"] == {"vrfs": {}}
@@ -711,21 +711,27 @@ sync_device_interfaces:
             task="sync_device_inventory",
             failed=failed,
             resources_failed=["device-1"],
-            diff={"device-2": {}},
+            resources_unsupported=["device-3"],
+            errors=["inventory error"],
+            messages=["inventory message"],
+            diff={"device-1": {}, "device-2": {}, "device-3": {}},
         )
         result = NetboxDevicesTasks.check_device_sync(
             worker,
             self._job(),
-            devices=["device-1", "device-2"],
+            devices=["device-1", "device-2", "device-3"],
             **{
                 f"check_{category}": False
                 for category in self.RESULT_CATEGORIES.values()
                 if category != "inventory"
             },
         )
-        assert result.result["device-1"]["inventory"] is False
+        assert result.result["device-1"]["inventory"] is None
         assert result.result["device-2"]["inventory"] is True
-        assert result.resources_failed == ["device-1"]
+        assert result.result["device-3"]["inventory"] is None
+        assert result.resources_failed == result.resources_unsupported == []
+        assert result.errors == ["inventory error"]
+        assert result.messages == ["inventory message"]
         assert result.failed is failed
 
     @pytest.mark.parametrize("failed_task, failed_result", TASKS)
@@ -744,6 +750,7 @@ sync_device_interfaces:
                     result=_result,
                     failed=True,
                     errors=["batch failed"],
+                    messages=["worker detail"],
                     resources_failed=["device-1"] if _task == "sync_vrfs" else [],
                 )
             ),
@@ -756,9 +763,11 @@ sync_device_interfaces:
         )
 
         assert result.failed
+        assert result.errors == ["batch failed"]
+        assert result.messages == ["worker detail"]
+        assert result.resources_failed == result.resources_unsupported == []
         if failed_task == "sync_vrfs":
             assert result.result["device-1"]["vrfs"] is None
-            assert result.resources_failed == ["device-1"]
         else:
             assert (
                 result.result["device-1"][self.RESULT_CATEGORIES[failed_task]] is False

@@ -1,5 +1,26 @@
 # 0.26.10 (draft)
 
+## BUGS
+
+1. Fixed Netbox `sync_device_interfaces` updates failing when a cabled interface still has its manual `mark_connected` flag set. Sync clears the flag in the same update.
+2. Fixed Netbox `sync_device_interfaces` to clear tagged VLAN assignments when changing an interface to access mode.
+3. Netbox `sync_bgp_asn` preserves parser-reported failures and reports unsupported devices as skips, including devices reported in both lists.
+4. Netbox `sync_bgp_community` preserves parser-reported failures and reports unsupported devices as skips, including devices reported in both lists.
+5. Netbox `sync_device_interfaces` preserves parser-reported failures and reports devices without an interface configuration parser as skips, including devices reported in both lists.
+6. Netbox `sync_vrfs` preserves parser-reported failures and reports unsupported devices as skips, including devices reported in both lists.
+7. Netbox `sync_device_interfaces` reports missing parent and LAG interfaces and skips those relationship updates.
+8. Netbox `sync_vlans` preserves parser-reported failures and reports unsupported devices as skips, including devices reported in both lists.
+9. Netbox `sync_device_inventory` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+10. Netbox `sync_device_ip` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+11. Netbox `sync_device_prefixes` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+12. Netbox `sync_mac_addresses` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+13. Netbox `sync_vrrp` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+14. Netbox `sync_vrfs` reports every failed parser worker, including workers that report device failures.
+15. Netbox `sync_device_interfaces` includes failed interface-status parser workers in its returned errors.
+16. Netbox `sync_bgp_peerings` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+17. Netbox `sync_all` forwards each stage's errors and messages unchanged and reports unsupported devices through the per-stage results.
+18. Netbox `check_device_sync` forwards each stage's errors and messages unchanged and returns `None` for devices the stage reports as failed or unsupported.
+
 ## CHANGES
 
 1. NorFab now requires Python 3.11 or later.
