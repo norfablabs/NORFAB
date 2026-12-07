@@ -587,6 +587,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Author NorFab AI Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../tutorials/norfab_netbox_design_authoring/" class="md-nav__link">
         
   
@@ -5495,9 +5523,20 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../../clients/clients_agent/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -5511,7 +5550,79 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Client Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/clients_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/define_an_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Define An Agent Using Markdown or YAML
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -8566,6 +8677,9 @@ reuse.</p>
 </ol>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¤</a></h2>
 <p>Devices without an interface parser are listed in <code>resources_unsupported</code>.</p>
+<p>If a mapped interface is missing from Netbox, the task returns one warning in
+<code>messages</code> for each eligible IP it skips. Run <code>sync_device_interfaces</code> with
+the same interface map to create the interface, then rerun IP sync.</p>
 <p>Both dry-run and live-run modes return the same per-device structure keyed by device name:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">    </span><span class="nt">"&lt;device&gt;"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -9273,9 +9387,8 @@ are included, e.g. <code>'10.0.*'</code>.</p>
 <code>in_sync</code> IP address lists. <code>Result.diff</code> contains the
 corresponding <code>create</code>, <code>update</code>, <code>delete</code>, and <code>in_sync</code>
 reconciliation plan; <code>delete</code> is always empty because this task
-does not delete IP addresses.
-Devices without an interface parser are listed in
-<code>resources_unsupported</code>.</p>
+does not delete IP addresses. Devices without an interface
+parser are listed in <code>resources_unsupported</code>.</p>
               </div>
             </td>
           </tr>
@@ -9285,17 +9398,7 @@ Devices without an interface parser are listed in
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>norfab\workers\netbox_worker\ip_tasks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1109</span>
-<span class="normal">1110</span>
-<span class="normal">1111</span>
-<span class="normal">1112</span>
-<span class="normal">1113</span>
-<span class="normal">1114</span>
-<span class="normal">1115</span>
-<span class="normal">1116</span>
-<span class="normal">1117</span>
-<span class="normal">1118</span>
-<span class="normal">1119</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1119</span>
 <span class="normal">1120</span>
 <span class="normal">1121</span>
 <span class="normal">1122</span>
@@ -9960,7 +10063,49 @@ Devices without an interface parser are listed in
 <span class="normal">1781</span>
 <span class="normal">1782</span>
 <span class="normal">1783</span>
-<span class="normal">1784</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">1784</span>
+<span class="normal">1785</span>
+<span class="normal">1786</span>
+<span class="normal">1787</span>
+<span class="normal">1788</span>
+<span class="normal">1789</span>
+<span class="normal">1790</span>
+<span class="normal">1791</span>
+<span class="normal">1792</span>
+<span class="normal">1793</span>
+<span class="normal">1794</span>
+<span class="normal">1795</span>
+<span class="normal">1796</span>
+<span class="normal">1797</span>
+<span class="normal">1798</span>
+<span class="normal">1799</span>
+<span class="normal">1800</span>
+<span class="normal">1801</span>
+<span class="normal">1802</span>
+<span class="normal">1803</span>
+<span class="normal">1804</span>
+<span class="normal">1805</span>
+<span class="normal">1806</span>
+<span class="normal">1807</span>
+<span class="normal">1808</span>
+<span class="normal">1809</span>
+<span class="normal">1810</span>
+<span class="normal">1811</span>
+<span class="normal">1812</span>
+<span class="normal">1813</span>
+<span class="normal">1814</span>
+<span class="normal">1815</span>
+<span class="normal">1816</span>
+<span class="normal">1817</span>
+<span class="normal">1818</span>
+<span class="normal">1819</span>
+<span class="normal">1820</span>
+<span class="normal">1821</span>
+<span class="normal">1822</span>
+<span class="normal">1823</span>
+<span class="normal">1824</span>
+<span class="normal">1825</span>
+<span class="normal">1826</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">SyncDeviceIpInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">SyncDeviceIpResult</span><span class="p">,</span>
@@ -10066,9 +10211,8 @@ Devices without an interface parser are listed in
 <span class="sd">            ``in_sync`` IP address lists. ``Result.diff`` contains the</span>
 <span class="sd">            corresponding ``create``, ``update``, ``delete``, and ``in_sync``</span>
 <span class="sd">            reconciliation plan; ``delete`` is always empty because this task</span>
-<span class="sd">            does not delete IP addresses.</span>
-<span class="sd">            Devices without an interface parser are listed in</span>
-<span class="sd">            ``resources_unsupported``.</span>
+<span class="sd">            does not delete IP addresses. Devices without an interface</span>
+<span class="sd">            parser are listed in ``resources_unsupported``.</span>
 <span class="sd">    """</span>
     <span class="n">devices</span> <span class="o">=</span> <span class="n">devices</span> <span class="ow">or</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_url</span><span class="p">(</span><span class="n">interface_map</span><span class="p">):</span>
@@ -10087,6 +10231,32 @@ Devices without an interface parser are listed in
         <span class="n">diff</span><span class="o">=</span><span class="p">{},</span>
         <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="c1"># Check and skip devices that have no matching Nornir hosts.</span>
+    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"resolving devices from Nornir filters"</span><span class="p">)</span>
+    <span class="n">nornir_hosts</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">kwargs</span><span class="p">:</span>
+        <span class="n">nornir_hosts</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_nornir_hosts</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">timeout</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="n">nornir_hosts</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_nornir_hosts</span><span class="p">({</span><span class="s2">"FL"</span><span class="p">:</span> <span class="n">devices</span><span class="p">},</span> <span class="n">timeout</span><span class="p">))</span>
+    <span class="n">unavailable_devices</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">devices</span> <span class="ow">or</span> <span class="p">[])</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">nornir_hosts</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">unavailable_devices</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"devices not found in responding Nornir inventories, skipping: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unavailable_devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">unavailable_devices</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">nornir_hosts</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"no devices matched Nornir inventory"</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="n">ret</span>
+    <span class="n">devices</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">nornir_hosts</span><span class="p">))</span>
+
     <span class="n">nb</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_pynetbox</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span> <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">)</span>
     <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - Sync device IP: Processing </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="si">}</span><span class="s2"> device(s) in '</span><span class="si">{</span><span class="n">instance</span><span class="si">}</span><span class="s2">'"</span>
@@ -10113,25 +10283,6 @@ Devices without an interface parser are listed in
         <span class="k">if</span> <span class="n">filter_by_prefix</span>
         <span class="k">else</span> <span class="kc">None</span>
     <span class="p">)</span>
-
-    <span class="c1"># source additional hosts from Nornir filters</span>
-    <span class="k">if</span> <span class="n">kwargs</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"resolving devices from Nornir filters"</span><span class="p">)</span>
-        <span class="n">nornir_hosts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_nornir_hosts</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">timeout</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">host</span> <span class="ow">in</span> <span class="n">nornir_hosts</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">host</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-                <span class="n">devices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">host</span><span class="p">)</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"resolved </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">nornir_hosts</span><span class="p">)</span><span class="si">}</span><span class="s2"> device(s) from Nornir filters, "</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="si">}</span><span class="s2"> total device(s) selected"</span>
-        <span class="p">)</span>
-
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">devices</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"no devices specified"</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="k">return</span> <span class="n">ret</span>
 
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"syncing IP addresses for </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="si">}</span><span class="s2"> devices, dry_run=</span><span class="si">{</span><span class="n">dry_run</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
@@ -10186,6 +10337,27 @@ Devices without an interface parser are listed in
         <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">ret</span>
 
+    <span class="c1"># Fail the sync if no device returned parsed interface data.</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">normalised_live_all</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"no live interface parsing results collected for IP sync"</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="n">ret</span>
+
+    <span class="c1"># Report devices missing from partial results unless already marked failed.</span>
+    <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span> <span class="o">-</span> <span class="n">normalised_live_all</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
+        <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">device</span><span class="si">}</span><span class="s2"> - no live interface data returned, skipping device"</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+
+    <span class="c1"># Build diffs only for devices with a parsed result, including those with no IPs.</span>
+    <span class="n">devices</span> <span class="o">=</span> <span class="p">[</span><span class="n">device</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">normalised_live_all</span><span class="p">]</span>
+
     <span class="c1"># fetch interfaces data from NetBox to resolve interface IDs</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"fetching NetBox interfaces to resolve IP assignments"</span><span class="p">)</span>
     <span class="n">nb_interfaces_result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_interfaces</span><span class="p">(</span>
@@ -10220,13 +10392,10 @@ Devices without an interface parser are listed in
     <span class="c1"># collect all discovered IP addresses</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"collecting live IP address candidates"</span><span class="p">)</span>
     <span class="n">all_ip_live</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">interfaces</span> <span class="ow">in</span> <span class="n">normalised_live_all</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">if</span> <span class="n">device_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">nb_devices_data</span><span class="p">:</span>
-            <span class="k">continue</span>
+    <span class="k">for</span> <span class="n">device_name</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="n">interfaces</span> <span class="o">=</span> <span class="n">normalised_live_all</span><span class="p">[</span><span class="n">device_name</span><span class="p">]</span>
         <span class="n">nb_raw</span> <span class="o">=</span> <span class="n">nb_interfaces_result</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device_name</span><span class="p">,</span> <span class="p">{})</span>
         <span class="k">for</span> <span class="n">intf_name</span><span class="p">,</span> <span class="n">intf_data</span> <span class="ow">in</span> <span class="n">interfaces</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">intf_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">nb_raw</span><span class="p">:</span>
-                <span class="k">continue</span>
             <span class="k">for</span> <span class="n">ip_data</span> <span class="ow">in</span> <span class="p">(</span><span class="n">intf_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ipv4_addresses"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span> <span class="o">+</span> <span class="p">(</span>
                 <span class="n">intf_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ipv6_addresses"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
             <span class="p">):</span>
@@ -10246,6 +10415,15 @@ Devices without an interface parser are listed in
                 <span class="p">):</span>
                     <span class="k">continue</span>
                 <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">host_address</span> <span class="ow">in</span> <span class="n">network</span> <span class="k">for</span> <span class="n">network</span> <span class="ow">in</span> <span class="n">ignore_nets</span><span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="n">intf_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">nb_raw</span><span class="p">:</span>
+                    <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"skipping IP </span><span class="si">{</span><span class="n">ip</span><span class="si">}</span><span class="s2"> for </span><span class="si">{</span><span class="n">device_name</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">intf_name</span><span class="si">}</span><span class="s2">, "</span>
+                        <span class="s2">"interface missing from NetBox, run interface sync first"</span>
+                    <span class="p">)</span>
+                    <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                    <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
                     <span class="k">continue</span>
                 <span class="n">vrf</span> <span class="o">=</span> <span class="p">(</span>
                     <span class="kc">None</span>
@@ -10275,15 +10453,18 @@ Devices without an interface parser are listed in
                 <span class="n">all_ip_live</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ip_live</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">all_ip_live</span><span class="p">:</span>
-        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - Sync device IP: no IP addresses found in live data"</span>
-        <span class="p">)</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"no IP addresses found in live data"</span><span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"no eligible IP addresses to sync"</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"no eligible IP addresses to sync"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">ret</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"collected </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">all_ip_live</span><span class="p">)</span><span class="si">}</span><span class="s2"> live IP address candidate(s)"</span><span class="p">)</span>
 
     <span class="c1"># fetch existing IP addresses from NetBox</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fetching </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">all_ip_live</span><span class="p">)</span><span class="si">}</span><span class="s2"> matching IP address(es) from NetBox"</span><span class="p">)</span>
+    <span class="n">nb_records</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
+        <span class="n">endpoint</span><span class="o">=</span><span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">ip_addresses</span><span class="p">,</span>
+        <span class="n">address</span><span class="o">=</span><span class="p">[</span><span class="n">ip</span><span class="p">[</span><span class="s2">"address"</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">all_ip_live</span><span class="p">],</span>
+        <span class="n">fields</span><span class="o">=</span><span class="s2">"id,address,vrf,role,assigned_object,assigned_object_type,assigned_object_id"</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="n">nb_ips</span> <span class="o">=</span> <span class="p">[</span>
         <span class="p">{</span>
             <span class="s2">"id"</span><span class="p">:</span> <span class="n">ip</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
@@ -10307,16 +10488,15 @@ Devices without an interface parser are listed in
                 <span class="k">else</span> <span class="kc">None</span>
             <span class="p">),</span>
         <span class="p">}</span>
-        <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
-            <span class="n">endpoint</span><span class="o">=</span><span class="n">nb</span><span class="o">.</span><span class="n">ipam</span><span class="o">.</span><span class="n">ip_addresses</span><span class="p">,</span>
-            <span class="n">address</span><span class="o">=</span><span class="p">[</span><span class="n">i</span><span class="p">[</span><span class="s2">"address"</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">all_ip_live</span><span class="p">],</span>
-            <span class="n">fields</span><span class="o">=</span><span class="p">(</span>
-                <span class="s2">"id,address,vrf,role,assigned_object,"</span>
-                <span class="s2">"assigned_object_type,assigned_object_id"</span>
-            <span class="p">),</span>
-        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="p">{</span><span class="n">record</span><span class="o">.</span><span class="n">id</span><span class="p">:</span> <span class="n">record</span> <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">nb_records</span><span class="p">}</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
     <span class="p">]</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="sa">f</span><span class="s2">"retrieved </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">nb_ips</span><span class="p">)</span><span class="si">}</span><span class="s2"> matching IP address object(s) from NetBox"</span><span class="p">)</span>
+    <span class="c1"># Keep the fetched state for the diff when planning changes a working record.</span>
+    <span class="n">nb_ips_by_id</span> <span class="o">=</span> <span class="p">{</span><span class="n">ip</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]:</span> <span class="n">ip</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">nb_ips</span><span class="p">}</span>
+    <span class="n">nb_ips_by_host</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">nb_ips</span><span class="p">:</span>
+        <span class="n">host</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_interface</span><span class="p">(</span><span class="n">ip</span><span class="p">[</span><span class="s2">"address"</span><span class="p">])</span><span class="o">.</span><span class="n">ip</span><span class="p">)</span>
+        <span class="n">nb_ips_by_host</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ip</span><span class="p">)</span>
 
     <span class="c1"># process IP addresses</span>
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"calculating IP address sync actions"</span><span class="p">)</span>
@@ -10330,9 +10510,7 @@ Devices without an interface parser are listed in
         <span class="c1"># find existing NetBox IPs of same value</span>
         <span class="n">ip_live_no_mask</span> <span class="o">=</span> <span class="n">ip_live</span><span class="p">[</span><span class="s2">"address"</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
         <span class="c1"># do IP comparison ignoring mask, in case live and netbox IPs have mask mismatch</span>
-        <span class="n">matching_nb_ips</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">nb_ips</span> <span class="k">if</span> <span class="n">i</span><span class="p">[</span><span class="s2">"address"</span><span class="p">]</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ip_live_no_mask</span><span class="si">}</span><span class="s2">/"</span><span class="p">)</span>
-        <span class="p">]</span>
+        <span class="n">matching_nb_ips</span> <span class="o">=</span> <span class="n">nb_ips_by_host</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ip_live_no_mask</span><span class="p">,</span> <span class="p">[])</span>
         <span class="c1"># Prefer the matching IP already assigned to the target interface.</span>
         <span class="k">for</span> <span class="n">nb_ip</span> <span class="ow">in</span> <span class="n">matching_nb_ips</span><span class="p">:</span>
             <span class="k">if</span> <span class="p">(</span>
@@ -10528,7 +10706,6 @@ Devices without an interface parser are listed in
         <span class="p">}</span>
         <span class="k">for</span> <span class="n">device_name</span><span class="p">,</span> <span class="n">actions</span> <span class="ow">in</span> <span class="n">device_results</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
     <span class="p">}</span>
-    <span class="n">nb_ips_by_id</span> <span class="o">=</span> <span class="p">{</span><span class="n">ip_data</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]:</span> <span class="n">ip_data</span> <span class="k">for</span> <span class="n">ip_data</span> <span class="ow">in</span> <span class="n">nb_ips</span><span class="p">}</span>
     <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">bulk_create_ip</span><span class="p">:</span>
         <span class="n">full_diff</span><span class="p">[</span><span class="n">key</span><span class="p">[</span><span class="mi">0</span><span class="p">]][</span><span class="s2">"create"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
     <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">payload</span> <span class="ow">in</span> <span class="n">bulk_update_ip</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>

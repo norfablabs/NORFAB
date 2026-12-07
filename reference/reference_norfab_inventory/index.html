@@ -18,7 +18,7 @@
         <link rel="prev" href="../../tutorials/norfab_getting_started/">
       
       
-        <link rel="next" href="../../tutorials/norfab_netbox_design_authoring/">
+        <link rel="next" href="../../tutorials/author-norfab-agents/SKILL/">
       
       
         
@@ -578,6 +578,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#client-inventory-section" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Client Inventory Section
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#workers-inventory-section" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -739,6 +750,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Author NorFab AI Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -5453,9 +5492,20 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../clients/clients_agent/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -5469,7 +5519,79 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Client Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../clients/clients_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../clients/define_an_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Define An Agent Using Markdown or YAML
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -8304,6 +8426,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#client-inventory-section" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Client Inventory Section
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#workers-inventory-section" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8484,6 +8617,13 @@
 <p><code>ip_allowlist</code> - exact source IP addresses allowed by the ZeroMQ authenticator. Connections from other addresses are rejected before CURVE client authentication. Defaults to <code>["*"]</code>, which allows connections from any source IP. This setting applies only when <code>zmq_auth</code> is enabled; CIDR ranges are not supported by the native PyZMQ allowlist.</p>
 </li>
 </ol>
+<h2 id="client-inventory-section">Client Inventory Section<a class="headerlink" href="#client-inventory-section" title="Permanent link">¤</a></h2>
+<p>HTTPS file downloads verify certificates and hostnames by default. Set
+<code>client.http_verify</code> to <code>false</code> in <code>inventory.yaml</code> to disable verification for
+standalone clients and clients embedded in workers using that inventory.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">client</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">http_verify</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</code></pre></div>
 <h2 id="workers-inventory-section">Workers Inventory Section<a class="headerlink" href="#workers-inventory-section" title="Permanent link">¤</a></h2>
 <p>To understand how Simple Inventory Datastore serves workers inventory it is good to know that each worker has a unique name to identify it.</p>
 <p>With that in mind, the goal is to map inventory data to individual worker by its name.</p>
@@ -8759,13 +8899,13 @@ for inspection and recovery commands.</p>
         
         
           
-          <a href="../../tutorials/norfab_netbox_design_authoring/" class="md-footer__link md-footer__link--next" aria-label="Next: Author a Netbox Design with an Agent">
+          <a href="../../tutorials/author-norfab-agents/SKILL/" class="md-footer__link md-footer__link--next" aria-label="Next: Author NorFab AI Agents">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Author a Netbox Design with an Agent
+                Author NorFab AI Agents
               </div>
             </div>
             <div class="md-footer__button md-icon">

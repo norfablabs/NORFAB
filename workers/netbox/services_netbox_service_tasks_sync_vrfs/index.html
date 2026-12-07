@@ -587,6 +587,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Author NorFab AI Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../tutorials/norfab_netbox_design_authoring/" class="md-nav__link">
         
   
@@ -5572,9 +5600,20 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../../clients/clients_agent/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -5588,7 +5627,79 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Client Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/clients_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/define_an_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Define An Agent Using Markdown or YAML
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -8800,10 +8911,10 @@ absence produces a warning and leaves policy fields out of the VRF diff.</p>
 <span class="w">      </span><span class="nt">route_policy_export</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span>
 </code></pre></div>
 <p>The task uses <code>name</code>, <code>description</code>, <code>interfaces</code>, and the import/export route
-targets and policies from every address family. When
-<code>instance_type</code> is present, records whose value is not <code>vrf</code> are silently
-skipped. Description text and route-target values are used without string
-normalization, and null descriptions become an empty string.</p>
+targets and policies from every address family. It accepts <code>vrf</code>, Junos
+<code>virtual-router</code>, and records with an empty or omitted <code>instance_type</code>. It skips
+all other instance types. Description text and route-target values are used
+without string normalization, and null descriptions become an empty string.</p>
 <h2 id="interface-assignments">Interface assignments<a class="headerlink" href="#interface-assignments" title="Permanent link">¤</a></h2>
 <p>The task maps each parsed interface name with <code>interface_map</code>, then compares a
 normalized <code>{device: {interface: {vrf: name}}}</code> live state with the matching
@@ -9196,7 +9307,8 @@ synchronized, while live import/export route targets extend the
 existing NetBox associations. Routing-policy references are added to
 the configured VRF custom fields when the BGP plugin is installed.
 The configured devices field records which devices reported each VRF.
-The task assigns existing mapped interfaces to their live VRFs.
+The task syncs Junos virtual-router instances as VRFs and assigns
+existing mapped interfaces to their live VRFs.
 Route distinguishers are outside this task's scope.</p>
 
 
@@ -9492,7 +9604,8 @@ file containing them.</p>
                 <p>Per-device VRF, route-target, routing-policy, and interface actions.
 Devices without a matching parser are reported in
 <code>resources_unsupported</code>. Collection and interface mapping failures
-are reported in <code>resources_failed</code>.</p>
+are reported in <code>resources_failed</code>. A device reported by the
+parser in both lists appears in both.</p>
               </div>
             </td>
           </tr>
@@ -10161,7 +10274,38 @@ are reported in <code>resources_failed</code>.</p>
 <span class="normal">682</span>
 <span class="normal">683</span>
 <span class="normal">684</span>
-<span class="normal">685</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">685</span>
+<span class="normal">686</span>
+<span class="normal">687</span>
+<span class="normal">688</span>
+<span class="normal">689</span>
+<span class="normal">690</span>
+<span class="normal">691</span>
+<span class="normal">692</span>
+<span class="normal">693</span>
+<span class="normal">694</span>
+<span class="normal">695</span>
+<span class="normal">696</span>
+<span class="normal">697</span>
+<span class="normal">698</span>
+<span class="normal">699</span>
+<span class="normal">700</span>
+<span class="normal">701</span>
+<span class="normal">702</span>
+<span class="normal">703</span>
+<span class="normal">704</span>
+<span class="normal">705</span>
+<span class="normal">706</span>
+<span class="normal">707</span>
+<span class="normal">708</span>
+<span class="normal">709</span>
+<span class="normal">710</span>
+<span class="normal">711</span>
+<span class="normal">712</span>
+<span class="normal">713</span>
+<span class="normal">714</span>
+<span class="normal">715</span>
+<span class="normal">716</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">SyncVrfsInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">SyncVrfsResult</span><span class="p">,</span>
@@ -10201,7 +10345,8 @@ are reported in <code>resources_failed</code>.</p>
 <span class="sd">    existing NetBox associations. Routing-policy references are added to</span>
 <span class="sd">    the configured VRF custom fields when the BGP plugin is installed.</span>
 <span class="sd">    The configured devices field records which devices reported each VRF.</span>
-<span class="sd">    The task assigns existing mapped interfaces to their live VRFs.</span>
+<span class="sd">    The task syncs Junos virtual-router instances as VRFs and assigns</span>
+<span class="sd">    existing mapped interfaces to their live VRFs.</span>
 <span class="sd">    Route distinguishers are outside this task's scope.</span>
 
 <span class="sd">    Args:</span>
@@ -10229,14 +10374,12 @@ are reported in <code>resources_failed</code>.</p>
 <span class="sd">        Result: Per-device VRF, route-target, routing-policy, and interface actions.</span>
 <span class="sd">            Devices without a matching parser are reported in</span>
 <span class="sd">            ``resources_unsupported``. Collection and interface mapping failures</span>
-<span class="sd">            are reported in ``resources_failed``.</span>
+<span class="sd">            are reported in ``resources_failed``. A device reported by the</span>
+<span class="sd">            parser in both lists appears in both.</span>
 <span class="sd">    """</span>
     <span class="c1"># Resolve the selected devices and collect covered live observations.</span>
     <span class="n">instance</span> <span class="o">=</span> <span class="n">instance</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_instance</span>
     <span class="n">devices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">devices</span> <span class="ow">or</span> <span class="p">[])</span>
-    <span class="k">if</span> <span class="n">kwargs</span><span class="p">:</span>
-        <span class="n">devices</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_nornir_hosts</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">timeout</span><span class="p">))</span>
-    <span class="n">devices</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">))</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_url</span><span class="p">(</span><span class="n">interface_map</span><span class="p">):</span>
         <span class="n">interface_map</span> <span class="o">=</span> <span class="n">TypeAdapter</span><span class="p">(</span><span class="nb">list</span><span class="p">[</span><span class="n">InterfaceMapRule</span><span class="p">])</span><span class="o">.</span><span class="n">validate_python</span><span class="p">(</span>
             <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fetch_file</span><span class="p">(</span><span class="n">interface_map</span><span class="p">,</span> <span class="n">raise_on_fail</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span> <span class="ow">or</span> <span class="p">[]</span>
@@ -10252,13 +10395,31 @@ are reported in <code>resources_failed</code>.</p>
         <span class="n">result</span><span class="o">=</span><span class="p">{},</span>
         <span class="n">diff</span><span class="o">=</span><span class="p">{},</span>
     <span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">devices</span><span class="p">:</span>
-        <span class="n">message</span> <span class="o">=</span> <span class="s2">"no devices specified"</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+    <span class="c1"># Check and skip devices that have no matching Nornir hosts.</span>
+    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"resolving devices from Nornir filters"</span><span class="p">)</span>
+    <span class="n">nornir_hosts</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">kwargs</span><span class="p">:</span>
+        <span class="n">nornir_hosts</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_nornir_hosts</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">timeout</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="n">nornir_hosts</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_nornir_hosts</span><span class="p">({</span><span class="s2">"FL"</span><span class="p">:</span> <span class="n">devices</span><span class="p">},</span> <span class="n">timeout</span><span class="p">))</span>
+    <span class="n">unavailable_devices</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">devices</span> <span class="ow">or</span> <span class="p">[])</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">nornir_hosts</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">unavailable_devices</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"devices not found in responding Nornir inventories, skipping: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unavailable_devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">unavailable_devices</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">nornir_hosts</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"no devices matched Nornir inventory"</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="n">ret</span>
+    <span class="n">devices</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">nornir_hosts</span><span class="p">))</span>
 
     <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"starting VRF sync on NetBox instance '</span><span class="si">{</span><span class="n">instance</span><span class="si">}</span><span class="s2">' "</span>
@@ -10276,7 +10437,7 @@ are reported in <code>resources_failed</code>.</p>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
         <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="n">devices</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">))</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="n">ret</span>
 
@@ -10316,28 +10477,41 @@ are reported in <code>resources_failed</code>.</p>
         <span class="n">workers</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span>
         <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">records_by_device</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">worker</span><span class="p">,</span> <span class="n">response</span> <span class="ow">in</span> <span class="p">(</span><span class="n">parsed</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
-            <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resources_unsupported"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
-        <span class="p">)</span>
-        <span class="n">worker_failures</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resources_failed"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">worker_failures</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">worker_failures</span><span class="p">:</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"worker '</span><span class="si">{</span><span class="n">worker</span><span class="si">}</span><span class="s2">' failed to collect live VRF data for "</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">worker_failures</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span>
-        <span class="k">elif</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"failed"</span><span class="p">):</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"worker '</span><span class="si">{</span><span class="n">worker</span><span class="si">}</span><span class="s2">' failed to collect live VRF data"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"failed"</span><span class="p">):</span>
-            <span class="n">records_by_device</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"result"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
-
-    <span class="c1"># A collection failure takes precedence over a skip.</span>
     <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-        <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
+        <span class="p">{</span>
+            <span class="n">device</span>
+            <span class="k">for</span> <span class="n">response</span> <span class="ow">in</span> <span class="n">parsed</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">response</span><span class="p">[</span><span class="s2">"resources_unsupported"</span><span class="p">]</span>
+        <span class="p">}</span>
     <span class="p">)</span>
+    <span class="n">records_by_device</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">worker</span><span class="p">,</span> <span class="n">response</span> <span class="ow">in</span> <span class="n">parsed</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">response</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">])</span>
+        <span class="n">worker_failures</span> <span class="o">=</span> <span class="n">response</span><span class="p">[</span><span class="s2">"resources_failed"</span><span class="p">]</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">worker_failures</span><span class="p">)</span>
+        <span class="n">reportable_failures</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">worker_failures</span><span class="p">)</span><span class="o">.</span><span class="n">difference</span><span class="p">(</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">response</span><span class="p">[</span><span class="s2">"failed"</span><span class="p">]:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">worker</span><span class="si">}</span><span class="s2"> - failed parse VRFs job for devices "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">reportable_failures</span><span class="p">))</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'unknown'</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">reportable_failures</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">worker</span><span class="si">}</span><span class="s2"> failed to fetch VRF data from devices "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">reportable_failures</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">records_by_device</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">response</span><span class="p">[</span><span class="s2">"result"</span><span class="p">])</span>
+
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">))</span>
     <span class="c1"># Exit when no devices have VRF parser support.</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">ret</span><span class="o">.</span><span class="n">errors</span> <span class="ow">and</span> <span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="o">.</span><span class="n">issubset</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">ret</span>
@@ -10350,12 +10524,10 @@ are reported in <code>resources_failed</code>.</p>
     <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">:</span>
             <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="ow">and</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">nb_devices</span><span class="p">:</span>
+            <span class="k">continue</span>
         <span class="n">records</span> <span class="o">=</span> <span class="n">records_by_device</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
-        <span class="k">if</span> <span class="p">(</span>
-            <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">nb_devices</span>
-            <span class="ow">or</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span>
-            <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span>
-        <span class="p">):</span>
+        <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">nb_devices</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
             <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
             <span class="n">reason</span> <span class="o">=</span> <span class="p">(</span>
                 <span class="s2">"not found in NetBox"</span>
@@ -10372,7 +10544,7 @@ are reported in <code>resources_failed</code>.</p>
         <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">live_vrfs</span>
         <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records_by_device</span><span class="p">[</span><span class="n">device</span><span class="p">]</span>
     <span class="p">):</span>
-        <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"instance_type"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"vrf"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"instance_type"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"vrf"</span><span class="p">,</span> <span class="s2">"virtual-router"</span><span class="p">):</span>
             <span class="k">continue</span>
         <span class="n">name</span> <span class="o">=</span> <span class="n">record</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span> <span class="ow">or</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">live_vrfs</span><span class="p">[</span><span class="n">device</span><span class="p">]:</span>
@@ -10412,9 +10584,7 @@ are reported in <code>resources_failed</code>.</p>
         <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
             <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
             <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-            <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span>
-        <span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">))</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="n">ret</span>
 
@@ -10440,7 +10610,7 @@ are reported in <code>resources_failed</code>.</p>
 
     <span class="n">candidate_names</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span> <span class="k">for</span> <span class="n">vrfs</span> <span class="ow">in</span> <span class="n">live_vrfs</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">vrfs</span><span class="p">}</span>
     <span class="n">netbox_vrfs_by_name</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="n">duplicate_names</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">duplicate_vrf_ids</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="n">candidate_names</span><span class="p">:</span>
         <span class="n">rows</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bulk_filter</span><span class="p">(</span>
@@ -10451,13 +10621,8 @@ are reported in <code>resources_failed</code>.</p>
     <span class="k">for</span> <span class="n">vrf</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">row</span><span class="p">:</span> <span class="n">row</span><span class="o">.</span><span class="n">id</span><span class="p">):</span>
         <span class="n">name</span> <span class="o">=</span> <span class="n">vrf</span><span class="o">.</span><span class="n">name</span>
         <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">netbox_vrfs_by_name</span><span class="p">:</span>
-            <span class="n">duplicate_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"multiple NetBox VRFs named '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">'; "</span>
-                <span class="sa">f</span><span class="s2">"using ID </span><span class="si">{</span><span class="n">netbox_vrfs_by_name</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span>
-            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
-            <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+            <span class="n">selected_id</span> <span class="o">=</span> <span class="n">netbox_vrfs_by_name</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s2">"id"</span><span class="p">]</span>
+            <span class="n">duplicate_vrf_ids</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">[</span><span class="n">selected_id</span><span class="p">])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vrf</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
             <span class="k">continue</span>
 
         <span class="c1"># Keep IDs with the normalized fields used for comparison.</span>
@@ -10487,6 +10652,16 @@ are reported in <code>resources_failed</code>.</p>
             <span class="p">)</span>
         <span class="n">netbox_vrfs_by_name</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">vrf</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="s2">"fields"</span><span class="p">:</span> <span class="n">current</span><span class="p">}</span>
 
+    <span class="c1"># Warn the user about duplicate VRF names in NetBox.</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">ids</span> <span class="ow">in</span> <span class="n">duplicate_vrf_ids</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"multiple NetBox VRFs named '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">' "</span>
+            <span class="sa">f</span><span class="s2">"(IDs: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span><span class="w"> </span><span class="n">ids</span><span class="p">))</span><span class="si">}</span><span class="s2">). Using ID </span><span class="si">{</span><span class="n">ids</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+
     <span class="c1"># DeepDiff compares device VRFs and mapped interface assignments independently.</span>
     <span class="n">netbox_vrfs</span> <span class="o">=</span> <span class="p">{</span><span class="n">device</span><span class="p">:</span> <span class="p">{}</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">live_vrfs</span><span class="p">}</span>
     <span class="n">netbox_interfaces</span> <span class="o">=</span> <span class="p">{</span><span class="n">device</span><span class="p">:</span> <span class="p">{}</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">live_vrfs</span><span class="p">}</span>
@@ -10502,7 +10677,7 @@ are reported in <code>resources_failed</code>.</p>
         <span class="n">current_name</span> <span class="o">=</span> <span class="n">current</span><span class="o">.</span><span class="n">vrf</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">current</span><span class="o">.</span><span class="n">vrf</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="n">desired</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"vrf"</span><span class="p">:</span> <span class="n">name</span><span class="p">}</span>
         <span class="n">comparable</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"vrf"</span><span class="p">:</span> <span class="n">current_name</span><span class="p">}</span>
-        <span class="k">if</span> <span class="n">current_name</span> <span class="o">==</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">duplicate_names</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">current_name</span> <span class="o">==</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">duplicate_vrf_ids</span><span class="p">:</span>
             <span class="n">desired</span><span class="p">[</span><span class="s2">"vrf_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">netbox_vrfs_by_name</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s2">"id"</span><span class="p">]</span>
             <span class="n">comparable</span><span class="p">[</span><span class="s2">"vrf_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">current</span><span class="o">.</span><span class="n">vrf</span><span class="o">.</span><span class="n">id</span>
         <span class="n">desired_interfaces</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">interface</span><span class="p">]</span> <span class="o">=</span> <span class="n">desired</span>
@@ -10618,7 +10793,7 @@ are reported in <code>resources_failed</code>.</p>
     <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
         <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
         <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">devices</span><span class="p">))</span>
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">))</span>
     <span class="n">interface_update_count</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span>
         <span class="nb">len</span><span class="p">(</span><span class="n">diff</span><span class="p">[</span><span class="s2">"update"</span><span class="p">])</span> <span class="k">for</span> <span class="n">diff</span> <span class="ow">in</span> <span class="n">interface_diffs</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
     <span class="p">)</span>

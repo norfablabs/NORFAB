@@ -587,6 +587,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Author NorFab AI Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../tutorials/norfab_netbox_design_authoring/" class="md-nav__link">
         
   
@@ -5293,9 +5321,20 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../../clients/clients_agent/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -5309,7 +5348,79 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Client Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/clients_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/define_an_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Define An Agent Using Markdown or YAML
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -8601,6 +8712,10 @@ the batch. Native metadata and transfer timeouts raise <code>TimeoutError</code>
 </thead>
 <tbody>
 <tr>
+<td><code>http://</code> or <code>https://</code> URL</td>
+<td>The calling client downloads directly from the web server</td>
+</tr>
+<tr>
 <td><code>nf://templates/router.j2</code></td>
 <td>Discover FileSharing workers, or select one with <code>worker</code>; resolve within its publication directory</td>
 </tr>
@@ -8658,8 +8773,8 @@ when needed using its application job UUID:</p>
 The URL must be present in the active job's arguments. There is no pre-staging.
 Fetch inputs sequentially within each job; use separate jobs for concurrency.
 <code>job.fetch_file("nf://...")</code> and Git URLs delegate to the worker fetch helper.</p>
-<p><code>self.fetch_file(url, read=False, raise_on_fail=True)</code> fetches published nf:// or
-Git files through the worker's embedded client. It returns a path or text, or a
+<p><code>self.fetch_file(url, read=False, raise_on_fail=True)</code> fetches published and web
+files through the worker's embedded client. It returns a path or text, or a
 list for list input; without <code>raise_on_fail</code>, failed entries are <code>None</code>.</p>
 <h2 id="browse-worker-files">Browse worker files<a class="headerlink" href="#browse-worker-files" title="Permanent link">¤</a></h2>
 <p>All workers provide <code>list_files</code> and <code>walk</code> through the native job API:</p>

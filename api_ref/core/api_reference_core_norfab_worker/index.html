@@ -587,6 +587,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Author NorFab AI Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../tutorials/norfab_netbox_design_authoring/" class="md-nav__link">
         
   
@@ -5293,9 +5321,20 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../../clients/clients_agent/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -5309,7 +5348,79 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Client Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/clients_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/define_an_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Define An Agent Using Markdown or YAML
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -15746,7 +15857,7 @@ refer to the submitting client.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Check if the given string is a URL supported by NorFab File Service.</p>
+        <p>Check if the worker's client can fetch this URL.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -15795,7 +15906,7 @@ refer to the submitting client.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>True if the URL supported by NorFab File Service, False otherwise.</p>
+                <p>True if the URL uses a supported scheme.</p>
               </div>
             </td>
           </tr>
@@ -15817,15 +15928,15 @@ refer to the submitting client.</p>
 <span class="normal">2326</span>
 <span class="normal">2327</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_url</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Check if the given string is a URL supported by NorFab File Service.</span>
+<span class="sd">    Check if the worker's client can fetch this URL.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        url (str): The URL to check.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        bool: True if the URL supported by NorFab File Service, False otherwise.</span>
+<span class="sd">        bool: True if the URL uses a supported scheme.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">url</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"nf://"</span><span class="p">,</span> <span class="s2">"git://"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">url</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">FILE_URL_SCHEMES</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -15843,7 +15954,7 @@ refer to the submitting client.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Fetch one or more published files through the worker's client.</p>
+        <p>Fetch one or more files through the worker's client.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -15866,7 +15977,7 @@ refer to the submitting client.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>An nf:// or git:// URL, or a list of URLs.</p>
+                <p>An nf://, git://, http://, or https:// URL, or a list of URLs.</p>
               </div>
             </td>
             <td>
@@ -16036,10 +16147,10 @@ refer to the submitting client.</p>
 <span class="normal">2365</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fetch_file</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">raise_on_fail</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">read</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Fetch one or more published files through the worker's client.</span>
+<span class="w">    </span><span class="sd">"""Fetch one or more files through the worker's client.</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        url: An nf:// or git:// URL, or a list of URLs.</span>
+<span class="sd">        url: An nf://, git://, http://, or https:// URL, or a list of URLs.</span>
 <span class="sd">        raise_on_fail: Raise after fetching if any URL failed. Defaults to False.</span>
 <span class="sd">        read: Return text content when True (default), otherwise local paths.</span>
 

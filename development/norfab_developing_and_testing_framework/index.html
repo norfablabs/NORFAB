@@ -587,6 +587,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Author NorFab AI Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tutorials/norfab_netbox_design_authoring/" class="md-nav__link">
         
   
@@ -5293,9 +5321,20 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../clients/clients_agent/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -5309,7 +5348,79 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Client Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../clients/clients_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../clients/define_an_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Define An Agent Using Markdown or YAML
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -8738,6 +8849,11 @@ uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </sp
 <td>Client agent tests</td>
 </tr>
 <tr>
+<td>Agent service</td>
+<td><code>agentservice</code></td>
+<td>Agent worker tests</td>
+</tr>
+<tr>
 <td>NFCLI</td>
 <td><code>nfcli</code></td>
 <td>NFCLI shell client tests</td>
@@ -9154,7 +9270,7 @@ uv<span class="w"> </span>run<span class="w"> </span>inv<span class="w"> </span>
 <span class="c1"># Run configured containers, at most two concurrently across all services.</span>
 uv<span class="w"> </span>run<span class="w"> </span>inv<span class="w"> </span>docker-tests-all<span class="w"> </span>--max-containers<span class="o">=</span><span class="m">2</span>
 </code></pre></div>
-<p>Suite names are <code>core</code>, <code>nornir</code>, <code>netbox</code>, <code>fakenos</code>, <code>containerlab</code>, <code>workflow</code>, <code>agent</code>, <code>fastmcp</code>, <code>fastapi</code>, <code>filesharing</code>, <code>dummy</code>, and <code>nfcli</code>. <code>docker-tests-all</code> runs the regular suites concurrently; run <code>docker-tests-containerlab</code> separately. The distributed topology uses <code>docker-tests-distributed</code>. The default suite run collects its test directory and applies its service marker. <code>--selector</code> accepts a directory, file, or pytest node ID; <code>--marker</code>, <code>--keyword</code>, and <code>--pytest-args</code> narrow the run. The default Netbox suite runs its configured marker groups in dedicated containers. See <code>uv run inv --help docker-tests-nornir</code> for all options.</p>
+<p>Suite names are <code>core</code>, <code>nornir</code>, <code>netbox</code>, <code>fakenos</code>, <code>containerlab</code>, <code>workflow</code>, <code>client-agent</code>, <code>agent-service</code>, <code>fastmcp</code>, <code>fastapi</code>, <code>filesharing</code>, <code>dummy</code>, and <code>nfcli</code>. <code>docker-tests-all</code> runs the regular suites concurrently; run <code>docker-tests-containerlab</code> separately. The distributed topology uses <code>docker-tests-distributed</code>. The default suite run collects its test directory and applies its service marker. <code>--selector</code> accepts a directory, file, or pytest node ID; <code>--marker</code>, <code>--keyword</code>, and <code>--pytest-args</code> narrow the run. The default Netbox suite runs its configured marker groups in dedicated containers. See <code>uv run inv --help docker-tests-nornir</code> for all options.</p>
 <p>Container selection is configured in <code>tasks.py</code> through <code>SUITES[service]["containers"]</code>:
 keys name containers and values are pytest marker expressions. <code>base</code> uses the
 suite command. Other keys create dedicated commands. Without <code>base</code>, the suite

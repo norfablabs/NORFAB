@@ -18,7 +18,7 @@
         <link rel="prev" href="../clients_nfcli_overview/">
       
       
-        <link rel="next" href="../clients_python_api_overview/">
+        <link rel="next" href="../define_an_agent/">
       
       
         
@@ -29,7 +29,7 @@
     
     
       
-        <title>Client Agent - Network Automations Fabric [NORFAB]</title>
+        <title>Overview - Network Automations Fabric [NORFAB]</title>
       
     
     
@@ -119,7 +119,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Client Agent
+              Overview
             
           </span>
         </div>
@@ -579,6 +579,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Author NorFab AI Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -5297,6 +5325,55 @@
   
   
   
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Client Agent
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Client Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
     <li class="md-nav__item md-nav__item--active">
       
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
@@ -5312,7 +5389,7 @@
   <span class="md-ellipsis">
     
   
-    Client Agent
+    Overview
   
 
     
@@ -5330,7 +5407,7 @@
   <span class="md-ellipsis">
     
   
-    Client Agent
+    Overview
   
 
     
@@ -5435,6 +5512,42 @@
     </ul>
   
 </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../define_an_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Define An Agent Using Markdown or YAML
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
       
     </li>
   
@@ -8358,8 +8471,19 @@
 <h1 id="client-agent">Client Agent<a class="headerlink" href="#client-agent" title="Permanent link">¤</a></h1>
 <p>Use the client agent for an ongoing conversation about your network. Ask it to
 collect device state, explain task results and follow up on earlier findings.
-It runs in your Python or NFCLI process and calls available NorFab services;
-an Agent service worker is not required.</p>
+It runs in your Python or NFCLI process and calls available NorFab services.</p>
+<div class="mermaid">flowchart LR
+    subgraph Local[Your machine]
+        User[You] --&gt;|Question or follow-up| Client[Client agent in NFCLI or Python]
+        Client --&gt;|Reply| User
+    end
+    subgraph NorFab[NorFab infrastructure]
+        Broker[NorFab broker] &lt;--&gt;|Jobs and results| Nornir[Nornir workers]
+        Broker &lt;--&gt;|Jobs and results| Netbox[Netbox workers]
+        Broker &lt;--&gt;|File requests and results| Files[File Sharing workers]
+    end
+    Client &lt;--&gt;|Tool requests and results| Broker
+    Client &lt;--&gt;|Prompts and responses| ClientLLM[LLM - local or hosted]</div>
 <h2 id="configure-a-model">Configure a model<a class="headerlink" href="#configure-a-model" title="Permanent link">¤</a></h2>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"norfab[clientagent,nfcli]"</span>
 </code></pre></div>
@@ -8476,7 +8600,7 @@ own context.</p>
 </code></pre></div>
 <p><code>/resume</code> lists up to 20 recent conversations with their IDs, last update
 times and opening questions. Copy an ID into <code>/resume &lt;thread-id&gt;</code> to
-continue it. Use <code>agent-name</code> when opening chat to resume another profile.
+continue it. Use <code>agent-profile</code> when opening chat to resume another profile.
 Press Tab after <code>/resume</code> to complete saved thread IDs for the active profile.</p>
 <p>Give the current conversation a memorable ID after sending a message:</p>
 <div class="highlight"><pre><span></span><code>&gt; /rename branch-a-interfaces
@@ -8519,7 +8643,6 @@ for your device platform.</p>
 <span class="w">  </span><span class="no">Check interface health on the requested devices.</span>
 <span class="w">  </span><span class="no">Report problems with evidence and state which checks could not be completed.</span>
 <span class="nt">tools</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">norfab_services</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">  </span><span class="nt">inspect_interfaces</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Read interface details from selected devices.</span>
 <span class="w">    </span><span class="nt">input_schema</span><span class="p">:</span>
@@ -8548,12 +8671,12 @@ for your device platform.</p>
 </code></pre></div>
 <p>The profile uses the default model. A local definition path is relative to the
 working directory where you start NorFab; its file contains the prompt and tools
-directly. See the <a href="../../workers/agent/services_agent_service_inventory/#tool-definitions">tool reference</a>
+directly. See the <a href="../define_an_agent/#define-inline-tools">tool reference</a>
 for fixed arguments and template <code>job_data</code>.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">CLI</label><label for="__tabbed_4_2">Python</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code>nf#<span class="w"> </span>client-agent<span class="w"> </span>chat<span class="w"> </span>agent-name<span class="w"> </span>interfaces_check_agent
+<div class="highlight"><pre><span></span><code>nf#<span class="w"> </span>client-agent<span class="w"> </span>chat<span class="w"> </span>agent-profile<span class="w"> </span>interfaces_check_agent
 </code></pre></div>
 <p>Ask: <code>Check interfaces on r1 and r2. Summarize problems by device.</code></p>
 </div>
@@ -8577,108 +8700,42 @@ for fixed arguments and template <code>job_data</code>.</p>
 </div>
 <p>Recreate the client after editing profiles or changing which tasks are available.</p>
 <h2 id="profile-settings">Profile settings<a class="headerlink" href="#profile-settings" title="Permanent link">¤</a></h2>
-<table>
-<thead>
-<tr>
-<th>Setting</th>
-<th>Use</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>llm.provider</code></td>
-<td>Provider from the table below. Defaults to <code>openai</code>.</td>
-</tr>
-<tr>
-<td><code>llm.model</code></td>
-<td>Name of a model with tool-call support.</td>
-</tr>
-<tr>
-<td><code>llm.api_key</code></td>
-<td>Optional API credential; omit to use the provider's environment settings.</td>
-</tr>
-<tr>
-<td><code>llm.base_url</code></td>
-<td>Provider endpoint; OpenRouter defaults to <code>https://openrouter.ai/api/v1</code>.</td>
-</tr>
-<tr>
-<td><code>llm.temperature</code></td>
-<td>Optional sampling setting.</td>
-</tr>
-<tr>
-<td><code>system_prompt</code></td>
-<td>Instructions for every request; replaces the default network automation prompt.</td>
-</tr>
-<tr>
-<td><code>tools.norfab_services</code></td>
-<td>Defaults to <code>true</code>; discovers available tasks. Set <code>false</code> to use only your named tools.</td>
-</tr>
-<tr>
-<td><code>tools.filesystem</code></td>
-<td>Defaults to <code>false</code>; enable explicitly to read, write, edit and list local files.</td>
-</tr>
-<tr>
-<td><code>memory</code></td>
-<td>Set <code>{enabled: true, backend: sqlite}</code> to save conversations across restarts. Otherwise history stays in memory.</td>
-</tr>
-</tbody>
-</table>
-<p>Other <code>llm</code> keys are passed to the selected provider. Profiles inherit settings
-from <code>default</code>; values in the selected profile override matching defaults.</p>
-<table>
-<thead>
-<tr>
-<th>Provider</th>
-<th>Package</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>openai</code>, <code>openrouter</code></td>
-<td><code>langchain-openai</code></td>
-</tr>
-<tr>
-<td><code>anthropic</code></td>
-<td><code>langchain-anthropic</code></td>
-</tr>
-<tr>
-<td><code>ollama</code></td>
-<td><code>langchain-ollama</code></td>
-</tr>
-<tr>
-<td><code>groq</code></td>
-<td><code>langchain-groq</code></td>
-</tr>
-<tr>
-<td><code>mistral</code></td>
-<td><code>langchain-mistralai</code></td>
-</tr>
-<tr>
-<td><code>google</code></td>
-<td><code>langchain-google-genai</code></td>
-</tr>
-<tr>
-<td><code>bedrock</code></td>
-<td><code>langchain-aws</code></td>
-</tr>
-</tbody>
-</table>
-<p>The client extra includes OpenAI, Anthropic and Ollama providers. Install the
-corresponding package for other providers and configure their credentials.</p>
+<p>Select an inventory entry with <code>agent_profile</code> in Python or <code>agent-profile</code>
+in NFCLI. To load a published definition directly, use <code>agent_file</code> or
+<code>agent-file</code> with an <code>nf://</code> or <code>git://</code> URL.</p>
+<div class="highlight"><pre><span></span><code><span class="n">agent</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get_agent</span><span class="p">(</span>
+    <span class="n">agent_file</span><span class="o">=</span><span class="s2">"nf://agents/interface-health.md"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"spine-review"</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>The name comes from the call, the selected inventory key, or the definition
+file, in that order. A directly loaded file needs a name in the call or file.
+Choose distinct names to keep conversations and RAG indexes separate. Use ASCII letters, digits, hyphens, and
+underscores in agent names.</p>
+<p>Use <code>from_markdown_file: ./agents/interface-health.md</code> to load a Markdown
+definition. Put settings in YAML frontmatter and write the prompt below it.
+Named profiles inherit only model settings and guardrails from <code>default</code>.
+See <a href="../define_an_agent/">Define An Agent</a> for complete YAML and Markdown examples.</p>
+<p>Run <code>/list-tools</code> in NFCLI chat to see the active agent's tools.</p>
 <h2 id="use-local-runbooks">Use local runbooks<a class="headerlink" href="#use-local-runbooks" title="Permanent link">¤</a></h2>
-<p>Add a runbook directory to your profile when the agent should consult local
-procedures as well as collect task results:</p>
+<p>Add <code>rag</code> to the base agent YAML or profile to let the agent search local
+runbooks as well as collect task results:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">rag</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">sources</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">./runbooks</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">top_k</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
 </code></pre></div>
-<p>Use Markdown or other UTF-8 text files on the client machine. PDF and Word
+<p>Relative source paths resolve from the inventory directory. Use Markdown or
+other UTF-8 text files on the machine running the agent. PDF and Word
 files need conversion to text first. Ask the agent to consult the runbooks,
 run the relevant checks and cite the retrieved evidence. After removing source
-documents, stop the client process, remove
-<code>&lt;inventory directory&gt;/__norfab__/rag/&lt;profile&gt;/</code> and restart it to rebuild the
-knowledge store.</p>
+documents, stop the agent, remove its database directory, and run it again to
+rebuild the index. Each client profile has its own database directory under
+<code>&lt;inventory directory&gt;/__norfab__/rag/</code>. Set <code>persist_dir</code> to use a different
+parent directory. NorFab still creates a separate subdirectory for each agent.
+On first use after upgrading, NorFab deletes the agent's legacy Qdrant collection and
+rebuilds it from <code>sources</code>. Keep the original runbooks available. If you manage the
+index separately, load your documents into the new LangChain Qdrant collection before
+querying it.</p>
 <p>External MCP tool calls are currently unavailable in this chat interface.
 Native NorFab tasks do not require MCP.</p>
 <p>Use <a href="../../workers/agent/services_agent_service/">Agent service</a> when the request
@@ -8729,13 +8786,13 @@ should run on a dedicated worker instead of in your client process.</p>
         
         
           
-          <a href="../clients_python_api_overview/" class="md-footer__link md-footer__link--next" aria-label="Next: Python API Client">
+          <a href="../define_an_agent/" class="md-footer__link md-footer__link--next" aria-label="Next: Define An Agent Using Markdown or YAML">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Python API Client
+                Define An Agent Using Markdown or YAML
               </div>
             </div>
             <div class="md-footer__button md-icon">

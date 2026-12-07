@@ -587,6 +587,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Author NorFab AI Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../tutorials/norfab_netbox_design_authoring/" class="md-nav__link">
         
   
@@ -5401,9 +5429,20 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../../clients/clients_agent/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -5417,7 +5456,79 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Client Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/clients_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/define_an_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Define An Agent Using Markdown or YAML
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -8416,10 +8527,11 @@ successful batches.</p>
         <p>Synchronize globally unique live BGP ASNs with NetBox.</p>
 <p>Existing ASNs are updated without requiring an RIR. Missing ASNs are
 created only when <code>rir</code> identifies an existing NetBox RIR. The
-selected ASN custom field and NetBox BGP sessions provide device
-association evidence. Existing ASN updates apply only to devices that
-report the ASN as local. Without association evidence sources for a
-device, the task only compares ASN existence.
+selected ASN custom field determines device membership when available.
+Otherwise, NetBox BGP sessions provide device association evidence.
+Existing ASN updates apply only to devices that report the ASN as local
+or omit the local ASN marker. Without association evidence sources for
+a device, the task only compares ASN existence.
 ASNs, memberships, and peerings are never deleted by this task.</p>
 
 
@@ -8636,7 +8748,8 @@ by default. False applies the selected peer-group label.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Nornir FFun host filters.</p>
+                <p>Nornir FFun host filters. Matching hosts are added to
+the explicitly selected devices.</p>
               </div>
             </td>
             <td>
@@ -8662,8 +8775,10 @@ by default. False applies the selected peer-group label.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Per-device ASN synchronization actions and devices skipped in
-<code>resources_unsupported</code>.</p>
+                <p>Per-device ASN synchronization actions, parser and sync failures
+in <code>resources_failed</code>, and devices skipped in
+<code>resources_unsupported</code>. A device reported by the parser in both
+lists appears in both.</p>
               </div>
             </td>
           </tr>
@@ -9136,7 +9251,42 @@ by default. False applies the selected peer-group label.</p>
 <span class="normal">691</span>
 <span class="normal">692</span>
 <span class="normal">693</span>
-<span class="normal">694</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
+<span class="normal">694</span>
+<span class="normal">695</span>
+<span class="normal">696</span>
+<span class="normal">697</span>
+<span class="normal">698</span>
+<span class="normal">699</span>
+<span class="normal">700</span>
+<span class="normal">701</span>
+<span class="normal">702</span>
+<span class="normal">703</span>
+<span class="normal">704</span>
+<span class="normal">705</span>
+<span class="normal">706</span>
+<span class="normal">707</span>
+<span class="normal">708</span>
+<span class="normal">709</span>
+<span class="normal">710</span>
+<span class="normal">711</span>
+<span class="normal">712</span>
+<span class="normal">713</span>
+<span class="normal">714</span>
+<span class="normal">715</span>
+<span class="normal">716</span>
+<span class="normal">717</span>
+<span class="normal">718</span>
+<span class="normal">719</span>
+<span class="normal">720</span>
+<span class="normal">721</span>
+<span class="normal">722</span>
+<span class="normal">723</span>
+<span class="normal">724</span>
+<span class="normal">725</span>
+<span class="normal">726</span>
+<span class="normal">727</span>
+<span class="normal">728</span>
+<span class="normal">729</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span>
     <span class="n">fastapi</span><span class="o">=</span><span class="p">{</span><span class="s2">"methods"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"POST"</span><span class="p">],</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">NetboxFastApiArgs</span><span class="o">.</span><span class="n">model_json_schema</span><span class="p">()},</span>
     <span class="nb">input</span><span class="o">=</span><span class="n">SyncBgpAsnInput</span><span class="p">,</span>
     <span class="n">output</span><span class="o">=</span><span class="n">SyncBgpAsnResult</span><span class="p">,</span>
@@ -9170,10 +9320,11 @@ by default. False applies the selected peer-group label.</p>
 
 <span class="sd">    Existing ASNs are updated without requiring an RIR. Missing ASNs are</span>
 <span class="sd">    created only when ``rir`` identifies an existing NetBox RIR. The</span>
-<span class="sd">    selected ASN custom field and NetBox BGP sessions provide device</span>
-<span class="sd">    association evidence. Existing ASN updates apply only to devices that</span>
-<span class="sd">    report the ASN as local. Without association evidence sources for a</span>
-<span class="sd">    device, the task only compares ASN existence.</span>
+<span class="sd">    selected ASN custom field determines device membership when available.</span>
+<span class="sd">    Otherwise, NetBox BGP sessions provide device association evidence.</span>
+<span class="sd">    Existing ASN updates apply only to devices that report the ASN as local</span>
+<span class="sd">    or omit the local ASN marker. Without association evidence sources for</span>
+<span class="sd">    a device, the task only compares ASN existence.</span>
 <span class="sd">    ASNs, memberships, and peerings are never deleted by this task.</span>
 
 <span class="sd">    Args:</span>
@@ -9190,11 +9341,14 @@ by default. False applies the selected peer-group label.</p>
 <span class="sd">        preserve_description: Keep existing NetBox ASN descriptions unchanged</span>
 <span class="sd">            by default. False applies the selected peer-group label.</span>
 <span class="sd">        batch_size: Maximum number of ASN records per write request.</span>
-<span class="sd">        **kwargs: Nornir FFun host filters.</span>
+<span class="sd">        **kwargs: Nornir FFun host filters. Matching hosts are added to</span>
+<span class="sd">            the explicitly selected devices.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        Result: Per-device ASN synchronization actions and devices skipped in</span>
-<span class="sd">            ``resources_unsupported``.</span>
+<span class="sd">        Result: Per-device ASN synchronization actions, parser and sync failures</span>
+<span class="sd">            in ``resources_failed``, and devices skipped in</span>
+<span class="sd">            ``resources_unsupported``. A device reported by the parser in both</span>
+<span class="sd">            lists appears in both.</span>
 <span class="sd">    """</span>
     <span class="n">devices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">devices</span> <span class="ow">or</span> <span class="p">[])</span>
     <span class="n">instance</span> <span class="o">=</span> <span class="n">instance</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_instance</span>
@@ -9213,6 +9367,33 @@ by default. False applies the selected peer-group label.</p>
     <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - Sync BGP ASNs: instance '</span><span class="si">{</span><span class="n">instance</span><span class="si">}</span><span class="s2">', dry_run=</span><span class="si">{</span><span class="n">dry_run</span><span class="si">}</span><span class="s2">"</span>
     <span class="p">)</span>
+
+    <span class="c1"># Check and skip devices that have no matching Nornir hosts.</span>
+    <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"resolving devices from Nornir filters"</span><span class="p">)</span>
+    <span class="n">nornir_hosts</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">kwargs</span><span class="p">:</span>
+        <span class="n">nornir_hosts</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_nornir_hosts</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">timeout</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">devices</span><span class="p">:</span>
+        <span class="n">nornir_hosts</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_nornir_hosts</span><span class="p">({</span><span class="s2">"FL"</span><span class="p">:</span> <span class="n">devices</span><span class="p">},</span> <span class="n">timeout</span><span class="p">))</span>
+    <span class="n">unavailable_devices</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">devices</span> <span class="ow">or</span> <span class="p">[])</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">nornir_hosts</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">unavailable_devices</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"devices not found in responding Nornir inventories, skipping: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unavailable_devices</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">unavailable_devices</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">nornir_hosts</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"no devices matched Nornir inventory"</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="n">ret</span>
+    <span class="n">devices</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">nornir_hosts</span><span class="p">))</span>
+
     <span class="n">nb</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_pynetbox</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span> <span class="n">job</span><span class="o">=</span><span class="n">job</span><span class="p">)</span>
 
     <span class="c1"># Validate creation prerequisites before collecting reconciliation data.</span>
@@ -9226,18 +9407,6 @@ by default. False applies the selected peer-group label.</p>
             <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">return</span> <span class="n">ret</span>
         <span class="n">rir_obj</span> <span class="o">=</span> <span class="n">rir_matches</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-
-    <span class="k">if</span> <span class="n">kwargs</span><span class="p">:</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="s2">"resolving devices from Nornir filters"</span><span class="p">)</span>
-        <span class="n">devices</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_nornir_hosts</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">timeout</span><span class="p">))</span>
-    <span class="n">devices</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">))</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">devices</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"no devices specified"</span>
-        <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - Sync BGP ASNs: </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="k">return</span> <span class="n">ret</span>
 
     <span class="c1"># Keep ignore ranges as bounds, including reversed ranges and comma lists.</span>
     <span class="n">ignored_ranges</span> <span class="o">=</span> <span class="p">[]</span>
@@ -9263,16 +9432,38 @@ by default. False applies the selected peer-group label.</p>
         <span class="n">workers</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span>
         <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="n">parse_data</span> <span class="o">=</span> <span class="n">parse_data</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="n">device</span>
+            <span class="k">for</span> <span class="n">worker_data</span> <span class="ow">in</span> <span class="n">parse_data</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">worker_data</span><span class="p">[</span><span class="s2">"resources_unsupported"</span><span class="p">]</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
     <span class="n">live_asn</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">worker_name</span><span class="p">,</span> <span class="n">worker_data</span> <span class="ow">in</span> <span class="p">(</span><span class="n">parse_data</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">for</span> <span class="n">worker_name</span><span class="p">,</span> <span class="n">worker_data</span> <span class="ow">in</span> <span class="n">parse_data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">worker_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
-            <span class="n">worker_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resources_unsupported"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">worker_data</span><span class="p">[</span><span class="s2">"resources_failed"</span><span class="p">])</span>
+        <span class="n">reportable_failures</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">worker_data</span><span class="p">[</span><span class="s2">"resources_failed"</span><span class="p">])</span><span class="o">.</span><span class="n">difference</span><span class="p">(</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span>
         <span class="p">)</span>
-        <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">worker_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resources_failed"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span>
-        <span class="k">if</span> <span class="n">worker_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"failed"</span><span class="p">):</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"worker '</span><span class="si">{</span><span class="n">worker_name</span><span class="si">}</span><span class="s2">' failed to collect BGP ASNs"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">worker_data</span><span class="p">[</span><span class="s2">"failed"</span><span class="p">]:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">worker_name</span><span class="si">}</span><span class="s2"> - failed parse BGP ASNs job for devices "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">reportable_failures</span><span class="p">))</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'unknown'</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
             <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">reportable_failures</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">worker_name</span><span class="si">}</span><span class="s2"> failed to fetch BGP ASN data from devices "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">reportable_failures</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">records</span> <span class="ow">in</span> <span class="p">(</span><span class="n">worker_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"result"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">if</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">devices</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
                 <span class="k">continue</span>
@@ -9284,17 +9475,14 @@ by default. False applies the selected peer-group label.</p>
                 <span class="n">label</span><span class="p">,</span> <span class="n">local</span> <span class="o">=</span> <span class="n">device_asns</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">asn</span><span class="p">,</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
                 <span class="n">device_asns</span><span class="p">[</span><span class="n">asn</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
                     <span class="n">label</span> <span class="ow">or</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
-                    <span class="n">local</span> <span class="ow">or</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_asn"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">,</span>
+                    <span class="n">local</span> <span class="ow">or</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_asn"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">,</span>
                 <span class="p">)</span>
             <span class="n">collected</span> <span class="o">=</span> <span class="n">live_asn</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="p">{})</span>
             <span class="k">for</span> <span class="n">asn</span><span class="p">,</span> <span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">local</span><span class="p">)</span> <span class="ow">in</span> <span class="n">device_asns</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
                 <span class="n">previous_label</span><span class="p">,</span> <span class="n">previous_local</span> <span class="o">=</span> <span class="n">collected</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">asn</span><span class="p">,</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
                 <span class="n">collected</span><span class="p">[</span><span class="n">asn</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">previous_label</span> <span class="ow">or</span> <span class="n">label</span><span class="p">,</span> <span class="n">previous_local</span> <span class="ow">or</span> <span class="n">local</span><span class="p">)</span>
 
-    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">-</span> <span class="n">live_asn</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
-    <span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-        <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span>
-    <span class="p">)</span>
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">))</span>
     <span class="c1"># Exit successfully when no selected device has a matching parser.</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">ret</span><span class="o">.</span><span class="n">errors</span> <span class="ow">and</span> <span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span><span class="o">.</span><span class="n">issubset</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_unsupported</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">ret</span>
@@ -9323,13 +9511,9 @@ by default. False applies the selected peer-group label.</p>
         <span class="n">device</span><span class="p">:</span> <span class="n">asns</span> <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">asns</span> <span class="ow">in</span> <span class="n">live_asn</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">nb_devices</span>
     <span class="p">}</span>
 
-    <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">nb_devices</span> <span class="ow">and</span> <span class="n">device</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">live_asn</span><span class="p">:</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"device '</span><span class="si">{</span><span class="n">device</span><span class="si">}</span><span class="s2">' is missing a live BGP ASN result"</span>
-            <span class="n">job</span><span class="o">.</span><span class="n">event</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">severity</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-            <span class="n">ret</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">))</span>
+    <span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="nb">set</span><span class="p">(</span><span class="n">ret</span><span class="o">.</span><span class="n">resources_failed</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">nb_devices</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">-</span> <span class="n">live_asn</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+    <span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">live_asn</span><span class="p">:</span>
         <span class="n">ret</span><span class="o">.</span><span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="n">ret</span>
@@ -9439,7 +9623,8 @@ by default. False applies the selected peer-group label.</p>
             <span class="p">):</span>
                 <span class="n">associated</span> <span class="o">=</span> <span class="p">(</span>
                     <span class="n">device_id</span> <span class="ow">in</span> <span class="n">members</span>
-                    <span class="ow">or</span> <span class="n">device_id</span> <span class="ow">in</span> <span class="n">session_members</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">asn</span><span class="p">,</span> <span class="p">())</span>
+                    <span class="k">if</span> <span class="n">device_custom_field</span>
+                    <span class="k">else</span> <span class="n">device_id</span> <span class="ow">in</span> <span class="n">session_members</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">asn</span><span class="p">,</span> <span class="p">())</span>
                 <span class="p">)</span>
                 <span class="n">field</span> <span class="o">=</span> <span class="n">device_custom_field</span> <span class="ow">or</span> <span class="s2">"device_associated"</span>
                 <span class="n">live</span><span class="p">[</span><span class="n">device</span><span class="p">][</span><span class="n">asn</span><span class="p">][</span><span class="n">field</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>

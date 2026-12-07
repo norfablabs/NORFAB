@@ -587,6 +587,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Author NorFab AI Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../tutorials/norfab_netbox_design_authoring/" class="md-nav__link">
         
   
@@ -4065,23 +4093,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Custom agent definitions">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#tool-definitions" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Tool definitions
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -5383,9 +5394,20 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../../clients/clients_agent/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -5399,7 +5421,79 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Client Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/clients_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../clients/define_an_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Define An Agent Using Markdown or YAML
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -8242,23 +8336,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Custom agent definitions">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#tool-definitions" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Tool definitions
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -8321,19 +8398,29 @@ the worker's environment.</p>
 </div>
 <p><code>default_llm</code> supplies the model for the default <code>NorFab</code> agent and custom
 agents that omit <code>llm</code>. See the
-<a href="../../../clients/clients_agent/#profile-settings">provider list</a> for other options.</p>
+<a href="../../../clients/define_an_agent/#configure-the-model">provider list</a> for other options.</p>
 <h2 id="custom-agent-definitions">Custom agent definitions<a class="headerlink" href="#custom-agent-definitions" title="Permanent link">¤</a></h2>
+<p>Enable <code>rag</code> in a definition to search local runbooks on the worker. Relative
+source paths resolve from the worker's inventory directory. The worker stores
+each profile's Qdrant database separately under its runtime <code>rag/</code> directory.
+On first use after upgrading, the worker replaces the profile's legacy collection
+and rebuilds it from its configured sources.
+Set a distinct <code>name</code> in each definition to select its profile. Profile names
+must contain only ASCII letters, digits, hyphens, and underscores. Definitions
+loaded directly require a name in the call or in their contents.</p>
+<p>Use <code>agent_file</code> in Python or <code>agent-file</code> in NFCLI to load a published agent
+definition. See <a href="../../../clients/define_an_agent/">Define An Agent</a> for YAML and
+Markdown examples, shared tools, and skills.</p>
 <p>Save the following file where your File Sharing service publishes
 <code>nf://agents/interface_check.yaml</code>. It gives the agent one tool for reading
 interface state, with the command fixed in the definition. Adjust the command
 for your device platform.</p>
-<div class="highlight"><span class="filename">agents/interface_check.yaml</span><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Interface Check</span>
+<div class="highlight"><span class="filename">agents/interface_check.yaml</span><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">interface-check</span>
 <span class="nt">system_prompt</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
 <span class="w">  </span><span class="no">Check interfaces on the requested devices.</span>
 <span class="w">  </span><span class="no">Report down interfaces and error counters with supporting evidence.</span>
 <span class="w">  </span><span class="no">State which checks could not be completed.</span>
 <span class="nt">tools</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">norfab_services</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">  </span><span class="nt">inspect_interfaces</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Read interface details from selected devices.</span>
 <span class="w">    </span><span class="nt">input_schema</span><span class="p">:</span>
@@ -8353,7 +8440,7 @@ for your device platform.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">CLI</label><label for="__tabbed_2_2">Python</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code>nf#<span class="w"> </span>agent<span class="w"> </span>invoke<span class="w"> </span>workers<span class="w"> </span>agent-worker-1<span class="w"> </span>name<span class="w"> </span>nf://agents/interface_check.yaml<span class="w"> </span>instructions<span class="w"> </span><span class="s2">"Check interfaces on r1 and r2. Summarize problems by device."</span>
+<div class="highlight"><pre><span></span><code>nf#<span class="w"> </span>agent<span class="w"> </span>invoke<span class="w"> </span>workers<span class="w"> </span>agent-worker-1<span class="w"> </span>agent-file<span class="w"> </span>nf://agents/interface_check.yaml<span class="w"> </span>name<span class="w"> </span>interface-check<span class="w"> </span>instructions<span class="w"> </span><span class="s2">"Check interfaces on r1 and r2. Summarize problems by device."</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -8366,7 +8453,8 @@ for your device platform.</p>
         <span class="n">task</span><span class="o">=</span><span class="s2">"invoke"</span><span class="p">,</span>
         <span class="n">workers</span><span class="o">=</span><span class="s2">"agent-worker-1"</span><span class="p">,</span>
         <span class="n">kwargs</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"nf://agents/interface_check.yaml"</span><span class="p">,</span>
+            <span class="s2">"agent_file"</span><span class="p">:</span> <span class="s2">"nf://agents/interface_check.yaml"</span><span class="p">,</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"interface-check"</span><span class="p">,</span>
             <span class="s2">"instructions"</span><span class="p">:</span> <span class="p">(</span>
                 <span class="s2">"Check interfaces on r1 and r2. Summarize problems by device."</span>
             <span class="p">),</span>
@@ -8378,79 +8466,23 @@ for your device platform.</p>
 </div>
 </div>
 </div>
-<p>The <code>name</code> task argument accepts <code>NorFab</code> or an <code>nf://</code> or <code>git://</code> definition URL.
+<p>Use <code>agent_profile</code> to select an entry under <code>agent_profiles</code> in worker
+inventory, or <code>agent_file</code> to load a published YAML or Markdown definition.
+In NFCLI, use <code>agent-profile</code> or <code>agent-file</code>. Supply one selector. With
+neither selector, the worker uses the built-in <code>NorFab</code> definition.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">agent_profiles</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">interface-check</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">system_prompt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Review interface health and report the evidence.</span>
+<span class="w">    </span><span class="nt">tools</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">norfab_services</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">service</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nornir</span>
+<span class="w">          </span><span class="nt">tasks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">cli</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>The call's <code>name</code> takes precedence over the inventory key and the name
+declared in the definition. A directly loaded definition must supply a name
+in the call or in its contents. Pass the definition URL in <code>agent_file</code>.
 Each invocation starts fresh; include device scope and relevant context every time.</p>
-<table>
-<thead>
-<tr>
-<th>Definition field</th>
-<th>Use</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>name</code></td>
-<td>Optional display name.</td>
-</tr>
-<tr>
-<td><code>system_prompt</code></td>
-<td>Instructions used on every request. Omit to use the default network automation prompt.</td>
-</tr>
-<tr>
-<td><code>llm</code></td>
-<td>Optional model settings for this agent. A nonempty mapping replaces <code>default_llm</code> completely.</td>
-</tr>
-<tr>
-<td><code>tools.norfab_services</code></td>
-<td>Defaults to <code>true</code>. Set <code>false</code> to use only the named tools in your definition.</td>
-</tr>
-<tr>
-<td>Other <code>tools</code> entries</td>
-<td>Named tools, as in the example above.</td>
-</tr>
-</tbody>
-</table>
-<h3 id="tool-definitions">Tool definitions<a class="headerlink" href="#tool-definitions" title="Permanent link">¤</a></h3>
-<p>Client profiles and worker definitions use the same tool format.</p>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Use</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>description</code></td>
-<td>Explain when the model should use the tool.</td>
-</tr>
-<tr>
-<td><code>input_schema</code></td>
-<td>JSON Schema describing the arguments the model can supply. Omit for a tool with no arguments.</td>
-</tr>
-<tr>
-<td><code>norfab.service</code></td>
-<td>Service to call. If omitted, include a <code>service</code> argument in the tool schema.</td>
-</tr>
-<tr>
-<td><code>norfab.task</code></td>
-<td>Task to execute.</td>
-</tr>
-<tr>
-<td><code>norfab.kwargs</code></td>
-<td>Fixed task arguments. These override model-supplied values with the same names.</td>
-</tr>
-<tr>
-<td><code>norfab.job_data</code></td>
-<td>Names of model arguments to pass inside task <code>job_data</code>, for example template variables.</td>
-</tr>
-</tbody>
-</table>
-<p>Native discovery adds the tasks available when the agent starts, except tasks
-excluded from agents. To add discovered tasks alongside custom tools, omit
-<code>norfab_services: false</code>. Filesystem tools require explicit <code>tools.filesystem: true</code>.
-Tool calls use the client's default worker selection; device filters such as <code>FB</code>
-belong in task arguments.</p>
+<p>Tool calls use the client's default worker selection. Pass device filters such as <code>FB</code> in task arguments.</p>
 
 
 
