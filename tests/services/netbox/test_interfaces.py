@@ -1,19 +1,15 @@
 import pprint
-from types import SimpleNamespace
+from contextlib import ExitStack
 from typing import Any
-from unittest.mock import Mock
 
 import pytest
 from pydantic import ValidationError
 
-from norfab.models import Result
-from norfab.workers.netbox_worker.interfaces_tasks import NetboxInterfacesTasks
 from norfab.workers.netbox_worker.netbox_models import (
     GetInterfacesInput,
     SyncAllInput,
     SyncDeviceInterfacesInput,
 )
-from norfab.workers.netbox_worker.netbox_worker import NetboxWorker
 
 try:
     from tests.services.netbox.common import (
@@ -732,127 +728,121 @@ class TestSyncDeviceInterfaces:
         self._ensure_netbox_devices(netbox)
         return nfclient
 
-    def test_sync_interfaces_classifies_support_from_configuration(self) -> None:
-        def parse_ttp(
-            _service: str, _task: str, *, kwargs: dict, **_options: object
-        ) -> dict:
-            if kwargs["get"] == "interfaces":
-                return {
-                    "worker-one": Result(
-                        result={}, resources_unsupported=["console"]
-                    ).model_dump(),
-                    "worker-two": Result(result={"router": []}).model_dump(),
-                }
-            return {
-                "worker-one": Result(
-                    result={}, resources_unsupported=kwargs["FL"]
-                ).model_dump()
-            }
-
-        worker = SimpleNamespace(
-            name="netbox-test",
-            default_instance="test",
-            is_url=lambda value: False,
-            _get_pynetbox=lambda *args, **kwargs: SimpleNamespace(
-                dcim=SimpleNamespace(devices=object())
-            ),
-            bulk_filter=lambda endpoint, **kwargs: [
-                SimpleNamespace(
-                    id=index, name=name, device_type=SimpleNamespace(model="test")
-                )
-                for index, name in enumerate(kwargs["name"], start=1)
-            ],
-            get_interfaces=lambda **kwargs: Result(
-                result={
-                    "console": {"eth0": {"id": 101, "type": {"value": "other"}}},
-                    "router": {},
-                }
-            ),
-            client=SimpleNamespace(run_job=parse_ttp),
-            make_diff=lambda source, target: NetboxWorker.make_diff(
-                None, source, target
-            ),
-        )
-
-        result = NetboxInterfacesTasks.sync_device_interfaces(
-            worker,
-            job=SimpleNamespace(event=lambda *args, **kwargs: None),
-            devices=["console", "router"],
+    def test_sync_device_interfaces_skips_missing_nornir_host(
+        self, nfclient: Any
+    ) -> None:
+        device = "fn-if-lf-3"
+        missing = "norfab-interface-sync-missing-host"
+        name = "NORFAB-INTF-PREFILTER-PREVIEW"
+        response = self._sync(
+            nfclient,
+            [device, missing],
             dry_run=True,
             process_deletions=True,
-        )
-
-        assert not result.failed
-        assert result.errors == result.resources_failed == []
-        assert result.resources_unsupported == ["console"]
-        assert set(result.result) == set(result.diff) == {"router"}
-        assert result.diff["router"]["delete"] == []
-
-    @pytest.mark.parametrize("dry_run", [True, False])
-    def test_sync_interfaces_clears_manual_mark_only_on_cabled_updates(
-        self,
-        dry_run: bool,
-    ) -> None:
-        worker = Mock(default_instance="test")
-        worker.name = "netbox-test"
-        worker.is_url.return_value = False
-        worker.make_diff.side_effect = lambda source, target: NetboxWorker.make_diff(
-            None, source, target
-        )
-        worker.bulk_filter.return_value = [
-            SimpleNamespace(
-                id=1, name="router", device_type=SimpleNamespace(model="test")
-            )
-        ]
-        cabled = {"id": 10, "type": {"value": "other"}, "cable": {"id": 2}}
-        worker.get_interfaces.return_value = Result(
-            result={
-                "router": {
-                    "eth0": {**cabled, "mark_connected": True},
-                    "eth1": {**cabled, "id": 11, "cable": None, "mark_connected": True},
-                    "eth2": {**cabled, "id": 12, "mark_connected": False},
-                    "eth3": {**cabled, "id": 13, "mark_connected": True},
+            filter_by_name=name,
+            interface_map=[
+                {
+                    "device_name": device,
+                    "device_type": "*",
+                    "match": "Loopback10",
+                    "replace": name,
                 }
-            }
-        )
-        live = [
-            {"name": name, "type": "other", "description": description}
-            for name, description in (
-                ("eth0", "up"),
-                ("eth1", "up"),
-                ("eth2", "up"),
-                ("eth3", ""),
-            )
-        ]
-        worker.client.run_job.side_effect = [
-            {"nornir": Result(result={"router": records}).model_dump()}
-            for records in (live, [])
-        ]
-
-        result = NetboxInterfacesTasks.sync_device_interfaces(
-            worker, job=Mock(), devices=["router"], dry_run=dry_run
+            ],
         )
 
-        assert not result.failed, result.errors
-        updates = result.diff["router"]["update"]
-        assert updates["eth0"]["mark_connected"] == {
-            "old_value": True,
-            "new_value": False,
+        assert response
+        for result in response.values():
+            assert not result["failed"], result["errors"]
+            assert result["resources_failed"] == [missing]
+            assert result["resources_unsupported"] == []
+            assert any(missing in error for error in result["errors"])
+            assert set(result["result"]) == set(result["diff"]) == {device}
+            assert result["diff"][device]["create"] == [name]
+            assert result["diff"][device]["delete"] == []
+
+    def test_sync_device_interfaces_preserves_connection_state(
+        self, nfclient: Any, netbox: Any
+    ) -> None:
+        device = "fn-if-lf-3"
+        device_id = netbox.dcim.devices.get(name=device).id
+        cabled = "NORFAB-INTF-MARK-CABLED"
+        uncabled = "NORFAB-INTF-MARK-UNCABLED"
+        unchanged = "NORFAB-INTF-MARK-UNCHANGED"
+        names = {
+            "Loopback101": unchanged,
+            "Loopback10": cabled,
+            "Loopback11": uncabled,
         }
-        assert set(updates["eth1"]) == set(updates["eth2"]) == {"description"}
-        assert result.diff["router"]["in_sync"] == ["eth3"]
-        update = worker._get_pynetbox.return_value.dcim.interfaces.update
-        if dry_run:
-            assert result.result == result.diff
-            update.assert_not_called()
-        else:
-            update.assert_called_once()
-            payloads = {item["name"]: item for item in update.call_args.args[0]}
-            assert set(payloads) == {"eth0", "eth1", "eth2"}
-            assert payloads["eth0"]["mark_connected"] is False
-            assert payloads["eth0"]["description"] == "up"
-            assert "mark_connected" not in payloads["eth1"]
-            assert "mark_connected" not in payloads["eth2"]
+        with ExitStack() as cleanup:
+            interfaces = {}
+            for name in names.values():
+                assert (
+                    netbox.dcim.interfaces.get(device_id=device_id, name=name) is None
+                )
+                interface = netbox.dcim.interfaces.create(
+                    device=device_id,
+                    name=name,
+                    type="other",
+                    mtu=65535 if name == unchanged else 1500,
+                    description="Interface sync connection test",
+                    mark_connected=name == uncabled,
+                )
+                cleanup.callback(interface.delete)
+                interfaces[name] = interface
+
+            cable = netbox.dcim.cables.create(
+                a_terminations=[
+                    {
+                        "object_type": "dcim.interface",
+                        "object_id": interfaces[cabled].id,
+                    }
+                ],
+                b_terminations=[
+                    {
+                        "object_type": "dcim.interface",
+                        "object_id": interfaces[unchanged].id,
+                    }
+                ],
+                status="connected",
+            )
+            cleanup.callback(cable.delete)
+
+            options = {
+                "filter_by_name": "NORFAB-INTF-MARK-*",
+                "preserve_description": True,
+                "interface_map": [
+                    {
+                        "device_name": device,
+                        "device_type": "*",
+                        "match": source,
+                        "replace": target,
+                    }
+                    for source, target in names.items()
+                ],
+                "update_type": False,
+            }
+            preview = self._sync(nfclient, [device], dry_run=True, **options)
+            assert preview
+            for result in preview.values():
+                assert not result["failed"] and not result["errors"], result
+                diff = result["diff"][device]
+                assert set(diff["update"]) == {cabled, uncabled}
+                assert "mark_connected" not in diff["update"][cabled]
+                assert "mark_connected" not in diff["update"][uncabled]
+                assert diff["in_sync"] == [unchanged]
+            assert netbox.dcim.interfaces.get(interfaces[cabled].id).mtu == 1500
+
+            response = self._sync(nfclient, [device], **options)
+            assert response
+            for result in response.values():
+                assert not result["failed"] and not result["errors"], result
+                assert set(result["result"][device]["updated"]) == {cabled, uncabled}
+                assert result["result"][device]["in_sync"] == [unchanged]
+            assert netbox.dcim.interfaces.get(interfaces[uncabled].id).mark_connected
+            updated = netbox.dcim.interfaces.get(interfaces[cabled].id)
+            assert updated.mtu == 65535
+            assert updated.mark_connected is False
+            assert updated.cable.id == cable.id
 
     def test_sync_device_interfaces_flags_defaults_and_aliases(self):
         defaults = SyncDeviceInterfacesInput()
