@@ -97,15 +97,33 @@ class NetboxFhrpTasks:
             diff={},
         )
         job.event(f"starting VRRP sync using NetBox instance '{instance}'")
-        nb = self._get_pynetbox(instance, branch=branch, job=job)
-        devices = sorted(
-            set(devices or [])
-            | set(self.get_nornir_hosts(kwargs, timeout) if kwargs else [])
-        )
-        if not devices:
-            ret.errors.append("no devices specified")
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
+        if kwargs:
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
             ret.failed = True
             return ret
+        devices = sorted(set(nornir_hosts))
+
+        nb = self._get_pynetbox(instance, branch=branch, job=job)
 
         # Resolve templates and selected interfaces before collecting live data.
         name_template = name_template or VRRP_NAME_TEMPLATE
@@ -172,14 +190,23 @@ class NetboxFhrpTasks:
             reportable_failures = set(worker_failures).difference(
                 ret.resources_unsupported
             )
+            if data["failed"]:
+                msg = (
+                    f"{worker} - failed parse VRRP job for devices "
+                    f"{', '.join(sorted(reportable_failures)) or 'unknown'}"
+                )
+                ret.errors.append(msg)
+                log.warning(msg)
+                job.event(msg, severity="WARNING")
+                continue
             if reportable_failures:
-                ret.errors.append(
-                    f"{worker} failed to fetch VRRP data from "
+                msg = (
+                    f"{worker} failed to fetch VRRP data from devices "
                     f"{', '.join(sorted(reportable_failures))}"
                 )
-            if data["failed"]:
-                ret.errors.append(f"worker '{worker}' failed to collect live VRRP data")
-                continue
+                job.event(msg, severity="ERROR")
+                log.error(f"{self.name} - {msg}")
+                ret.errors.append(msg)
             for device, records in data["result"].items():
                 if device not in devices or device in ret.resources_unsupported:
                     continue

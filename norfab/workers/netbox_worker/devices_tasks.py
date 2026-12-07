@@ -491,29 +491,37 @@ class NetboxDevicesTasks:
             exec(function_text, globals_dict, globals_dict)  # nosec B102
             transform_function = globals_dict["transform"]
 
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
+        if kwargs:
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.failed = True
+            return ret
+        devices = sorted(set(nornir_hosts))
+
         nb = self._get_pynetbox(instance, branch=branch, job=job)
 
         if message:
             job.event("setting NetBox changelog message for inventory sync")
             nb.http_session.headers["X-Changelog-Message"] = message
-
-        if kwargs:
-            job.event("resolving devices from Nornir filters")
-            nornir_hosts = self.get_nornir_hosts(kwargs, timeout)
-            devices = list(set(devices) | set(nornir_hosts))
-            job.event(
-                f"resolved {len(nornir_hosts)} device(s) from Nornir filters, "
-                f"{len(devices)} total device(s) selected"
-            )
-
-        if not devices:
-            msg = "no devices specified"
-            job.event(msg, severity="ERROR")
-            ret.errors.append(msg)
-            ret.failed = True
-            return ret
-
-        devices = sorted(set(devices))
         log.info(
             f"{self.name} - Sync device inventory for {len(devices)} device(s) in '{instance}', dry_run={dry_run}"
         )
@@ -609,6 +617,15 @@ class NetboxDevicesTasks:
             reportable_failures = set(worker_failures).difference(
                 ret.resources_unsupported
             )
+            if worker_data["failed"] and not worker_data["result"]:
+                msg = (
+                    f"{worker_name} - failed parse inventory job for devices "
+                    f"{', '.join(sorted(reportable_failures)) or 'unknown'}"
+                )
+                parse_worker_errors.append(msg)
+                log.warning(f"{msg}: {worker_data['errors']}")
+                job.event(msg, severity="WARNING")
+                continue
             if reportable_failures:
                 msg = (
                     f"{worker_name} failed to fetch inventory data from devices "
@@ -617,12 +634,6 @@ class NetboxDevicesTasks:
                 job.event(msg, severity="ERROR")
                 log.error(f"{self.name} - {msg}")
                 ret.errors.append(msg)
-            if worker_data["failed"] and not worker_data["result"]:
-                msg = f"{worker_name} - failed to parse inventory data from devices"
-                parse_worker_errors.append(msg)
-                log.warning(f"{msg}: {worker_data['errors']}")
-                job.event(msg, severity="WARNING")
-                continue
             for device_name, host_inventory in worker_data["result"].items():
                 if device_name not in live_records_by_device:
                     continue
@@ -673,6 +684,7 @@ class NetboxDevicesTasks:
             if not records:
                 msg = f"{device_name} - parsing returned no inventory data, skipping device"
                 ret.errors.append(msg)
+                ret.resources_failed.append(device_name)
                 log.error(msg)
                 job.event(msg, severity="ERROR")
                 continue
@@ -1311,24 +1323,31 @@ class NetboxDevicesTasks:
             diff={},
         )
 
-        # resolve devices from Nornir filters
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
         if kwargs:
-            job.event("resolving devices from Nornir filters")
-            nornir_hosts = self.get_nornir_hosts(kwargs, timeout)
-            for host in nornir_hosts:
-                if host not in devices:
-                    devices.append(host)
-            job.event(
-                f"resolved {len(nornir_hosts)} device(s) from Nornir filters, "
-                f"{len(devices)} total device(s) selected"
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
             )
-
-        if not devices:
-            msg = "no devices specified"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
             job.event(msg, severity="ERROR")
             ret.errors.append(msg)
             ret.failed = True
             return ret
+        devices = sorted(set(nornir_hosts))
 
         log.info(
             f"{self.name} - Check device sync for {len(devices)} device(s) in '{instance}'"
@@ -1714,17 +1733,31 @@ class NetboxDevicesTasks:
             dry_run=dry_run,
         )
 
-        # resolve devices from Nornir filters
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
         if kwargs:
-            nornir_hosts = self.get_nornir_hosts(kwargs, timeout)
-            for host in nornir_hosts:
-                if host not in devices:
-                    devices.append(host)
-
-        if not devices:
-            ret.errors.append("no devices specified")
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
             ret.failed = True
             return ret
+        devices = sorted(set(nornir_hosts))
 
         log.info(
             f"{self.name} - Sync all for {len(devices)} device(s) in '{instance}', dry_run={dry_run}"

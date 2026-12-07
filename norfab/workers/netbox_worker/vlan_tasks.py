@@ -594,19 +594,33 @@ class NetboxVlansTasks:
         message = f"starting VLAN sync using NetBox instance '{instance}'"
         job.event(message)
         log.info(message)
-        nb = self._get_pynetbox(instance, branch=branch, job=job)
-        # Combine explicit devices and host filters without processing duplicates.
-        selected_devices = set(devices or [])
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
         if kwargs:
-            selected_devices.update(self.get_nornir_hosts(kwargs, timeout))
-        devices = sorted(selected_devices)
-        if not devices:
-            message = "no devices specified"
-            job.event(message, severity="ERROR")
-            log.error(message)
-            ret.errors.append(message)
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
             ret.failed = True
             return ret
+        devices = sorted(set(nornir_hosts))
+
+        nb = self._get_pynetbox(instance, branch=branch, job=job)
         # Prepare VID filters and mapping rules before collecting device data.
         selected_vids = set()
         for value in filter_by_vlan_ids or []:
@@ -686,17 +700,23 @@ class NetboxVlansTasks:
             reportable_failures = set(response["resources_failed"]).difference(
                 ret.resources_unsupported
             )
-            if reportable_failures:
-                message = f"{worker} failed to fetch VLAN data from devices {', '.join(sorted(reportable_failures))}"
-                job.event(message, severity="ERROR")
-                log.error(message)
-                ret.errors.append(message)
             if response["failed"]:
-                message = f"worker '{worker}' failed to collect live VLAN data"
-                job.event(message, severity="ERROR")
-                log.error(message)
+                message = (
+                    f"{worker} - failed parse VLANs job for devices "
+                    f"{', '.join(sorted(reportable_failures)) or 'unknown'}"
+                )
                 ret.errors.append(message)
+                log.warning(message)
+                job.event(message, severity="WARNING")
                 continue
+            if reportable_failures:
+                message = (
+                    f"{worker} failed to fetch VLAN data from devices "
+                    f"{', '.join(sorted(reportable_failures))}"
+                )
+                job.event(message, severity="ERROR")
+                log.error(f"{self.name} - {message}")
+                ret.errors.append(message)
             for device, records in response["result"].items():
                 if device not in ret.resources_unsupported:
                     live_by_device.setdefault(device, []).extend(records)

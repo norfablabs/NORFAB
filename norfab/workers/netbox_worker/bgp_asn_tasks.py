@@ -283,7 +283,8 @@ class NetboxBgpAsnTasks:
             preserve_description: Keep existing NetBox ASN descriptions unchanged
                 by default. False applies the selected peer-group label.
             batch_size: Maximum number of ASN records per write request.
-            **kwargs: Nornir FFun host filters.
+            **kwargs: Nornir FFun host filters. Matching hosts are added to
+                the explicitly selected devices.
 
         Returns:
             Result: Per-device ASN synchronization actions, parser and sync failures
@@ -308,6 +309,33 @@ class NetboxBgpAsnTasks:
         log.info(
             f"{self.name} - Sync BGP ASNs: instance '{instance}', dry_run={dry_run}"
         )
+
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
+        if kwargs:
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.failed = True
+            return ret
+        devices = sorted(set(nornir_hosts))
+
         nb = self._get_pynetbox(instance, branch=branch, job=job)
 
         # Validate creation prerequisites before collecting reconciliation data.
@@ -321,18 +349,6 @@ class NetboxBgpAsnTasks:
                 ret.failed = True
                 return ret
             rir_obj = rir_matches[0]
-
-        if kwargs:
-            job.event("resolving devices from Nornir filters")
-            devices.extend(self.get_nornir_hosts(kwargs, timeout))
-        devices = sorted(set(devices))
-        if not devices:
-            msg = "no devices specified"
-            job.event(msg, severity="ERROR")
-            log.error(f"{self.name} - Sync BGP ASNs: {msg}")
-            ret.errors.append(msg)
-            ret.failed = True
-            return ret
 
         # Keep ignore ranges as bounds, including reversed ranges and comma lists.
         ignored_ranges = []
@@ -358,14 +374,38 @@ class NetboxBgpAsnTasks:
             workers="all",
             timeout=timeout,
         )
+        parse_data = parse_data or {}
+        ret.resources_unsupported = sorted(
+            {
+                device
+                for worker_data in parse_data.values()
+                for device in worker_data["resources_unsupported"]
+            }
+        )
         live_asn = {}
-        for worker_name, worker_data in (parse_data or {}).items():
+        for worker_name, worker_data in parse_data.items():
             ret.messages.extend(worker_data.get("messages") or [])
-            ret.resources_unsupported.extend(worker_data["resources_unsupported"])
-            ret.resources_failed.extend(worker_data.get("resources_failed") or [])
-            if worker_data.get("failed"):
-                ret.errors.append(f"worker '{worker_name}' failed to collect BGP ASNs")
+            ret.resources_failed.extend(worker_data["resources_failed"])
+            reportable_failures = set(worker_data["resources_failed"]).difference(
+                ret.resources_unsupported
+            )
+            if worker_data["failed"]:
+                msg = (
+                    f"{worker_name} - failed parse BGP ASNs job for devices "
+                    f"{', '.join(sorted(reportable_failures)) or 'unknown'}"
+                )
+                ret.errors.append(msg)
+                log.warning(msg)
+                job.event(msg, severity="WARNING")
                 continue
+            if reportable_failures:
+                msg = (
+                    f"{worker_name} failed to fetch BGP ASN data from devices "
+                    f"{', '.join(sorted(reportable_failures))}"
+                )
+                job.event(msg, severity="ERROR")
+                log.error(f"{self.name} - {msg}")
+                ret.errors.append(msg)
             for device, records in (worker_data.get("result") or {}).items():
                 if device not in devices or not isinstance(records, list):
                     continue
@@ -385,7 +425,6 @@ class NetboxBgpAsnTasks:
                     collected[asn] = (previous_label or label, previous_local or local)
 
         ret.resources_failed = sorted(set(ret.resources_failed))
-        ret.resources_unsupported = sorted(set(ret.resources_unsupported))
         # Exit successfully when no selected device has a matching parser.
         if not ret.errors and set(devices).issubset(ret.resources_unsupported):
             return ret
@@ -414,13 +453,9 @@ class NetboxBgpAsnTasks:
             device: asns for device, asns in live_asn.items() if device in nb_devices
         }
 
-        for device in devices:
-            if device in nb_devices and device not in live_asn:
-                ret.resources_failed.append(device)
-                msg = f"device '{device}' is missing a live BGP ASN result"
-                job.event(msg, severity="ERROR")
-                ret.errors.append(msg)
-        ret.resources_failed = sorted(set(ret.resources_failed))
+        ret.resources_failed = sorted(
+            set(ret.resources_failed) | (nb_devices.keys() - live_asn.keys())
+        )
         if not live_asn:
             ret.failed = True
             return ret

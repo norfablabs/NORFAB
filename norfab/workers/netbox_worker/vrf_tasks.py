@@ -98,9 +98,6 @@ class NetboxVrfsTasks:
         # Resolve the selected devices and collect covered live observations.
         instance = instance or self.default_instance
         devices = list(devices or [])
-        if kwargs:
-            devices.extend(self.get_nornir_hosts(kwargs, timeout))
-        devices = sorted(set(devices))
         if self.is_url(interface_map):
             interface_map = TypeAdapter(list[InterfaceMapRule]).validate_python(
                 yaml.safe_load(self.fetch_file(interface_map, raise_on_fail=True)) or []
@@ -116,13 +113,31 @@ class NetboxVrfsTasks:
             result={},
             diff={},
         )
-        if not devices:
-            message = "no devices specified"
-            job.event(message, severity="ERROR")
-            log.error(message)
-            ret.errors.append(message)
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
+        if kwargs:
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
             ret.failed = True
             return ret
+        devices = sorted(set(nornir_hosts))
 
         job.event(
             f"starting VRF sync on NetBox instance '{instance}' "
@@ -140,7 +155,7 @@ class NetboxVrfsTasks:
             job.event(message, severity="ERROR")
             log.error(message)
             ret.errors.append(message)
-            ret.resources_failed = devices
+            ret.resources_failed = sorted(set(ret.resources_failed) | set(devices))
             ret.failed = True
             return ret
 
@@ -195,14 +210,23 @@ class NetboxVrfsTasks:
             reportable_failures = set(worker_failures).difference(
                 ret.resources_unsupported
             )
+            if response["failed"]:
+                msg = (
+                    f"{worker} - failed parse VRFs job for devices "
+                    f"{', '.join(sorted(reportable_failures)) or 'unknown'}"
+                )
+                ret.errors.append(msg)
+                log.warning(msg)
+                job.event(msg, severity="WARNING")
+                continue
             if reportable_failures:
-                ret.errors.append(
-                    f"worker '{worker}' failed to collect live VRF data for "
+                msg = (
+                    f"{worker} failed to fetch VRF data from devices "
                     f"{', '.join(sorted(reportable_failures))}"
                 )
-            if response["failed"]:
-                ret.errors.append(f"worker '{worker}' failed to collect live VRF data")
-                continue
+                job.event(msg, severity="ERROR")
+                log.error(f"{self.name} - {msg}")
+                ret.errors.append(msg)
             records_by_device.update(response["result"])
 
         ret.resources_failed = sorted(set(ret.resources_failed))
@@ -218,12 +242,10 @@ class NetboxVrfsTasks:
         for device in devices:
             if device in ret.resources_unsupported:
                 continue
+            if device in ret.resources_failed and device in nb_devices:
+                continue
             records = records_by_device.get(device)
-            if (
-                device not in nb_devices
-                or device in ret.resources_failed
-                or not isinstance(records, list)
-            ):
+            if device not in nb_devices or not isinstance(records, list):
                 ret.resources_failed.append(device)
                 reason = (
                     "not found in NetBox"

@@ -39,6 +39,8 @@
 3. Agent service installations include the FastEmbed and Qdrant dependencies needed for RAG.
 4. RAG-enabled agents use separate on-disk Qdrant databases keyed by profile on both the client and worker.
 5. NFCLI `/list-tools` includes native Deep Agents tools.
+6. Netbox sync users can combine explicit device names with Nornir filters and see which requested devices are skipped before live collection.
+7. Netbox sync results identify failed parser workers and list affected devices when available, even when other devices return usable data.
 
 ## FEATURES
 

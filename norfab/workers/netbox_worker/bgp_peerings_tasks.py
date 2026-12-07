@@ -2320,6 +2320,32 @@ class NetboxBgpPeeringsTasks:
             ipaddress.ip_network(str(pfx), strict=False) for pfx in ignore_peer_ranges
         ]
 
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
+        if kwargs:
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.failed = True
+            return ret
+        devices = sorted(set(nornir_hosts))
+
         # Validate BGP plugin
         job.event(f"validating NetBox BGP plugin for '{instance}'")
         if not self.has_plugin("netbox_bgp", instance, strict=True):
@@ -2331,29 +2357,11 @@ class NetboxBgpPeeringsTasks:
 
         # Validate VRF custom field
         job.event("validating BGP session VRF custom field")
+
         nb = self._get_pynetbox(instance, branch=branch, job=job)
         vrf_custom_field = _resolve_vrf_custom_field(
             vrf_custom_field, nb, job, self.name
         )
-
-        # Source additional devices from Nornir filters
-        if kwargs:
-            job.event("resolving devices from Nornir filters")
-            nornir_hosts = self.get_nornir_hosts(kwargs, timeout)
-            for host in nornir_hosts:
-                if host not in devices:
-                    devices.append(host)
-            job.event(
-                f"resolved {len(nornir_hosts)} device(s) from Nornir filters, "
-                f"{len(devices)} total device(s) selected"
-            )
-
-        if not devices:
-            msg = "no devices specified"
-            job.event(msg, severity="ERROR")
-            ret.errors.append(msg)
-            ret.failed = True
-            return ret
 
         log.info(
             f"{self.name} - Sync BGP peerings: processing {len(devices)} device(s) in '{instance}'"
@@ -2452,6 +2460,15 @@ class NetboxBgpPeeringsTasks:
             reportable_failures = set(wdata["resources_failed"]).difference(
                 ret.resources_unsupported
             )
+            if wdata["failed"]:
+                msg = (
+                    f"{wname} - failed parse BGP peerings job for devices "
+                    f"{', '.join(sorted(reportable_failures)) or 'unknown'}"
+                )
+                ret.errors.append(msg)
+                log.warning(msg)
+                job.event(msg, severity="WARNING")
+                continue
             if reportable_failures:
                 msg = (
                     f"{wname} failed to fetch BGP session data from devices "
@@ -2460,12 +2477,6 @@ class NetboxBgpPeeringsTasks:
                 job.event(msg, severity="ERROR")
                 log.error(f"{self.name} - {msg}")
                 ret.errors.append(msg)
-            if wdata["failed"]:
-                msg = f"{wname} - failed to parse BGP session data from devices"
-                ret.errors.append(msg)
-                log.warning(msg)
-                job.event(msg, severity="WARNING")
-                continue
             for device_name, host_sessions in wdata["result"].items():
                 if device_name in ret.resources_unsupported:
                     continue
