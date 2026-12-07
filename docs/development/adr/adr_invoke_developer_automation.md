@@ -351,7 +351,8 @@ authoritative per-file results.
 | `docker-tests-fakenos` | `fakenos-service-tests` | `fakenos` | Reuse. |
 | `docker-tests-containerlab` | `containerlab-service-tests` | `containerlab` | Reuse. |
 | `docker-tests-workflow` | `workflow-service-tests` | `workflow` | Reuse. |
-| `docker-tests-agent` | `agent-tests` | `clientagent` | Reuse. |
+| `docker-tests-client-agent` | `client-agent-tests` | `clientagent` | Client profile tests. |
+| `docker-tests-agent-service` | `agent-service-tests` | `agentservice` | Agent worker tests. |
 | `docker-tests-fastmcp` | `fastmcp-service-tests` | `fastmcp` | Reuse. |
 | `docker-tests-fastapi` | `fastapi-service-tests` | `fastapi` | Reuse. |
 | `docker-tests-filesharing` | `filesharing-service-tests` | `filesharing` | Add runner. |

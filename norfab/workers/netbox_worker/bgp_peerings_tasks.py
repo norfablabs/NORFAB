@@ -2320,6 +2320,32 @@ class NetboxBgpPeeringsTasks:
             ipaddress.ip_network(str(pfx), strict=False) for pfx in ignore_peer_ranges
         ]
 
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
+        if kwargs:
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.failed = True
+            return ret
+        devices = sorted(set(nornir_hosts))
+
         # Validate BGP plugin
         job.event(f"validating NetBox BGP plugin for '{instance}'")
         if not self.has_plugin("netbox_bgp", instance, strict=True):
@@ -2331,29 +2357,11 @@ class NetboxBgpPeeringsTasks:
 
         # Validate VRF custom field
         job.event("validating BGP session VRF custom field")
+
         nb = self._get_pynetbox(instance, branch=branch, job=job)
         vrf_custom_field = _resolve_vrf_custom_field(
             vrf_custom_field, nb, job, self.name
         )
-
-        # Source additional devices from Nornir filters
-        if kwargs:
-            job.event("resolving devices from Nornir filters")
-            nornir_hosts = self.get_nornir_hosts(kwargs, timeout)
-            for host in nornir_hosts:
-                if host not in devices:
-                    devices.append(host)
-            job.event(
-                f"resolved {len(nornir_hosts)} device(s) from Nornir filters, "
-                f"{len(devices)} total device(s) selected"
-            )
-
-        if not devices:
-            msg = "no devices specified"
-            job.event(msg, severity="ERROR")
-            ret.errors.append(msg)
-            ret.failed = True
-            return ret
 
         log.info(
             f"{self.name} - Sync BGP peerings: processing {len(devices)} device(s) in '{instance}'"
@@ -2438,31 +2446,40 @@ class NetboxBgpPeeringsTasks:
         nb_session_count = sum(len(sessions) for sessions in normalised_nb.values())
         job.event(f"normalised {nb_session_count} NetBox BGP session(s)")
 
+        ret.resources_unsupported = sorted(
+            {
+                device
+                for wdata in parse_data.values()
+                for device in wdata["resources_unsupported"]
+            }
+        )
         live_sessions = {}
-        failed_devices = set()
-        for wname, wdata in (parse_data or {}).items():
+        for wname, wdata in parse_data.items():
             ret.messages.extend(wdata["messages"])
-            ret.resources_unsupported.extend(wdata["resources_unsupported"])
-            resources_failed = wdata.get("resources_failed") or []
-            if resources_failed:
-                failed_devices.update(resources_failed)
-                ret.resources_failed = sorted(
-                    set(ret.resources_failed) | set(resources_failed)
-                )
+            ret.resources_failed.extend(wdata["resources_failed"])
+            reportable_failures = set(wdata["resources_failed"]).difference(
+                ret.resources_unsupported
+            )
+            if wdata["failed"]:
                 msg = (
-                    f"{wname} failed to fetch BGP session data from devices "
-                    f"{', '.join(sorted(resources_failed))}"
+                    f"{wname} - failed parse BGP peerings job for devices "
+                    f"{', '.join(sorted(reportable_failures)) or 'unknown'}"
                 )
-                job.event(msg, severity="ERROR")
-                log.error(f"{self.name} - {msg}")
-                ret.errors.append(msg)
-            if wdata.get("failed"):
-                msg = f"{wname} - failed to parse BGP session data from devices"
                 ret.errors.append(msg)
                 log.warning(msg)
                 job.event(msg, severity="WARNING")
                 continue
-            for device_name, host_sessions in (wdata.get("result") or {}).items():
+            if reportable_failures:
+                msg = (
+                    f"{wname} failed to fetch BGP session data from devices "
+                    f"{', '.join(sorted(reportable_failures))}"
+                )
+                job.event(msg, severity="ERROR")
+                log.error(f"{self.name} - {msg}")
+                ret.errors.append(msg)
+            for device_name, host_sessions in wdata["result"].items():
+                if device_name in ret.resources_unsupported:
+                    continue
                 sessions = live_sessions.setdefault(device_name, [])
                 for session in host_sessions:
                     remote_range = session.get("remote_address_range")
@@ -2480,23 +2497,23 @@ class NetboxBgpPeeringsTasks:
                         )
                     sessions.append(session)
 
-        ret.resources_unsupported = sorted(set(ret.resources_unsupported))
         # Exit successfully when no selected device has a matching parser.
         if not ret.errors and set(devices).issubset(ret.resources_unsupported):
+            ret.resources_failed = sorted(set(ret.resources_failed))
             return ret
         # A device without a live reply cannot contribute deletion candidates.
         for device_name in sorted(normalised_nb.keys() - live_sessions.keys()):
             normalised_nb.pop(device_name)
             if (
                 device_name in ret.resources_unsupported
-                or device_name in failed_devices
+                or device_name in ret.resources_failed
             ):
                 continue
             msg = f"{device_name} - no live BGP session data returned"
             ret.errors.append(msg)
             job.event(msg, severity="ERROR")
-            failed_devices.add(device_name)
-        ret.resources_failed = sorted(failed_devices)
+            ret.resources_failed.append(device_name)
+        ret.resources_failed = sorted(set(ret.resources_failed))
         if not live_sessions:
             ret.failed = True
             return ret
@@ -2642,7 +2659,7 @@ class NetboxBgpPeeringsTasks:
             f"normalised {live_session_count} live BGP session(s) after applying filters"
         )
 
-        for device_name in failed_devices:
+        for device_name in ret.resources_failed:
             normalised_nb.pop(device_name, None)
 
         for device_name, sessions in normalised_live.items():

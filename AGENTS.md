@@ -8,10 +8,8 @@
 - Validate data at the appropriate boundary; avoid repeating checks deeper in the implementation.
 - Keep task Google-style docstrings accurate. Document every argument, the result, important behavior, limitations, and relevant errors.
 - Start logging and `job.event` messages with lowercase letters. Use `severity` for event severity.
-- Fix spelling mistakes in docstrings, comments, and variable names you change.
-- Store temporary ad hoc plans, review reports, and working notes under ignored `private/`. Durable Spec Kit artifacts follow the feature layout below; do not create unrelated root-level `tasks/`, `plans/`, or `reports/` folders.
-
-- Store all Spec Kit feature artifacts together under `docs/development/specs/<NNN-feature-name>/`: `spec.md`, `plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `contracts/`, `checklists/requirements.md`, and `tasks.md` when generated. Keep the specification and quality checklist separate. Set `.specify/feature.json` `feature_directory` to this folder and use the standard artifact paths. Link the feature design/specification (`spec.md`) from `mkdocs.yml`. State acceptance and implementation status explicitly; acceptance does not imply implementation. Use ADRs for separate architecture decisions, not as substitutes for Spec Kit feature artifacts.
+- Store temporary ad hoc plans, review reports, and working notes under ignored `private/`. Do not create unrelated root-level `tasks/`, `plans/`, or `reports/` folders.
+- Store all Spec Kit feature artifacts together under `docs/development/specs/<NNN-feature-name>/`: `spec.md`, `plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `contracts/`, `checklists/requirements.md`, and `tasks.md` when generated. 
 
 ## Repository Map
 
@@ -33,11 +31,9 @@ Workers extend `NFPWorker`; `@task` exposes methods to clients. Worker plugins a
 
 ## Testing
 
-Follow [NORFAB Developing and Testing Framework](docs/development/norfab_developing_and_testing_framework.md) when writing or running tests:
+ALWAYS read and follow [tests/AGENTS.md](tests/AGENTS.md) before writing, modifying, reviewing, or running tests.
 
-- Always use integration tests through the public client interface when possible, integeation tests are preferred
-- Keep tests small and focused. Extend related tests; add a dedicated test when existing tests are unrelated.
-- Run commands from the repository root; use the guide for suite selection, build options, and reports.
+Follow the [NORFAB Developing and Testing Framework](docs/development/norfab_developing_and_testing_framework.md) when writing or running tests for extra context not covered in [tests/AGENTS.md](tests/AGENTS.md)
 
 ### Netbox Test Data
 

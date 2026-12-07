@@ -13,6 +13,21 @@ Use it to check interface health, investigate a reported fault or summarize
 verification results. Include device names, the checks you want and the evidence
 you expect in the answer.
 
+```mermaid
+flowchart LR
+    Caller[Your client or scheduled job] <-->|Submit job and receive result| Broker
+    subgraph NorFab[NorFab infrastructure]
+        Broker[NorFab broker] <-->|Agent job and result| Worker[Agent harness in a dedicated worker process]
+        Worker <-->|Tool requests and results| Broker
+        Broker <-->|Jobs and results| Nornir[Nornir workers]
+        Broker <-->|Jobs and results| Netbox[Netbox workers]
+        Broker <-->|File requests and results| Files[File Sharing workers]
+    end
+    Worker <-->|Prompts and responses| WorkerLLM[LLM - local or hosted]
+```
+
+The examples use the `interface-check` profile from [Agent Worker Inventory](services_agent_service_inventory.md#custom-agent-definitions).
+
 ## Get started
 
 Install the service on the agent worker host:
@@ -24,7 +39,7 @@ pip install "norfab[agentservice]"
 Choose a model that supports tool calls and configure an
 [agent worker](services_agent_service_inventory.md#worker-configuration).
 The service includes the Ollama provider; other
-[providers](../../clients/clients_agent.md#profile-settings) need their package
+[providers](../../clients/define_an_agent.md#configure-the-model) need their package
 and credentials. Interface examples also need a running Nornir service with the
 target devices in its inventory.
 
@@ -33,7 +48,7 @@ target devices in its inventory.
 === "CLI"
 
     ```bash
-    nf# agent invoke workers agent-worker-1 instructions "Inspect interfaces on r1. Report down interfaces and error counters, include the commands and evidence, and do not change configuration."
+    nf# agent invoke workers agent-worker-1 agent-profile interface-check instructions "Inspect interfaces on r1. Report down interfaces and error counters, include the commands and evidence, and do not change configuration."
     ```
 
 === "Python"
@@ -48,6 +63,7 @@ target devices in its inventory.
             task="invoke",
             workers="agent-worker-1",
             kwargs={
+                "agent_profile": "interface-check",
                 "instructions": (
                     "Inspect interfaces on r1. Report down interfaces and error "
                     "counters, include the commands and evidence, and do not "

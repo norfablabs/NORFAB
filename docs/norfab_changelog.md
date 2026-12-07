@@ -1,4 +1,60 @@
-# 0.26.10
+# 0.26.10 (draft)
+
+## BUGS
+
+1. Fixed Netbox `sync_device_interfaces` updates failing when a cabled interface still has its manual `mark_connected` flag set. Sync clears the flag in the same update.
+2. Fixed Netbox `sync_device_interfaces` to clear tagged VLAN assignments when changing an interface to access mode.
+3. Netbox `sync_bgp_asn` preserves parser-reported failures and reports unsupported devices as skips, including devices reported in both lists.
+4. Netbox `sync_bgp_community` preserves parser-reported failures and reports unsupported devices as skips, including devices reported in both lists.
+5. Netbox `sync_device_interfaces` preserves parser-reported failures and reports devices without an interface configuration parser as skips, including devices reported in both lists.
+6. Netbox `sync_vrfs` preserves parser-reported failures and reports unsupported devices as skips, including devices reported in both lists.
+7. Netbox `sync_device_interfaces` reports missing parent and LAG interfaces and skips those relationship updates.
+8. Netbox `sync_vlans` preserves parser-reported failures and reports unsupported devices as skips, including devices reported in both lists.
+9. Netbox `sync_device_inventory` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+10. Netbox `sync_device_ip` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+11. Netbox `sync_device_prefixes` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+12. Netbox `sync_mac_addresses` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+13. Netbox `sync_vrrp` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+14. Netbox `sync_vrfs` reports every failed parser worker, including workers that report device failures.
+15. Netbox `sync_device_interfaces` includes failed interface-status parser workers in its returned errors.
+16. Netbox `sync_bgp_peerings` skips unsupported devices without generating an additional per-device error, even when the parser also reports them as failed.
+17. Netbox `sync_all` forwards each stage's errors and messages unchanged and reports unsupported devices through the per-stage results.
+18. Netbox `check_device_sync` forwards each stage's errors and messages unchanged and returns `None` for devices the stage reports as failed or unsupported.
+
+## CHANGES
+
+1. NorFab now requires Python 3.11 or later.
+2. NorFab uses Deep Agents as its shared client and worker agent runtime.
+3. Named client agent profiles inherit only model settings and guardrails from the default profile.
+4. Deep Agents filesystem tools replace the NorFab `fs_*` tools and `tools.filesystem` setting. Files are stored with the agent conversation.
+5. Deep Agents handles `SKILL.md` metadata during skill discovery.
+6. Agent RAG uses LangChain for document loading, chunking, embeddings, and retrieval. NorFab replaces legacy Qdrant collections on first use and indexes the configured sources.
+7. Agent service invocations use `agent_file` for definition URLs and `name` for agent name overrides.
+8. Agents discover NorFab tasks only when permitted by `tools.norfab_services` rules. Use `service` and `tasks` patterns in place of the previous boolean setting.
+
+## ENHANCEMENTS
+
+1. Netbox `sync_device_ip` reports each IP skipped because its interface is missing and directs users to run interface sync.
+2. Client agent profiles resolve relative definition paths from the inventory directory.
+3. Agent service installations include the FastEmbed and Qdrant dependencies needed for RAG.
+4. RAG-enabled agents use separate on-disk Qdrant databases keyed by profile on both the client and worker.
+5. NFCLI `/list-tools` includes native Deep Agents tools.
+6. Netbox sync users can combine explicit device names with Nornir filters and see which requested devices are skipped before live collection.
+7. Netbox sync results identify failed parser workers and list affected devices when available, even when other devices return usable data.
+
+## FEATURES
+
+1. Define agents in Markdown with YAML frontmatter for settings and a Markdown body for the system prompt. Load local profiles with `from_markdown_file` or invoke published definitions by URL.
+2. Select named tools from shared YAML files with `tool_imports`.
+3. Declare File Sharing `SKILL.md` files that agents can read on demand.
+4. Set per-request character limits for input and final answers and a limit for the main agent's tool calls, including skill reads and delegation calls.
+5. Select agents by inventory profile or published file and override their names to use separate conversation and RAG storage.
+6. **HTTP and HTTPS file downloads.** Clients and workers can fetch files and load agent definitions directly from web URLs.
+
+---
+
+# 0.26.9
+>>>>>>> ee24a3c51f7698c27ecad0ed26cc913011b4d263
 
 ## BUGS
 

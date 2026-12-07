@@ -4,6 +4,8 @@ import socket
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit
 from unittest.mock import Mock
@@ -1593,6 +1595,36 @@ class TestClientMessaging:
 
 
 class TestClientFileTransfer:
+    def test_http_download_from_client_and_worker(
+        self, transfer_client: tuple[NFPClient, Path], tmp_path: Path
+    ) -> None:
+        client, _ = transfer_client
+        (tmp_path / "config.txt").write_bytes("café".encode())
+        handler = partial(SimpleHTTPRequestHandler, directory=tmp_path)
+        with HTTPServer(("127.0.0.1", 0), handler) as server:
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                url = f"http://127.0.0.1:{server.server_port}/config.txt"
+                before = set(client.job_futures)
+                results = client.fetch_file([f" {url} ", url + ".missing", url], read=True)
+                assert [r["status"] for r in results] == ["200", "500", "200"]
+                assert [r["content"] for r in results] == ["café", None, "café"]
+                assert set(client.job_futures) == before
+                reply = client.run_job(
+                    "workflow",
+                    "receive_file",
+                    workers=["transfer-a"],
+                    kwargs={"url": f" {url} "},
+                )["transfer-a"]
+                assert not reply["failed"], reply
+                saved = Path(reply["result"])
+                assert saved.name == "config.txt"
+                assert saved.read_bytes() == (tmp_path / saved.name).read_bytes()
+            finally:
+                server.shutdown()
+                thread.join()
+
     @pytest.mark.parametrize("content", [b"", bytes(range(256)) * 3])
     def test_upload_and_fetch(
         self, transfer_client: tuple[NFPClient, Path], tmp_path: Path, content: bytes

@@ -1,0 +1,9 @@
+name: sample-echo-yaml
+system_prompt: |
+
+  Call echo and report the result.
+tool_imports:
+  - from: nf://agents/sample_tools.yaml
+    select: [echo]
+guardrails:
+  max_tool_calls: 1

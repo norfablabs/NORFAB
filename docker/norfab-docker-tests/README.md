@@ -135,7 +135,8 @@ docker/norfab-docker-tests/
   workflow-service-tests/
     .env
     __norfab__/       # writable runtime output
-  agent-tests/
+  client-agent-tests/
+  agent-service-tests/
     .env
     __norfab__/       # writable runtime output
   fastmcp-service-tests/
@@ -210,7 +211,8 @@ Run other service-marked tests:
 docker compose run --rm fakenos-service-tests
 docker compose run --rm containerlab-service-tests
 docker compose run --rm workflow-service-tests
-docker compose run --rm agent-tests
+docker compose run --rm client-agent-tests
+docker compose run --rm agent-service-tests
 docker compose run --rm fastmcp-service-tests
 docker compose run --rm fastapi-service-tests
 docker compose run --rm filesharing-service-tests
@@ -250,7 +252,8 @@ netbox-service-tests   -m netbox
 fakenos-service-tests  -m fakenos
 containerlab-service-tests -m containerlab
 workflow-service-tests -m workflow
-agent-tests            -m clientagent
+client-agent-tests     -m clientagent
+agent-service-tests    -m agentservice
 fastmcp-service-tests  -m fastmcp
 fastapi-service-tests  -m fastapi
 filesharing-service-tests -m filesharing
@@ -340,8 +343,10 @@ docker compose run --rm containerlab-service-tests -m "containerlab and containe
 docker compose run --rm workflow-service-tests tests/services/workflow/test_run.py
 docker compose run --rm workflow-service-tests -m "workflow and workflow_run"
 
-docker compose run --rm agent-tests tests/clients/agent/test_client_agent.py
-docker compose run --rm agent-tests -m clientagent
+docker compose run --rm client-agent-tests tests/clients/agent/test_client_agent.py
+docker compose run --rm agent-service-tests tests/services/agent/test_worker.py
+docker compose run --rm client-agent-tests
+docker compose run --rm agent-service-tests
 
 docker compose run --rm fastmcp-service-tests tests/services/fastmcp/test_tools.py
 docker compose run --rm fastmcp-service-tests -m "fastmcp and fastmcp_get_tools"
@@ -414,8 +419,10 @@ docker/norfab-docker-tests/workflow-service-tests/
   __norfab__/files/
   __norfab__/logs/
 
-docker/norfab-docker-tests/agent-tests/
-  __norfab__/artifacts/agent-junit.xml
+docker/norfab-docker-tests/client-agent-tests/
+  __norfab__/artifacts/client-agent-junit.xml
+docker/norfab-docker-tests/agent-service-tests/
+  __norfab__/artifacts/agent-service-junit.xml
   __norfab__/files/
   __norfab__/logs/
 
@@ -484,7 +491,8 @@ rm -rf netbox-service-tests/__norfab__/*
 rm -rf fakenos-service-tests/__norfab__/*
 rm -rf containerlab-service-tests/__norfab__/*
 rm -rf workflow-service-tests/__norfab__/*
-rm -rf agent-tests/__norfab__/*
+rm -rf client-agent-tests/__norfab__/*
+rm -rf agent-service-tests/__norfab__/*
 rm -rf fastmcp-service-tests/__norfab__/*
 rm -rf fastapi-service-tests/__norfab__/*
 rm -rf distributed-basic/client/__norfab__/*

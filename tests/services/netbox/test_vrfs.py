@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from norfab.models import Result
 from norfab.workers.netbox_worker.netbox_worker import NetboxWorker
 from norfab.workers.netbox_worker.vrf_tasks import NetboxVrfsTasks
 from tests.services.netbox.common import get_pynetbox
@@ -216,10 +217,7 @@ class TestSyncVrfs:
             ),
             client=SimpleNamespace(
                 run_job=lambda *args, **kwargs: {
-                    "nornir-test": {
-                        "failed": False,
-                        "result": {self.DEVICE_1: records},
-                    }
+                    "nornir-test": Result(result={self.DEVICE_1: records}).model_dump()
                 }
             ),
         )
@@ -282,7 +280,7 @@ class TestSyncVrfs:
         finally:
             device.delete()
 
-    def test_vrf_collection_failure_takes_precedence_over_unsupported(self) -> None:
+    def test_vrf_preserves_collection_failure_for_unsupported_device(self) -> None:
         self.nb = Mock()
         self.nb.dcim.devices.filter.return_value = [
             SimpleNamespace(name="failed-device"),
@@ -292,13 +290,13 @@ class TestSyncVrfs:
         worker = self._stub_worker([], plugin_installed=False)
         worker.client.run_job = Mock(
             return_value={
-                "worker-one": {
-                    "resources_unsupported": ["failed-device", "unsupported-device"],
-                },
-                "worker-two": {
-                    "failed": True,
-                    "resources_failed": ["failed-device"],
-                },
+                "worker-one": Result(
+                    result={},
+                    resources_unsupported=["failed-device", "unsupported-device"],
+                ).model_dump(),
+                "worker-two": Result(
+                    failed=True, resources_failed=["failed-device"]
+                ).model_dump(),
             }
         )
 
@@ -310,8 +308,12 @@ class TestSyncVrfs:
         )
 
         assert result.failed
+        assert result.errors == [
+            "worker 'worker-two' failed to collect live VRF data",
+            "no usable live VRF data",
+        ]
         assert result.resources_failed == ["failed-device"]
-        assert result.resources_unsupported == ["unsupported-device"]
+        assert result.resources_unsupported == ["failed-device", "unsupported-device"]
         assert result.result == result.diff == {}
 
     def test_shared_vrf_reports_only_the_device_with_drift(self) -> None:
@@ -382,7 +384,9 @@ class TestSyncVrfs:
                 None, source, current
             ),
             client=SimpleNamespace(
-                run_job=lambda *args, **kwargs: {"worker": {"result": live}}
+                run_job=lambda *args, **kwargs: {
+                    "worker": Result(result=live).model_dump()
+                }
             ),
         )
         job = SimpleNamespace(event=Mock())
@@ -517,16 +521,15 @@ class TestSyncVrfs:
             worker.client,
             "run_job",
             return_value={
-                "worker": {
-                    "result": live,
-                    "resources_failed": ["leaf-b", "leaf-b", "outside-selection"],
-                }
+                "worker": Result(
+                    result=live, resources_failed=["leaf-b", "outside-selection"]
+                ).model_dump()
             },
         ):
             collected = NetboxVrfsTasks.sync_vrfs(
                 worker, job, devices=["leaf-a", "leaf-b"], dry_run=True
             )
-        assert collected.resources_failed == ["leaf-b"]
+        assert collected.resources_failed == ["leaf-b", "outside-selection"]
 
         vrf.custom_fields["devices"] = [{"id": 2}]
         membership = NetboxVrfsTasks.sync_vrfs(

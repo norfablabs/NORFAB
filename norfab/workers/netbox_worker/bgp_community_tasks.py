@@ -93,7 +93,10 @@ class NetboxBgpCommunityTasks:
             **kwargs: Nornir FFun host filters.
 
         Returns:
-            Result: Per-device route-target and BGP community synchronization actions.
+            Result: Per-device route-target and BGP community synchronization actions,
+                failures in ``resources_failed``, and skipped devices in
+                ``resources_unsupported``. A device reported by the parser in both
+                lists appears in both.
         """
         devices = list(devices or [])
         instance = instance or self.default_instance
@@ -112,6 +115,32 @@ class NetboxBgpCommunityTasks:
         job.event(msg)
         log.info(f"{self.name} - {msg}")
 
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
+        if kwargs:
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.failed = True
+            return ret
+        devices = sorted(set(nornir_hosts))
+
         msg = f"validating NetBox BGP plugin for '{instance}'"
         job.event(msg)
         log.info(f"{self.name} - {msg}")
@@ -125,20 +154,6 @@ class NetboxBgpCommunityTasks:
             log.warning(f"{self.name} - {msg}")
 
         nb = self._get_pynetbox(instance, branch=branch, job=job)
-
-        if kwargs:
-            msg = "resolving devices from Nornir filters"
-            job.event(msg)
-            log.info(f"{self.name} - {msg}")
-            devices.extend(self.get_nornir_hosts(kwargs, timeout))
-        devices = sorted(set(devices))
-        if not devices:
-            msg = "no devices specified"
-            job.event(msg, severity="ERROR")
-            log.error(f"{self.name} - {msg}")
-            ret.errors.append(msg)
-            ret.failed = True
-            return ret
 
         netbox_devices = {
             device.name: device
@@ -203,29 +218,35 @@ class NetboxBgpCommunityTasks:
         observations = {}
         identities = {community_type: {} for community_type in endpoints}
         reported_failures = set()
-        unsupported = set()
+        unsupported = {
+            device
+            for worker_data in parsed.values()
+            for device in worker_data["resources_unsupported"]
+        }
+        ret.resources_unsupported = sorted(unsupported)
         parsed_count = 0
         for worker_name, worker_data in parsed.items():
             ret.messages.extend(worker_data.get("messages") or [])
-            unsupported.update(worker_data.get("resources_unsupported") or [])
-            failures = (
-                set(worker_data.get("resources_failed") or []) & netbox_devices.keys()
-            )
-            if failures:
-                reported_failures.update(failures)
+            failures = set(worker_data.get("resources_failed") or [])
+            reported_failures.update(failures)
+            failed_devices = (failures & netbox_devices.keys()) - unsupported
+            if worker_data["failed"]:
+                msg = (
+                    f"{worker_name} - failed parse BGP communities job for devices "
+                    f"{', '.join(sorted(failed_devices)) or 'unknown'}"
+                )
+                ret.errors.append(msg)
+                log.warning(msg)
+                job.event(msg, severity="WARNING")
+                continue
+            if failed_devices:
                 msg = (
                     f"{worker_name} failed to fetch BGP community data from devices "
-                    f"{', '.join(sorted(failures))}"
+                    f"{', '.join(sorted(failed_devices))}"
                 )
                 job.event(msg, severity="ERROR")
                 log.error(f"{self.name} - {msg}")
                 ret.errors.append(msg)
-            if worker_data.get("failed"):
-                msg = f"worker '{worker_name}' failed to collect BGP communities"
-                job.event(msg, severity="ERROR")
-                log.error(f"{self.name} - {msg}")
-                ret.errors.append(msg)
-                continue
             records_by_device = worker_data.get("result")
             if not isinstance(records_by_device, dict):
                 msg = f"worker '{worker_name}' returned malformed community data"
@@ -234,7 +255,11 @@ class NetboxBgpCommunityTasks:
                 ret.errors.append(msg)
                 continue
             for device, records in records_by_device.items():
-                if device not in netbox_devices or device in failures:
+                if (
+                    device not in netbox_devices
+                    or device in failures
+                    or device in unsupported
+                ):
                     continue
                 if not isinstance(records, list):
                     msg = f"device '{device}' community result is not a list"
@@ -285,20 +310,18 @@ class NetboxBgpCommunityTasks:
                     if name:
                         names.add(name)
 
-        unsupported &= netbox_devices.keys()
-        ret.resources_unsupported = sorted(unsupported - reported_failures)
-        # Exit successfully when no selected device has a matching parser.
-        if not ret.errors and set(devices).issubset(ret.resources_unsupported):
-            return ret
-        missing = (
-            netbox_devices.keys() - observations.keys() - set(ret.resources_unsupported)
-        )
+        missing = netbox_devices.keys() - observations.keys() - unsupported
         for device in sorted(missing - reported_failures):
             msg = f"device '{device}' is missing a live community result"
             job.event(msg, severity="ERROR")
             log.error(f"{self.name} - {msg}")
             ret.errors.append(msg)
-        ret.resources_failed.extend(sorted(missing))
+        ret.resources_failed = sorted(
+            set(ret.resources_failed) | reported_failures | missing
+        )
+        # Exit successfully when no selected device has a matching parser.
+        if not ret.errors and set(devices).issubset(unsupported):
+            return ret
         if not observations:
             ret.failed = True
             return ret

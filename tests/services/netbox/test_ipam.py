@@ -1666,6 +1666,44 @@ class TestSyncDeviceIP:
     # Filter scenarios                                                     #
     # ------------------------------------------------------------------ #
 
+    @pytest.mark.parametrize(
+        ("ip_filter", "addresses"),
+        [
+            (None, ["10.83.4.1/32", "2001:83ef:10:4::1/128"]),
+            ("10.83.4.1", ["10.83.4.1/32"]),
+        ],
+    )
+    def test_sync_device_ip_missing_interface(
+        self, nfclient: Any, ip_filter: str | None, addresses: list[str]
+    ) -> None:
+        device = self.FAKENOS_SPINE1
+        interface = "MissingLoopback10"
+        result = self._sync(
+            nfclient,
+            [device],
+            dry_run=True,
+            interface_map=[
+                {
+                    "device_name": device,
+                    "device_type": "*",
+                    "match": "Loopback10",
+                    "replace": interface,
+                }
+            ],
+            filter_by_name=interface,
+            filter_by_ip=ip_filter,
+        )
+        assert result
+        for res in result.values():
+            assert not res["failed"], res["errors"]
+            assert not res["diff"][device]["create"]
+            messages = [msg for msg in res["messages"] if msg.startswith("skipping IP ")]
+            assert sorted(messages) == sorted(
+                f"skipping IP {address} on {device} because interface {interface} "
+                "is missing from NetBox. Run interface sync to create the interface."
+                for address in addresses
+            )
+
     def test_sync_device_ip_interface_map(self, nfclient):
         """Map the live name before filtering and NetBox interface lookup."""
         device = self.FAKENOS_SPINE1

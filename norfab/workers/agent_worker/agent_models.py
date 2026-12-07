@@ -43,9 +43,13 @@ class InvokeInput(BaseModel, use_enum_values=True, populate_by_name=True):
         ...,
         description="Instructions to send to the agent",
     )
-    name: StrictStr = Field(
-        "NorFab",
-        description="Agent profile name or URL",
+    # The name identifies the agent instance while the selectors choose its definition.
+    name: StrictStr | None = Field(None, description="Override the agent name")
+    agent_profile: StrictStr | None = Field(
+        None, alias="agent-profile", description="Agent profile in worker inventory"
+    )
+    agent_file: StrictStr | None = Field(
+        None, alias="agent-file", description="Published agent definition URL"
     )
     verbose_result: StrictBool = Field(
         False,

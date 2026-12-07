@@ -47,9 +47,22 @@ Choose a model that supports tool calls:
 
 `default_llm` supplies the model for the default `NorFab` agent and custom
 agents that omit `llm`. See the
-[provider list](../../clients/clients_agent.md#profile-settings) for other options.
+[provider list](../../clients/define_an_agent.md#configure-the-model) for other options.
 
 ## Custom agent definitions
+
+Enable `rag` in a definition to search local runbooks on the worker. Relative
+source paths resolve from the worker's inventory directory. The worker stores
+each profile's Qdrant database separately under its runtime `rag/` directory.
+On first use after upgrading, the worker replaces the profile's legacy collection
+and rebuilds it from its configured sources.
+Set a distinct `name` in each definition to select its profile. Profile names
+must contain only ASCII letters, digits, hyphens, and underscores. Definitions
+loaded directly require a name in the call or in their contents.
+
+Use `agent_file` in Python or `agent-file` in NFCLI to load a published agent
+definition. See [Define An Agent](../../clients/define_an_agent.md) for YAML and
+Markdown examples, shared tools, and skills.
 
 Save the following file where your File Sharing service publishes
 `nf://agents/interface_check.yaml`. It gives the agent one tool for reading
@@ -57,13 +70,12 @@ interface state, with the command fixed in the definition. Adjust the command
 for your device platform.
 
 ```yaml title="agents/interface_check.yaml"
-name: Interface Check
+name: interface-check
 system_prompt: |
   Check interfaces on the requested devices.
   Report down interfaces and error counters with supporting evidence.
   State which checks could not be completed.
 tools:
-  norfab_services: false
   inspect_interfaces:
     description: Read interface details from selected devices.
     input_schema:
@@ -85,7 +97,7 @@ Run the same check whenever needed:
 === "CLI"
 
     ```bash
-    nf# agent invoke workers agent-worker-1 name nf://agents/interface_check.yaml instructions "Check interfaces on r1 and r2. Summarize problems by device."
+    nf# agent invoke workers agent-worker-1 agent-file nf://agents/interface_check.yaml name interface-check instructions "Check interfaces on r1 and r2. Summarize problems by device."
     ```
 
 === "Python"
@@ -100,7 +112,8 @@ Run the same check whenever needed:
             task="invoke",
             workers="agent-worker-1",
             kwargs={
-                "name": "nf://agents/interface_check.yaml",
+                "agent_file": "nf://agents/interface_check.yaml",
+                "name": "interface-check",
                 "instructions": (
                     "Check interfaces on r1 and r2. Summarize problems by device."
                 ),
@@ -110,32 +123,24 @@ Run the same check whenever needed:
             print(worker, response["result"])
     ```
 
-The `name` task argument accepts `NorFab` or an `nf://` or `git://` definition URL.
+Use `agent_profile` to select an entry under `agent_profiles` in worker
+inventory, or `agent_file` to load a published YAML or Markdown definition.
+In NFCLI, use `agent-profile` or `agent-file`. Supply one selector. With
+neither selector, the worker uses the built-in `NorFab` definition.
+
+```yaml
+agent_profiles:
+  interface-check:
+    system_prompt: Review interface health and report the evidence.
+    tools:
+      norfab_services:
+        - service: nornir
+          tasks: [cli]
+```
+
+The call's `name` takes precedence over the inventory key and the name
+declared in the definition. A directly loaded definition must supply a name
+in the call or in its contents. Pass the definition URL in `agent_file`.
 Each invocation starts fresh; include device scope and relevant context every time.
 
-| Definition field | Use |
-| --- | --- |
-| `name` | Optional display name. |
-| `system_prompt` | Instructions used on every request. Omit to use the default network automation prompt. |
-| `llm` | Optional model settings for this agent. A nonempty mapping replaces `default_llm` completely. |
-| `tools.norfab_services` | Defaults to `true`. Set `false` to use only the named tools in your definition. |
-| Other `tools` entries | Named tools, as in the example above. |
-
-### Tool definitions
-
-Client profiles and worker definitions use the same tool format.
-
-| Field | Use |
-| --- | --- |
-| `description` | Explain when the model should use the tool. |
-| `input_schema` | JSON Schema describing the arguments the model can supply. Omit for a tool with no arguments. |
-| `norfab.service` | Service to call. If omitted, include a `service` argument in the tool schema. |
-| `norfab.task` | Task to execute. |
-| `norfab.kwargs` | Fixed task arguments. These override model-supplied values with the same names. |
-| `norfab.job_data` | Names of model arguments to pass inside task `job_data`, for example template variables. |
-
-Native discovery adds the tasks available when the agent starts, except tasks
-excluded from agents. To add discovered tasks alongside custom tools, omit
-`norfab_services: false`. Filesystem tools require explicit `tools.filesystem: true`.
-Tool calls use the client's default worker selection; device filters such as `FB`
-belong in task arguments.
+Tool calls use the client's default worker selection. Pass device filters such as `FB` in task arguments.

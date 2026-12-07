@@ -159,12 +159,20 @@ SUITES = {
             "base": "workflow",
         },
     },
-    "agent": {
-        "service": "agent-tests",
+    "client-agent": {
+        "service": "client-agent-tests",
         "tests": "tests/clients/agent",
         "marker": "clientagent",
         "containers": {
             "base": "clientagent",
+        },
+    },
+    "agent-service": {
+        "service": "agent-service-tests",
+        "tests": "tests/services/agent",
+        "marker": "agentservice",
+        "containers": {
+            "base": "agentservice",
         },
     },
     "fastmcp": {

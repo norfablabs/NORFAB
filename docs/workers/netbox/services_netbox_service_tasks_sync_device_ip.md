@@ -61,6 +61,10 @@ reuse.
 
 Devices without an interface parser are listed in `resources_unsupported`.
 
+If a mapped interface is missing from Netbox, the task returns one warning in
+`messages` for each eligible IP it skips. Run `sync_device_interfaces` with
+the same interface map to create the interface, then rerun IP sync.
+
 Both dry-run and live-run modes return the same per-device structure keyed by device name:
 
 ```json

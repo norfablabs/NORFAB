@@ -16,8 +16,14 @@ client:
         provider: openrouter
         api_key: '{{ env.get("OPENROUTER_API_KEY") }}'
         model: openrouter/free
+        timeout: 30
+        max_retries: 0
     interfaces_check_agent:
       from_yaml_file: ./agents/client_agent_interface_health_checker.yaml
+    sample_echo_yaml:
+      from_yaml_file: ./agents/sample_echo.yaml
+    sample_echo_markdown:
+      from_markdown_file: ./agents/sample_echo.md
         
 hooks:
   exit:

@@ -580,6 +580,8 @@ class NetboxVlansTasks:
             Result: Per-device created, updated, deleted and in_sync references.
                 Diff contains per-device VLAN actions by scope and interface field changes.
                 Devices without a VLAN parser are listed in ``resources_unsupported``.
+                Devices reported by the parser in both resource lists are skipped
+                and also appear in ``resources_failed``.
         """
         instance = instance or self.default_instance
         ret = Result(
@@ -592,19 +594,33 @@ class NetboxVlansTasks:
         message = f"starting VLAN sync using NetBox instance '{instance}'"
         job.event(message)
         log.info(message)
-        nb = self._get_pynetbox(instance, branch=branch, job=job)
-        # Combine explicit devices and host filters without processing duplicates.
-        selected_devices = set(devices or [])
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
         if kwargs:
-            selected_devices.update(self.get_nornir_hosts(kwargs, timeout))
-        devices = sorted(selected_devices)
-        if not devices:
-            message = "no devices specified"
-            job.event(message, severity="ERROR")
-            log.error(message)
-            ret.errors.append(message)
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
             ret.failed = True
             return ret
+        devices = sorted(set(nornir_hosts))
+
+        nb = self._get_pynetbox(instance, branch=branch, job=job)
         # Prepare VID filters and mapping rules before collecting device data.
         selected_vids = set()
         for value in filter_by_vlan_ids or []:
@@ -671,34 +687,47 @@ class NetboxVlansTasks:
             timeout=timeout,
             kwargs={"get": "vlans", "FL": sorted(nb_devices)},
         )
+        ret.resources_unsupported = sorted(
+            {
+                device
+                for response in parsed.values()
+                for device in response["resources_unsupported"]
+            }
+        )
         live_by_device = {}
         for worker, response in parsed.items():
-            ret.resources_unsupported.extend(response["resources_unsupported"])
-            resources_failed = response.get("resources_failed") or []
-            if resources_failed:
-                ret.resources_failed = sorted(
-                    set(ret.resources_failed) | set(resources_failed)
+            ret.resources_failed.extend(response["resources_failed"])
+            reportable_failures = set(response["resources_failed"]).difference(
+                ret.resources_unsupported
+            )
+            if response["failed"]:
+                message = (
+                    f"{worker} - failed parse VLANs job for devices "
+                    f"{', '.join(sorted(reportable_failures)) or 'unknown'}"
                 )
-                message = f"{worker} failed to fetch VLAN data from devices {', '.join(sorted(resources_failed))}"
-                job.event(message, severity="ERROR")
-                log.error(message)
                 ret.errors.append(message)
-            if response.get("failed"):
-                message = f"worker '{worker}' failed to collect live VLAN data"
-                job.event(message, severity="ERROR")
-                log.error(message)
-                ret.errors.append(message)
+                log.warning(message)
+                job.event(message, severity="WARNING")
                 continue
+            if reportable_failures:
+                message = (
+                    f"{worker} failed to fetch VLAN data from devices "
+                    f"{', '.join(sorted(reportable_failures))}"
+                )
+                job.event(message, severity="ERROR")
+                log.error(f"{self.name} - {message}")
+                ret.errors.append(message)
             for device, records in response["result"].items():
-                live_by_device.setdefault(device, []).extend(records)
-        ret.resources_unsupported = sorted(
-            set(ret.resources_unsupported) - set(ret.resources_failed)
-        )
+                if device not in ret.resources_unsupported:
+                    live_by_device.setdefault(device, []).extend(records)
+        ret.resources_failed = sorted(set(ret.resources_failed))
         if ret.resources_unsupported:
             ret.messages.append(
                 "TTP getter 'vlans' does not support: "
                 f"{', '.join(ret.resources_unsupported)}"
             )
+        if not ret.errors and set(devices).issubset(ret.resources_unsupported):
+            return ret
         live_vlans = []
         interface_names_by_device = {}
         for device, records in sorted(live_by_device.items()):
@@ -801,9 +830,6 @@ class NetboxVlansTasks:
                 fields="id,name,vid_ranges,scope_type,scope_id,scope",
             ):
                 groups[group.id] = group
-        # Exit successfully when none of the selected devices supports VLAN parsing.
-        if not ret.errors and set(devices).issubset(ret.resources_unsupported):
-            return ret
         if not live_by_device:
             message = "no live VLAN data collected"
             job.event(message, severity="ERROR")

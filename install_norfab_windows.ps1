@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     NorFab Windows Installation Script
@@ -22,7 +22,7 @@
         .\install_norfab_windows.ps1
 
     PREREQUISITES
-        - Python 3.10 or later must be installed and on your PATH
+        - Python 3.11 or later must be installed and on your PATH
           Download: https://www.python.org/downloads/
 
 .EXAMPLE
@@ -314,7 +314,7 @@ uvicorn: {}
         ServiceKey  = "fakenos"
         WorkerName  = "fakenos-worker-1"
         Folder      = "fakenos"
-        Description = "FakeNOS simulated network devices (Python 3.10-3.12 only)"
+        Description = "FakeNOS simulated network devices (Python 3.11-3.12 only)"
         WorkerFiles = @{
             "fakenos/fakenos-worker-1.yaml" = @"
 service: fakenos
@@ -396,12 +396,12 @@ Write-Host ""
 Write-Step "Checking Python installation..."
 try {
     $pythonCmd = (Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
-    $pyVersion = & $pythonCmd -c "import sys; print(sys.version.split()[0]); sys.exit(0 if sys.version_info >= (3, 10) else 1)"
-    if ($LASTEXITCODE -ne 0) { throw 'Python 3.10 or later is required.' }
+    $pyVersion = & $pythonCmd -c "import sys; print(sys.version.split()[0]); sys.exit(0 if sys.version_info >= (3, 11) else 1)"
+    if ($LASTEXITCODE -ne 0) { throw 'Python 3.11 or later is required.' }
     Write-Success "Found: $pyVersion"
 } catch {
     Write-Host "[!] Could not start a supported Python: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host '    Python 3.10 or later must be available on PATH.' -ForegroundColor Red
+    Write-Host '    Python 3.11 or later must be available on PATH.' -ForegroundColor Red
     throw
 }
 
@@ -439,8 +439,8 @@ if ($installType -eq "2") {
 } else {
     $pythonExe = $pythonCmd
 }
-$pyVersion = & $pythonExe -c "import sys; print(sys.version.split()[0]); sys.exit(0 if sys.version_info >= (3, 10) else 1)"
-if ($LASTEXITCODE -ne 0) { throw 'The selected environment requires Python 3.10 or later.' }
+$pyVersion = & $pythonExe -c "import sys; print(sys.version.split()[0]); sys.exit(0 if sys.version_info >= (3, 11) else 1)"
+if ($LASTEXITCODE -ne 0) { throw 'The selected environment requires Python 3.11 or later.' }
 try {
     Invoke-PythonChecked -Executable $pythonExe -Arguments @('-m', 'pip', '--version') 2>$null | Out-Null
 } catch {
@@ -543,7 +543,7 @@ if ($extras.Count -gt 0) {
 }
 
 if ($selectedServices -contains 'fakenosservice' -and [version]$pyVersion -ge [version]'3.13') {
-    throw 'FakeNOS requires Python 3.10-3.12. Restart with a supported Python or deselect FakeNOS.'
+    throw 'FakeNOS requires Python 3.11-3.12. Restart with a supported Python or deselect FakeNOS.'
 }
 
 Write-Step "Running: $pythonExe -m pip install `"$packageSpec`""

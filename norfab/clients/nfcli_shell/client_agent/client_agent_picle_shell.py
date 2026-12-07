@@ -112,15 +112,41 @@ class AgentChat(BaseModel):
     )
     thread_id: StrictStr = Field(None, description="Chat identifier", alias="thread-id")
     agent_name: StrictStr = Field(
-        None, description="Name of the agent profile", alias="agent-name"
+        None, description="Existing agent profile selector", alias="agent-name"
     )
+    agent_profile: StrictStr = Field(
+        None, description="Agent profile in client inventory", alias="agent-profile"
+    )
+    agent_file: StrictStr = Field(
+        None, description="Published agent definition URL", alias="agent-file"
+    )
+    name: StrictStr = Field(None, description="Override the agent name")
+
+    @staticmethod
+    def source_agent_profile() -> list[str]:
+        return list((builtins.NFCLIENT.inventory.client or {}).get("agent_profiles", {}))
+
+    @staticmethod
+    def source_agent_file(choice: str = None) -> list:
+        return ClientRunJobArgs.walk_norfab_files(choice)
 
     @staticmethod
     def chat_on_enter(
-        agent_name: str = "default", thread_id: str = None, **kwargs: object
+        agent_name: str = None,
+        thread_id: str = None,
+        agent_profile: str = None,
+        agent_file: str = None,
+        name: str = None,
+        **kwargs: object,
     ) -> None:
         """Select the agent at chat entry, including before slash commands."""
-        agent = builtins.NFCLIENT.get_agent(profile=agent_name)
+        # Use the Python client's selection rules and reuse the cached conversation.
+        agent = builtins.NFCLIENT.get_agent(
+            profile=agent_name,
+            agent_profile=agent_profile,
+            agent_file=agent_file,
+            name=name,
+        )
         if thread_id:
             agent.thread_id = thread_id
         current_agent.set(agent)

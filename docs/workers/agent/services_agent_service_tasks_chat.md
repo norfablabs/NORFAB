@@ -7,10 +7,9 @@ tags:
 
 > task api name: `invoke`
 
-Give an agent a network question or a check to perform. The default `NorFab`
-agent can call tasks from running services. A custom definition supplies a
-repeatable prompt and selected tools; see
-[worker configuration and definitions](services_agent_service_inventory.md).
+Give an agent a network question or a check to perform. Configure a definition
+to give it a repeatable prompt and access to selected NorFab tasks. See [Define An Agent](../../clients/define_an_agent.md)
+and [Agent Worker Inventory](services_agent_service_inventory.md).
 
 Each call starts a fresh conversation. Include the device scope, expected state
 and evidence you want in every request. Use the
@@ -37,12 +36,14 @@ of the answer varies with the model and task results:
 Request `verbose_result=True` to include the conversation and tool results when
 you need to inspect the evidence behind an answer.
 
+The examples use the `interface-check` profile from [Agent Worker Inventory](services_agent_service_inventory.md#custom-agent-definitions).
+
 ## Check network state
 
 === "CLI"
 
     ```bash
-    nf# agent invoke workers agent-worker-1 instructions "Check interfaces on r1. List down interfaces and error counters. Include the commands used and any checks that could not be completed."
+    nf# agent invoke workers agent-worker-1 agent-profile interface-check instructions "Check interfaces on r1. List down interfaces and error counters. Include the commands used and any checks that could not be completed."
     ```
 
 === "Python"
@@ -57,6 +58,7 @@ you need to inspect the evidence behind an answer.
             task="invoke",
             workers="agent-worker-1",
             kwargs={
+                "agent_profile": "interface-check",
                 "instructions": (
                     "Check interfaces on r1. List down interfaces and error "
                     "counters. Include the commands used and any checks that "
@@ -85,7 +87,7 @@ activity and tool names, without exposing model reasoning or full tool data.
     Progress is displayed by default:
 
     ```bash
-    nf# agent invoke workers agent-worker-1 instructions "Check interfaces on r1" progress true
+    nf# agent invoke workers agent-worker-1 agent-profile interface-check instructions "Check interfaces on r1" progress true
     ```
 
 === "Python"
@@ -97,7 +99,11 @@ activity and tool names, without exposing model reasoning or full tool data.
         service="agent",
         task="invoke",
         workers="agent-worker-1",
-        kwargs={"instructions": "Check interfaces on r1", "progress": True},
+        kwargs={
+            "agent_profile": "interface-check",
+            "instructions": "Check interfaces on r1",
+            "progress": True,
+        },
     )
     for event in future.events():
         print(event["message"])
@@ -111,7 +117,7 @@ This uses the [interface-check definition](services_agent_service_inventory.md#c
 === "CLI"
 
     ```bash
-    nf# agent invoke workers agent-worker-1 name nf://agents/interface_check.yaml instructions "Check interfaces on r1 and r2. Report only problems and their evidence."
+    nf# agent invoke workers agent-worker-1 agent-file nf://agents/interface_check.yaml name interface-check instructions "Check interfaces on r1 and r2. Report only problems and their evidence."
     ```
 
 === "Python"
@@ -128,7 +134,8 @@ This uses the [interface-check definition](services_agent_service_inventory.md#c
             task="invoke",
             workers="agent-worker-1",
             kwargs={
-                "name": "nf://agents/interface_check.yaml",
+                "agent_file": "nf://agents/interface_check.yaml",
+                "name": "interface-check",
                 "instructions": (
                     "Check interfaces on r1 and r2. Report only problems "
                     "and their evidence."
@@ -146,7 +153,7 @@ This uses the [interface-check definition](services_agent_service_inventory.md#c
 === "CLI"
 
     ```bash
-    nf# agent invoke workers agent-worker-1 verbose-result instructions "Check interfaces on r1 and include the evidence."
+    nf# agent invoke workers agent-worker-1 agent-profile interface-check verbose-result instructions "Check interfaces on r1 and include the evidence."
     ```
 
 === "Python"
@@ -157,6 +164,7 @@ This uses the [interface-check definition](services_agent_service_inventory.md#c
         task="invoke",
         workers="agent-worker-1",
         kwargs={
+            "agent_profile": "interface-check",
             "instructions": "Check interfaces on r1 and include the evidence.",
             "verbose_result": True,
         },

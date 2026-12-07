@@ -69,7 +69,7 @@ class TestFetchFile:
 
     def test_fetch_file_invalid_url_format(self, nfclient):
         """Test fetch_file with invalid URL format"""
-        ret = nfclient.fetch_file(url="http://invalid")
+        ret = nfclient.fetch_file(url="ftp://invalid")
         pprint.pprint(ret)
 
         assert ret["status"] == "500", "file fetch status is wrong"
@@ -225,7 +225,7 @@ class TestFetchFileBatch:
                 f"{prefix}/missing",
                 f"{prefix}/good.txt",
                 "nf://../../outside",
-                "http://invalid",
+                "ftp://invalid",
             ],
             read=True,
         )

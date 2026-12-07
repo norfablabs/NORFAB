@@ -1,577 +1,226 @@
-import asyncio
-import copy
-import json
-import socket
-import sqlite3
-from io import StringIO
+import os
+import uuid
+from contextlib import closing
+from hashlib import sha256
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Callable
-from unittest.mock import Mock, patch
+from typing import Iterator
 
 import pytest
 import yaml
-from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
-from langchain_core.messages import AIMessage, ToolMessage
-from langchain_core.utils.function_calling import convert_to_openai_tool
-from picle import App
-from picle.chat import ChatSession
+from langchain_core.messages import ToolMessage
+from qdrant_client import QdrantClient
+from qdrant_client.models import Distance, PointStruct, VectorParams
 
-from norfab.clients.nfcli_shell.client_agent.client_agent_picle_shell import (
-    AgentProgressPrinter,
-    ChatShellCommands,
-    current_agent,
-)
-from norfab.clients.nfcli_shell.nfcli_shell_client import NorFabShell
 from norfab.core.agent import AgentProgress, NFAgent
 from norfab.core.client import NFPClient
-from norfab.core.nfapi import NorFab
-from norfab.workers.agent_worker.agent_worker import AgentWorker
 
-pytestmark = pytest.mark.clientagent
+pytestmark = pytest.mark.core
 
 
-def test_chat_progress_from_callback_thread() -> None:
-    async def run() -> None:
-        chat = ChatSession()
-        chat._loop = asyncio.get_running_loop()
-        callback = AgentProgress(AgentProgressPrinter(chat))
-        await asyncio.to_thread(callback.on_chat_model_start, {}, [])
-        await asyncio.to_thread(callback.on_tool_start, {"name": "inspect"}, "")
-        await asyncio.to_thread(callback.on_tool_error, RuntimeError("unavailable"))
-        assert [chat._events.get_nowait() for _ in range(5)] == [
-            ("status", "thinking...", True),
-            ("status", "", False),
-            ("write", "calling inspect"),
-            ("status", "", False),
-            ("write", "tool failed: unavailable"),
-        ]
-
-    asyncio.run(run())
-
-
-def test_agent_reports_tool_errors() -> None:
-    client = SimpleNamespace(
-        run_job=Mock(side_effect=RuntimeError("device unavailable"))
-    )
-    event = Mock()
-    model = FakeMessagesListChatModel(
-        responses=[
-            AIMessage(
-                content="",
-                tool_calls=[{"name": "inspect", "args": {}, "id": "inspect"}],
-            )
-        ]
-    )
-    with (
-        patch("norfab.core.agent._make_llm", return_value=model),
-        patch.object(FakeMessagesListChatModel, "bind_tools", return_value=model),
-    ):
-        agent = NFAgent(
-            client,
-            {
-                "tools": {
-                    "norfab_services": False,
-                    "inspect": {
-                        "description": "Inspect a device",
-                        "norfab": {"service": "dummy", "task": "inspect"},
-                    },
-                }
-            },
+class TestKnowledgeBase:
+    def test_rebuilds_legacy_collection_and_reopens_by_profile(
+        self, nfclient: NFPClient, tmp_path: Path
+    ) -> None:
+        runbooks = tmp_path / "runbooks"
+        runbooks.mkdir()
+        source = runbooks / "uplink.md"
+        source.write_text("The uplink recovery code is blue-heron.", encoding="utf-8")
+        (runbooks / "console.md").write_text(
+            "The console access window opens at noon.", encoding="utf-8"
         )
-        with pytest.raises(RuntimeError, match="device unavailable"):
-            agent.invoke("check device", callbacks=[AgentProgress(event)])
-    event.assert_any_call("thinking...", severity="INFO")
-    event.assert_any_call("calling inspect", severity="INFO")
-    event.assert_any_call("tool failed: device unavailable", severity="ERROR")
-    assert not any("completed" in call.args[0] for call in event.call_args_list)
-
-
-@pytest.mark.parametrize("entry", ["client", "worker"])
-@pytest.mark.parametrize("custom", [False, True])
-def test_shared_agent_calls_native_task(
-    entry: str, custom: bool, tmp_path: Path
-) -> None:
-    definition = {
-        "llm": {"provider": "ollama", "model": "test"},
-        "system_prompt": "Use the tool and report the result.",
-        "tools": {"norfab_services": not custom},
-    }
-    schema = {
-        "type": "object",
-        "properties": {"target": {"type": "string"}},
-        "required": ["target"],
-    }
-    if custom:
-        definition["tools"]["inspect"] = {
-            "description": "Inspect a target",
-            "input_schema": schema,
-            "norfab": {
-                "service": "dummy",
-                "task": "inspect",
-                "kwargs": {"job_data": {"fixed": "kept"}},
-                "job_data": ["target"],
-            },
-        }
-    original = copy.deepcopy(definition)
-    client = NFPClient.__new__(NFPClient)
-    client.agents = {}
-    client.inventory = SimpleNamespace(
-        client={"agent_profiles": {"default": definition}}, base_dir=str(tmp_path)
-    )
-    client.mmi = Mock(return_value={"status": "200", "results": [{"service": "dummy"}]})
-    tasks = [
-        {"name": "inspect", "description": "Inspect", "inputSchema": schema},
-        {"name": "hidden", "agent": False},
-        {"name": "disabled", "agent": {"enabled": False}},
-    ]
-    client.run_job = Mock(
-        side_effect=([{"worker": {"result": tasks}}] if not custom else [])
-        + [{"worker": {"result": "healthy"}}]
-        + ([{"worker": {"result": tasks}}] if entry == "worker" and not custom else [])
-        + [{"worker": {"result": "healthy"}}]
-    )
-    tool_name = "inspect" if custom else "service_dummy__task_inspect"
-    model = FakeMessagesListChatModel(
-        responses=[
-            AIMessage(
-                content="",
-                tool_calls=[
-                    {"name": tool_name, "args": {"target": "r1"}, "id": "call-1"}
-                ],
-            ),
-            AIMessage(content="healthy"),
-            AIMessage(
-                content="",
-                tool_calls=[
-                    {"name": tool_name, "args": {"target": "r1"}, "id": "call-2"}
-                ],
-            ),
-            AIMessage(content="healthy"),
-        ]
-    )
-    job = Mock()
-    worker = AgentWorker.__new__(AgentWorker)
-    worker.name = "test-agent"
-    worker.client = client
-    worker.agent_inventory = {"default_llm": definition["llm"]}
-    worker.fetch_file = Mock(return_value=yaml.safe_dump(definition))
-    with (
-        patch("norfab.core.agent._make_llm", return_value=model),
-        patch.object(FakeMessagesListChatModel, "bind_tools", return_value=model),
-    ):
-        if entry == "client":
-            agent = client.get_agent()
-            assert client.get_agent() is agent
-            assert agent.invoke("inspect r1") == "healthy"
-            payload = agent.invoke("inspect r1 again", verbose_result=True)
-            assert len(agent.list_tools()) == 1
-            assert len([m for m in payload["messages"] if m.type == "human"]) == 2
-            agent.reset()
-            assert not agent._agent.get_state(agent._run_config(None)).values
-        else:
-            name = "nf://agent.yaml" if custom else "NorFab"
-            payload = worker.invoke(
-                job=job, instructions="inspect r1", name=name, verbose_result=True
-            ).result
-            assert job.event.call_count >= 4
-            messages = [call.args[0] for call in job.event.call_args_list]
-            assert messages == [
-                f"getting {name} agent ready",
-                "thinking...",
-                f"calling {tool_name}",
-                f"tool {tool_name} completed",
-                "thinking...",
-            ]
-            other_job = Mock()
-            event_count = job.event.call_count
-            payload = worker.invoke(
-                job=other_job, instructions="inspect r1", name=name, verbose_result=True
-            ).result
-            assert len([m for m in payload["messages"] if m.type == "human"]) == 1
-            assert job.event.call_count == event_count
-            assert other_job.event.call_count >= 4
-    assert payload["messages"][-1].content == "healthy"
-    assert any(
-        isinstance(message, ToolMessage) and "healthy" in message.content
-        for message in payload["messages"]
-    )
-    expected = (
-        {"job_data": {"fixed": "kept", "target": "r1"}} if custom else {"target": "r1"}
-    )
-    assert client.run_job.call_args.kwargs == {
-        "service": "dummy",
-        "task": "inspect",
-        "kwargs": expected,
-    }
-    assert definition == original
-    assert schema["type"] == "object"
-
-
-@pytest.mark.parametrize("custom", [False, True])
-def test_agent_executes_local_worker_task(custom: bool, tmp_path: Path) -> None:
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        port = listener.getsockname()[1]
-    config = {"llm": {"provider": "ollama", "model": "test"}}
-    if custom:
-        config["tools"] = {
-            "norfab_services": False,
-            "echo": {
-                "description": "Echo task arguments",
-                "norfab": {
-                    "service": "filesharing",
-                    "task": "echo",
-                    "kwargs": {"sleep": 0},
-                },
-            },
-        }
-    model = FakeMessagesListChatModel(
-        responses=[
-            AIMessage(
-                content="",
-                tool_calls=[
-                    {
-                        "name": "echo" if custom else "service_filesharing__task_echo",
-                        "args": {} if custom else {"sleep": 0},
-                        "id": "status-call",
-                    }
-                ],
-            ),
-            AIMessage(content="worker is healthy"),
-        ]
-    )
-    nf = NorFab(
-        inventory_data={
-            "broker": {"endpoint": f"tcp://127.0.0.1:{port}", "zmq_auth": False},
-            "client": {"agent_profiles": {"default": config}},
-            "topology": {"broker": True, "workers": []},
-        },
-        base_dir=str(tmp_path),
-    )
-    try:
-        nf.start()
-        client = nf.make_client()
-        with (
-            patch("norfab.core.agent._make_llm", return_value=model),
-            patch.object(FakeMessagesListChatModel, "bind_tools", return_value=model),
-            patch.object(client, "run_job", wraps=client.run_job) as dispatch,
-        ):
-            payload = client.get_agent().invoke(
-                "check worker status", verbose_result=True
+        storage = str(tmp_path / "rag")
+        agent_key = sha256(f"{storage}:network".encode()).hexdigest()
+        # Seed the old vector layout to exercise replacement on the first open.
+        with closing(QdrantClient(path=str(Path(storage, agent_key)))) as qdrant:
+            qdrant.create_collection(
+                "norfab", VectorParams(size=2, distance=Distance.COSINE)
             )
-        results = [m for m in payload["messages"] if isinstance(m, ToolMessage)]
-        assert len(results) == 1
-        response = json.loads(results[0].content)["filesharing-worker-1"]
-        assert not response["failed"], response["errors"]
-        assert '"task": "echo"' in results[0].content
-        assert dispatch.call_args.kwargs["kwargs"] == {"sleep": 0}
-        assert payload["messages"][-1].content == "worker is healthy"
-    finally:
-        nf.destroy()
+            qdrant.upsert(
+                "norfab",
+                [PointStruct(id=0, vector=[1.0, 0.0], payload={"text": "legacy"})],
+            )
 
-
-def test_agent_preserves_explicit_null_and_schema_title() -> None:
-    schema = {
-        "title": "InspectionArguments",
-        "type": "object",
-        "properties": {
-            "target": {"type": ["string", "null"]},
-            "label": {"type": "string", "default": "task default"},
-            "service": {"type": "string"},
-        },
-        "required": ["target"],
-    }
-    config = {
-        "tools": {
-            "norfab_services": False,
-            "inspect": {
-                "description": "Inspect a target",
-                "input_schema": schema,
-                "norfab": {"service": "dummy", "task": "inspect"},
-            },
+        config = {
+            "llm": {"provider": "ollama", "model": "unused"},
+            "rag": {"enabled": True, "sources": [str(runbooks)], "top_k": 1},
         }
-    }
-    original = copy.deepcopy(config)
-    client = Mock()
-    client.run_job.return_value = {"worker": {"result": "done"}}
-    model = FakeMessagesListChatModel(
-        responses=[
-            AIMessage(
-                content="",
-                tool_calls=[
-                    {
-                        "name": "inspect",
-                        "args": {"target": None, "service": "nornir"},
-                        "id": "null",
-                    }
-                ],
-            ),
-            AIMessage(content="done"),
-        ]
-    )
-    with (
-        patch("norfab.core.agent._make_llm", return_value=model),
-        patch.object(FakeMessagesListChatModel, "bind_tools", return_value=model),
-    ):
-        agent = NFAgent(client, config)
-        assert convert_to_openai_tool(agent.tools[0])["function"]["parameters"] == {
-            key: value for key, value in schema.items() if key != "title"
-        }
-        assert agent.invoke("inspect the default target") == "done"
-    client.run_job.assert_called_once_with(
-        service="dummy", task="inspect", kwargs={"target": None, "service": "nornir"}
-    )
-    assert config == original
-
-
-def test_missing_profile_file_does_not_run_default_agent(tmp_path: Path) -> None:
-    client = NFPClient.__new__(NFPClient)
-    client.agents = {}
-    client.inventory = SimpleNamespace(
-        client={
-            "agent_profiles": {
-                "default": {"tools": {"norfab_services": False}},
-                "focused": {"from_yaml_file": str(tmp_path / "missing.yaml")},
-            }
-        }
-    )
-    model = FakeMessagesListChatModel(responses=[AIMessage(content="default")])
-    with patch("norfab.core.agent._make_llm", return_value=model):
-        with pytest.raises(FileNotFoundError):
-            client.get_agent("focused")
-    assert not client.agents
-
-
-def test_agent_returns_text_from_model_content_blocks() -> None:
-    model = FakeMessagesListChatModel(
-        responses=[AIMessage(content=[{"type": "text", "text": "healthy"}])]
-    )
-    with patch("norfab.core.agent._make_llm", return_value=model):
-        agent = NFAgent(Mock(), {"tools": {"norfab_services": False}})
-        assert agent.invoke("check status") == "healthy"
-        agent.reset()
-        assert "".join(agent.stream("check status")) == "healthy"
-
-
-def test_client_agent_conversations_survive_restart(tmp_path: Path) -> None:
-    inventory = {
-        "broker": {"endpoint": "tcp://127.0.0.1:59999", "zmq_auth": False},
-        "client": {
-            "agent_profiles": {
-                "default": {
-                    "tools": {"norfab_services": False},
-                    "memory": {"enabled": True, "backend": "sqlite"},
-                },
-                "other": {},
-            }
-        },
-    }
-    for restart in (False, True):
-        nf = NorFab(
-            inventory_data=inventory,
-            base_dir=str(tmp_path),
-            run_broker=False,
-            run_workers=False,
-        )
-        nf.make_client(name="saved-chat")
-        model = FakeMessagesListChatModel(responses=[AIMessage(content="noted")])
-        try:
-            with patch("norfab.core.agent._make_llm", return_value=model):
-                agent = nf.client.get_agent()
-                if not restart:
-                    agent.invoke("r1 is the branch router", thread_id="old-name")
-                    agent.resume("old-name")
-                    agent.rename("branch-a")
-                    with pytest.raises(ValueError, match="not found"):
-                        agent.resume("old-name")
-                    agent.invoke("r2 is unrelated", thread_id="branch-b")
-                    with pytest.raises(ValueError, match="already exists"):
-                        agent.rename("branch-b")
-                    with pytest.raises(ValueError, match="cannot be empty"):
-                        agent.rename(" ")
-                else:
-                    conversations = agent.list_conversations()
-                    assert {row["thread_id"] for row in conversations} == {
-                        "branch-a",
-                        "branch-b",
-                    }
-                    assert conversations[0]["title"] == "r2 is unrelated"
-                    agent.resume("branch-a")
-                    with pytest.raises(ValueError, match="not found"):
-                        agent.resume("unknown")
-                    assert agent.thread_id == "branch-a"
-                    payload = agent.invoke("which router?", verbose_result=True)
-                    assert [
-                        m.text for m in payload["messages"] if m.type == "human"
-                    ] == ["r1 is the branch router", "which router?"]
-                    assert nf.client.get_agent("other").list_conversations() == []
-                connection = agent._memory_connection
-        finally:
-            nf.destroy()
-        with pytest.raises(sqlite3.ProgrammingError):
-            connection.execute("SELECT 1")
-
-
-@pytest.mark.parametrize("exit_signal", ["/exit", EOFError])
-def test_chat_resume_before_first_message_uses_selected_profile(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    exit_signal: str | type[Exception],
-) -> None:
-    nf = NorFab(
-        inventory_data={
-            "broker": {"endpoint": "tcp://127.0.0.1:59999", "zmq_auth": False},
-            "client": {
-                "agent_profiles": {
-                    "default": {"tools": {"norfab_services": False}},
-                    "focused": {},
-                }
-            },
-        },
-        base_dir=str(tmp_path),
-        run_broker=False,
-        run_workers=False,
-    )
-    nf.make_client(name="chat-shell")
-    monkeypatch.setattr("builtins.NFCLIENT", nf.client, raising=False)
-    token = current_agent.set(None)
-    model = FakeMessagesListChatModel(
-        responses=[AIMessage(content="saved"), AIMessage(content="continued")]
-    )
-    output = StringIO()
-    try:
-        with patch("norfab.core.agent._make_llm", return_value=model):
-            agent = nf.client.get_agent("focused")
-            agent.invoke("remember branch-a", thread_id="branch-a")
-            shell = App(NorFabShell, stdout=output)
-            previous_shell = shell.shell
-
-            def resume_chat(
-                run_function: Callable, kw: dict, picle_config: object
-            ) -> None:
-                shell.onecmd("resume")
-                assert ChatShellCommands.source_resume() == ["branch-a"]
-                shell.onecmd("resume branch-a")
-                assert (
-                    run_function("follow up", chat=Mock(spec=ChatSession), **kw)
-                    == "continued"
-                )
-                if exit_signal == "/exit":
-                    shell.do_exit("")
-
-            with patch.object(shell._chat_shell, "run", side_effect=resume_chat):
-                shell.onecmd("client-agent chat agent-name focused thread-id different")
-            messages = agent._agent.get_state(agent._run_config("branch-a")).values[
-                "messages"
-            ]
-            assert [m.text for m in messages if m.type == "human"] == [
-                "remember branch-a",
-                "follow up",
-            ]
-            assert nf.client.get_agent().list_conversations() == []
-            if exit_signal is EOFError:
-                shell.onecmd("exit")
-
-            def empty_chat(
-                run_function: Callable, kw: dict, picle_config: object
-            ) -> None:
-                shell.onecmd("resume")
-                shell.onecmd("resume missing")
-                shell.do_exit("")
-
-            with patch.object(shell._chat_shell, "run", side_effect=empty_chat):
-                shell.onecmd("client-agent chat")
-        captured = output.getvalue() + capsys.readouterr().out
-        assert "branch-a" in captured
-        assert "remember branch-a" in captured
-        assert "resumed conversation" in captured.lower()
-        assert "No saved conversations" in captured
-        assert "not found" in captured
-        assert current_agent.get() is None
-        assert shell.shell is previous_shell
-    finally:
-        current_agent.reset(token)
-        nf.destroy()
-
-
-@pytest.mark.parametrize("progress", [True, False])
-def test_client_chat_reports_model_and_tool_progress(
-    progress: bool, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    client = NFPClient.__new__(NFPClient)
-    client.agents = {}
-    client.inventory = SimpleNamespace(
-        client={
-            "agent_profiles": {
-                "default": {
-                    "tools": {
-                        "norfab_services": False,
-                        "inspect": {
-                            "description": "Inspect a device",
-                            "norfab": {"service": "dummy", "task": "inspect"},
-                        },
-                    },
-                }
-            }
-        }
-    )
-    client.run_job = Mock(return_value={"worker": {"result": "healthy"}})
-    monkeypatch.setattr("builtins.NFCLIENT", client, raising=False)
-    model = FakeMessagesListChatModel(
-        responses=[
-            AIMessage(
-                content="",
-                tool_calls=[{"name": "inspect", "args": {}, "id": "inspect"}],
-            ),
-            AIMessage(content="healthy"),
-        ]
-    )
-    output = StringIO()
-    token = current_agent.set(None)
-    try:
-        with (
-            patch("norfab.core.agent._make_llm", return_value=model),
-            patch.object(FakeMessagesListChatModel, "bind_tools", return_value=model),
-        ):
-            agent = client.get_agent()
-            shell = App(NorFabShell, stdout=output)
-            chat = Mock(spec=ChatSession)
-
-            def progress_chat(
-                run_function: Callable, kw: dict, picle_config: object
-            ) -> None:
-                assert run_function("check device", chat=chat, **kw) == "healthy"
-                shell.onecmd("rename branch-a")
-                assert run_function("follow up", chat=chat, **kw) == "healthy"
-                shell.do_exit("")
-
-            with patch.object(shell._chat_shell, "run", side_effect=progress_chat):
-                shell.onecmd(
-                    "client-agent chat" + ("" if progress else " progress false")
-                )
-            captured = output.getvalue() + capsys.readouterr().out
-            assert "renamed conversation to branch-a" in captured
-            assert agent.thread_id == "branch-a"
-            completion_token = current_agent.set(agent)
+        for profile in ("network", "network", "other"):
+            agent = NFAgent(nfclient, config, profile=profile, rag_storage_dir=storage)
             try:
-                assert ChatShellCommands.source_resume() == ["branch-a"]
+                tool = next(t for t in agent.tools if t.name == "norfab_knowledge_base")
+                result = tool.invoke({"query": "What is the uplink recovery code?"})
+                if profile == "network":
+                    assert f"[Source: {source}]" in result
+                    assert "blue-heron" in result
+                    assert result.count("[Source:") == 1
+                else:
+                    assert result == "No relevant information found."
             finally:
-                current_agent.reset(completion_token)
-            assert [row["thread_id"] for row in agent.list_conversations()] == [
-                "branch-a"
-            ]
-            chat.set_footer.assert_called_with("profile: default | thread: branch-a")
-            if progress:
-                chat.set_status.assert_any_call("thinking...", spinner=True)
-                chat.write.assert_any_call("calling inspect")
-                chat.write.assert_any_call("tool inspect completed")
-            else:
-                chat.set_status.assert_not_called()
-                chat.write.assert_not_called()
-            agent.reset()
-            assert agent.invoke("check device again") == "healthy"
-            assert capsys.readouterr().out == ""
+                agent.close()
+            # Reopen without sources so the test depends on the stored index.
+            config["rag"].pop("sources", None)
+
+
+@pytest.fixture
+def interface_agent(nfclient: NFPClient) -> Iterator[NFAgent]:
+    source = (
+        Path(nfclient.inventory.base_dir)
+        / "agents"
+        / "client_agent_interface_health_checker.yaml"
+    )
+    config = yaml.safe_load(source.read_text(encoding="utf-8"))
+    config["llm"] = nfclient.inventory.client["agent_profiles"]["default"]["llm"]
+    agent = NFAgent(nfclient, config, source=str(source))
+    try:
+        yield agent
     finally:
-        current_agent.reset(token)
+        agent.close()
+
+
+@pytest.mark.skipif(
+    not os.environ.get("OPENROUTER_API_KEY"), reason="OpenRouter API key required"
+)
+class TestInvoke:
+    @pytest.mark.parametrize(
+        ("limit", "value"), [("max_input_chars", 1), ("max_tool_calls", 0)]
+    )
+    def test_enforces_guardrail_before_dispatch(
+        self,
+        nfclient: NFPClient,
+        caplog: pytest.LogCaptureFixture,
+        limit: str,
+        value: int,
+    ) -> None:
+        agent = NFAgent(
+            nfclient,
+            {
+                "llm": nfclient.inventory.client["agent_profiles"]["default"]["llm"],
+                "tool_imports": [
+                    {"from": "nf://agents/sample_tools.yaml", "select": ["echo"]}
+                ],
+                "guardrails": {limit: value},
+            },
+        )
+        try:
+            with caplog.at_level("INFO", logger="norfab.core.agent"):
+                with pytest.raises(ValueError, match=f"guardrail {limit} exceeded"):
+                    agent.invoke("Call the echo tool now and report the result.")
+            assert "agent running 'filesharing' service, task 'echo'" not in caplog.text
+        finally:
+            agent.close()
+
+    def test_reads_declared_skill(self, nfclient: NFPClient) -> None:
+        agent = NFAgent(
+            nfclient,
+            {
+                "llm": nfclient.inventory.client["agent_profiles"]["default"]["llm"],
+                "tool_imports": [],
+                "skills": {
+                    "interface-review": "nf://agents/skills/interface-review/SKILL.md"
+                },
+            },
+        )
+        try:
+            payload = agent.invoke(
+                "Use read_file to open /skills/interface-review/SKILL.md, "
+                "then summarize its instructions.",
+                verbose_result=True,
+            )
+        finally:
+            agent.close()
+        assert any(
+            "Report the administrative state and line protocol separately."
+            in message.text
+            for message in payload["messages"]
+            if isinstance(message, ToolMessage)
+        )
+
+    def test_reports_progress_for_fakenos_tool(self, interface_agent: NFAgent) -> None:
+        events = []
+        payload = interface_agent.invoke(
+            "Call retrieve_interfaces_details with FC fn-ceos-sp-1 and "
+            "interface_name Management0. Report the link state in one sentence.",
+            verbose_result=True,
+            callbacks=[AgentProgress(lambda message, **kwargs: events.append(message))],
+        )
+        assert any(
+            "fn-ceos-sp-1" in message.text and "line protocol" in message.text
+            for message in payload["messages"]
+            if isinstance(message, ToolMessage)
+        )
+        assert "thinking..." in events
+        assert "calling retrieve_interfaces_details" in events
+        assert "tool retrieve_interfaces_details completed" in events
+
+
+@pytest.mark.skipif(
+    not os.environ.get("OPENROUTER_API_KEY"), reason="OpenRouter API key required"
+)
+class TestStream:
+    def test_streams_text(self, interface_agent: NFAgent) -> None:
+        assert "".join(interface_agent.stream("Reply with one word: ready.")).strip()
+
+    def test_rejects_oversized_final_answer(self, nfclient: NFPClient) -> None:
+        agent = NFAgent(
+            nfclient,
+            {
+                "llm": nfclient.inventory.client["agent_profiles"]["default"]["llm"],
+                "tool_imports": [],
+                "guardrails": {"max_output_chars": 1},
+            },
+        )
+        try:
+            with pytest.raises(ValueError, match="max_output_chars"):
+                next(agent.stream("Reply with the word ready."))
+        finally:
+            agent.close()
+
+
+@pytest.mark.skipif(
+    not os.environ.get("OPENROUTER_API_KEY"), reason="OpenRouter API key required"
+)
+class TestResume:
+    def test_resumes_sqlite_conversation_after_reopening(
+        self, nfclient: NFPClient
+    ) -> None:
+        profile = f"agent-test-{uuid.uuid4().hex}"
+        config = {
+            "llm": nfclient.inventory.client["agent_profiles"]["default"]["llm"],
+            "tool_imports": [],
+            "memory": {"enabled": True, "backend": "sqlite"},
+        }
+        agent = NFAgent(nfclient, config, profile=profile)
+        try:
+            agent.invoke("Remember that the lab router is named branch-a.")
+            agent.rename("branch-a")
+            agent.reset()
+            agent.close()
+
+            agent = NFAgent(nfclient, config, profile=profile)
+            assert agent.list_conversations()[0]["thread_id"] == "branch-a"
+            agent.resume("branch-a")
+            payload = agent.invoke("What name did I give you?", verbose_result=True)
+        finally:
+            agent.close()
+            Path(nfclient.base_dir, f"agent_{profile}.db").unlink(missing_ok=True)
+        assert [
+            message.text for message in payload["messages"] if message.type == "human"
+        ] == [
+            "Remember that the lab router is named branch-a.",
+            "What name did I give you?",
+        ]
+
+
+class TestParseMarkdown:
+    def test_markdown_agent_preserves_prompt_source(self) -> None:
+        prompt = "\r\n# Review\r\n---\r\n```yaml\r\na: b\r\n```\r\n"
+        definition = NFAgent.parse_markdown(
+            "---\r\nname: review\r\n---\r\n" + prompt, "review.md"
+        )
+        assert definition == {"name": "review", "system_prompt": prompt}
+
+    def test_markdown_agent_uses_last_value_for_duplicate_keys(self) -> None:
+        definition = NFAgent.parse_markdown(
+            "---\nllm:\n  model: first\n  model: second\n---\n", "review.md"
+        )
+        assert definition["llm"]["model"] == "second"

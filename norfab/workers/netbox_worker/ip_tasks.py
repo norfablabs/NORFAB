@@ -94,29 +94,39 @@ def collect_live_interface_ip_data(
         timeout=timeout,
     )
 
+    ret.resources_unsupported = sorted(
+        {
+            device
+            for worker_data in parse_data.values()
+            for device in worker_data["resources_unsupported"]
+        }
+    )
     normalised_live_all = {}
     for worker_name, worker_data in parse_data.items():
         ret.messages.extend(worker_data["messages"])
-        ret.resources_unsupported.extend(worker_data["resources_unsupported"])
-        resources_failed = worker_data.get("resources_failed") or []
-        if resources_failed:
-            ret.resources_failed = sorted(
-                set(ret.resources_failed) | set(resources_failed)
-            )
+        worker_failures = worker_data["resources_failed"]
+        ret.resources_failed.extend(worker_failures)
+        reportable_failures = set(worker_failures).difference(ret.resources_unsupported)
+        if worker_data["failed"]:
             msg = (
-                f"{worker_name} failed to fetch interface data from devices "
-                f"{', '.join(sorted(resources_failed))}"
+                f"{worker_name} - failed parse interfaces job for devices "
+                f"{', '.join(sorted(reportable_failures)) or 'unknown'}"
             )
-            job.event(msg, severity="ERROR")
-            log.error(f"Failed to collect live interface data: {msg}")
-            ret.errors.append(msg)
-        if worker_data.get("failed"):
-            msg = f"{worker_name} - failed to parse interface data from devices"
             ret.errors.append(msg)
             log.warning(msg)
             job.event(msg, severity="WARNING")
             continue
+        if reportable_failures:
+            msg = (
+                f"{worker_name} failed to fetch interface data from devices "
+                f"{', '.join(sorted(reportable_failures))}"
+            )
+            job.event(msg, severity="ERROR")
+            log.error(msg)
+            ret.errors.append(msg)
         for device_name, host_interfaces in worker_data["result"].items():
+            if device_name in ret.resources_unsupported:
+                continue
             filtered = {}
             for interface in host_interfaces:
                 interface_name = map_interface_name(
@@ -142,7 +152,7 @@ def collect_live_interface_ip_data(
                 filtered[interface_name] = interface
             normalised_live_all[device_name] = filtered
 
-    ret.resources_unsupported = sorted(set(ret.resources_unsupported))
+    ret.resources_failed = sorted(set(ret.resources_failed))
     live_interface_count = sum(len(v) for v in normalised_live_all.values())
     job.event(f"normalised IP data from {live_interface_count} live interface(s)")
     return normalised_live_all
@@ -1212,9 +1222,8 @@ class NetboxIpTasks:
                 ``in_sync`` IP address lists. ``Result.diff`` contains the
                 corresponding ``create``, ``update``, ``delete``, and ``in_sync``
                 reconciliation plan; ``delete`` is always empty because this task
-                does not delete IP addresses.
-                Devices without an interface parser are listed in
-                ``resources_unsupported``.
+                does not delete IP addresses. Devices without an interface
+                parser are listed in ``resources_unsupported``.
         """
         devices = devices or []
         if self.is_url(interface_map):
@@ -1233,6 +1242,32 @@ class NetboxIpTasks:
             diff={},
             dry_run=dry_run,
         )
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
+        if kwargs:
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.failed = True
+            return ret
+        devices = sorted(set(nornir_hosts))
+
         nb = self._get_pynetbox(instance, branch=branch, job=job)
         log.info(
             f"{self.name} - Sync device IP: Processing {len(devices)} device(s) in '{instance}'"
@@ -1259,25 +1294,6 @@ class NetboxIpTasks:
             if filter_by_prefix
             else None
         )
-
-        # source additional hosts from Nornir filters
-        if kwargs:
-            job.event("resolving devices from Nornir filters")
-            nornir_hosts = self.get_nornir_hosts(kwargs, timeout)
-            for host in nornir_hosts:
-                if host not in devices:
-                    devices.append(host)
-            job.event(
-                f"resolved {len(nornir_hosts)} device(s) from Nornir filters, "
-                f"{len(devices)} total device(s) selected"
-            )
-
-        if not devices:
-            msg = "no devices specified"
-            job.event(msg, severity="ERROR")
-            ret.errors.append(msg)
-            ret.failed = True
-            return ret
 
         job.event(f"syncing IP addresses for {len(devices)} devices, dry_run={dry_run}")
 
@@ -1332,6 +1348,27 @@ class NetboxIpTasks:
             ret.failed = bool(ret.errors)
             return ret
 
+        # Fail the sync if no device returned parsed interface data.
+        if not normalised_live_all:
+            msg = "no live interface parsing results collected for IP sync"
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.failed = True
+            return ret
+
+        # Report devices missing from partial results unless already marked failed.
+        for device in sorted(set(devices) - normalised_live_all.keys()):
+            if device in ret.resources_failed:
+                continue
+            msg = f"{device} - no live interface data returned, skipping device"
+            ret.errors.append(msg)
+            ret.resources_failed.append(device)
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+
+        # Build diffs only for devices with a parsed result, including those with no IPs.
+        devices = [device for device in devices if device in normalised_live_all]
+
         # fetch interfaces data from NetBox to resolve interface IDs
         job.event("fetching NetBox interfaces to resolve IP assignments")
         nb_interfaces_result = self.get_interfaces(
@@ -1366,13 +1403,10 @@ class NetboxIpTasks:
         # collect all discovered IP addresses
         job.event("collecting live IP address candidates")
         all_ip_live = []
-        for device_name, interfaces in normalised_live_all.items():
-            if device_name not in nb_devices_data:
-                continue
+        for device_name in devices:
+            interfaces = normalised_live_all[device_name]
             nb_raw = nb_interfaces_result.result.get(device_name, {})
             for intf_name, intf_data in interfaces.items():
-                if intf_name not in nb_raw:
-                    continue
                 for ip_data in (intf_data.get("ipv4_addresses") or []) + (
                     intf_data.get("ipv6_addresses") or []
                 ):
@@ -1392,6 +1426,15 @@ class NetboxIpTasks:
                     ):
                         continue
                     if any(host_address in network for network in ignore_nets):
+                        continue
+                    if intf_name not in nb_raw:
+                        msg = (
+                            f"skipping IP {ip} for {device_name}:{intf_name}, "
+                            "interface missing from NetBox, run interface sync first"
+                        )
+                        ret.messages.append(msg)
+                        log.warning(msg)
+                        job.event(msg, severity="WARNING")
                         continue
                     vrf = (
                         None
@@ -1421,10 +1464,8 @@ class NetboxIpTasks:
                     all_ip_live.append(ip_live)
 
         if not all_ip_live:
-            log.info(
-                f"{self.name} - Sync device IP: no IP addresses found in live data"
-            )
-            job.event("no IP addresses found in live data")
+            log.info("no eligible IP addresses to sync")
+            job.event("no eligible IP addresses to sync")
             return ret
         job.event(f"collected {len(all_ip_live)} live IP address candidate(s)")
 
@@ -1881,16 +1922,31 @@ class NetboxIpTasks:
             dry_run=dry_run,
         )
         devices = list(devices or [])
+        # Check and skip devices that have no matching Nornir hosts.
+        job.event("resolving devices from Nornir filters")
+        nornir_hosts = []
         if kwargs:
-            job.event("resolving devices from Nornir filters")
-            devices.extend(self.get_nornir_hosts(kwargs, timeout))
-        devices = sorted(set(devices))
-        if not devices:
-            msg = "no devices specified"
+            nornir_hosts.extend(self.get_nornir_hosts(kwargs, timeout))
+        if devices:
+            nornir_hosts.extend(self.get_nornir_hosts({"FL": devices}, timeout))
+        unavailable_devices = sorted(set(devices or []) - set(nornir_hosts))
+        if unavailable_devices:
+            msg = (
+                "devices not found in responding Nornir inventories, skipping: "
+                f"{', '.join(unavailable_devices)}"
+            )
+            log.error(msg)
+            job.event(msg, severity="ERROR")
+            ret.errors.append(msg)
+            ret.resources_failed.extend(unavailable_devices)
+        if not nornir_hosts:
+            msg = "no devices matched Nornir inventory"
+            log.error(msg)
             job.event(msg, severity="ERROR")
             ret.errors.append(msg)
             ret.failed = True
             return ret
+        devices = sorted(set(nornir_hosts))
 
         # Validate device selection before asking Nornir to collect live data.
         nb = self._get_pynetbox(instance, branch=branch, job=job)

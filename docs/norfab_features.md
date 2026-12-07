@@ -131,7 +131,7 @@ The repository provides Windows PowerShell and Linux Bash installers with
 system or local virtual environment installation, service and add-on selection,
 configurable ports, and generated inventory and worker configuration files.
 **Use cases:** setting up a local NORFAB environment. **Limitations:** requires
-Python 3.10+; service dependencies and external systems must be available.
+Python 3.11+; service dependencies and external systems must be available.
 Both installers include CLI and TUI, allow skipping environment creation, and
 refuse to overwrite existing inventory or selected worker configuration files.
 The Windows installer supports `iex (irm ...)` directly in PowerShell, with

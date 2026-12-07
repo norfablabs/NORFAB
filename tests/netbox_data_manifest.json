@@ -356,6 +356,27 @@
         "norfab-netbox-graphql-branch-test"
       ]
     },
+    "test_interfaces.py::TestSyncDeviceInterfaces::test_sync_device_interfaces_skips_missing_nornir_host": {
+      "mode": "main_readonly",
+      "devices": ["fn-if-lf-3"],
+      "interfaces": ["fn-if-lf-3:NORFAB-INTF-PREFILTER-PREVIEW (must be absent)"],
+      "coverage": "Dry-runs interface sync on an existing device and an absent Nornir host. No records are created or deleted by the task."
+    },
+    "test_interfaces.py::TestSyncDeviceInterfaces::test_sync_device_interfaces_preserves_connection_state": {
+      "mode": "main_mutating",
+      "devices": ["fn-if-lf-3"],
+      "interfaces": [
+        "NORFAB-INTF-MARK-CABLED",
+        "NORFAB-INTF-MARK-UNCABLED",
+        "NORFAB-INTF-MARK-UNCHANGED"
+      ],
+      "cables": [
+        "NORFAB-INTF-MARK-CABLED to NORFAB-INTF-MARK-UNCHANGED"
+      ],
+      "ownership": "Creates three dedicated test interfaces and a cable on an existing device. Sync is restricted to the owned NORFAB-INTF-MARK interfaces.",
+      "coverage": "Previews and applies MTU changes while preserving the cable and the uncabled interface's manual connection mark. Descriptions stay outside the class's TEST_SYNC cleanup filter.",
+      "cleanup": "Deletes only the created cable and interfaces, including after partial setup failures."
+    },
     "test_interfaces.py::TestSyncDeviceInterfaces::test_sync_device_interfaces_clears_vlans_when_mode_is_none": {
       "mode": "main_mutating",
       "devices": [

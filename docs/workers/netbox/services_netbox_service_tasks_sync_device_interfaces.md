@@ -9,6 +9,7 @@ tags:
 
 The Netbox Sync Device Interfaces Task synchronizes device interface configuration from live network devices into NetBox using a normalized desired/current state model and DeepDiff-driven reconciliation. The task computes an explicit action plan and applies interface create, update, and delete operations in dependency order. VRF assignments are owned by `sync_vrfs`. When an update clears interface mode,
 it also clears the untagged VLAN and tagged VLAN list in the same request.
+Changing an interface to access mode clears its tagged VLAN list in the same request and preserves its untagged VLAN.
 
 Devices may begin with no interfaces in NetBox. The task treats an empty
 current interface set as valid and creates interfaces discovered from live data.
@@ -78,6 +79,9 @@ existing interfaces. Unsafe transitions are omitted from the actionable diff
 and reported as warning events. When an ignored type transition is the only
 difference, the interface is reported as in sync for the fields managed by the
 task.
+
+If a parent or LAG interface is missing during a live update, the task reports
+the missing target in `errors` and applies any other changes to the interface.
 
 ## Output
 

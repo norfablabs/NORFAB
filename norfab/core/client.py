@@ -7,15 +7,19 @@ import queue
 import shutil
 import socket
 import sqlite3
+import ssl
 import threading
 import time
 import zlib
 from contextlib import contextmanager
+from http.client import HTTPException
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Union
 
 if TYPE_CHECKING:
     from norfab.core.agent import NFAgent
-from urllib.parse import unquote
+from urllib.error import HTTPError
+from urllib.parse import unquote, urlsplit
+from urllib.request import urlopen
 from uuid import uuid4  # random uuid
 
 import orjson
@@ -36,6 +40,10 @@ from .monitoring import (
 from .security import generate_certificates
 
 log = logging.getLogger(__name__)
+
+HTTP_SCHEMES = ("http://", "https://")
+FILE_URL_SCHEMES = ("nf://", "git://", *HTTP_SCHEMES)
+
 
 # --------------------------------------------------------------------------------------------
 # NORFAB client, credits to https://rfc.zeromq.org/spec/9/
@@ -1900,7 +1908,8 @@ class NFPClient(object):
         Selection restarts on each call. Git URLs use each worker's resolved path.
 
         Args:
-            url: An nf:// or git:// URL, or a list of URLs. With worker, also
+            url: An nf://, git://, http://, or https:// URL, or a list. Web
+                URLs are downloaded directly by this client. With worker, also
                 accepts paths and file:// URLs resolved on that worker.
             chunk_size: Bytes per chunk. Defaults to 256000.
             pipeline: Maximum continuation requests in flight. Defaults to 10.
@@ -1928,8 +1937,9 @@ class NFPClient(object):
             url = [url]
         if not isinstance(url, list) or any(not isinstance(item, str) for item in url):
             raise TypeError("url must be a string or a list of strings")
+        url = [item.strip() for item in url]
         if destination is not None and (
-            not single or not worker or url[0].startswith(("nf://", "git://"))
+            not single or not worker or url[0].startswith(FILE_URL_SCHEMES)
         ):
             raise ValueError(
                 "destination requires a single native path and a named worker"
@@ -1963,8 +1973,9 @@ class NFPClient(object):
                     if not entry["failed"]
                 )
         if worker:
+            # Web downloads bypass the broker, even when the batch names a worker.
             metadata_urls.extend(
-                item for item in url if not item.startswith(("nf://", "git://"))
+                item for item in url if not item.startswith(FILE_URL_SCHEMES)
             )
         metadata = {}
         if metadata_urls:
@@ -1990,6 +2001,47 @@ class NFPClient(object):
         for item in url:
             result = {"status": "404", "content": None, "error": "file not found"}
             results.append(result)
+            if item.startswith(HTTP_SCHEMES):
+                try:
+                    path = unquote(urlsplit(item).path).replace("\\", "/")
+                    name = os.path.basename(path)
+                    context = None
+                    if not (self.inventory.client or {}).get("http_verify", True):
+                        # Keep the TLS override local to this download.
+                        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                        context.check_hostname = False
+                        context.verify_mode = ssl.CERT_NONE
+                    with urlopen(item, timeout=timeout, context=context) as response:
+                        data = response.read()
+                except (HTTPException, OSError, ValueError) as exc:
+                    if isinstance(exc, HTTPError):
+                        # urlopen raised before the with block could close the response.
+                        exc.close()
+                    result.update(status="500", error=str(exc))
+                    continue
+
+                # Reuse the path for this URL and separate URLs with the same filename.
+                directory = os.path.join(
+                    fetched_root, hashlib.sha256(item.encode()).hexdigest()
+                )
+                os.makedirs(directory, exist_ok=True)
+                local_path = os.path.join(directory, name)
+                temporary = os.path.join(directory, f".{uuid4().hex}.tmp")
+                try:
+                    # Stage the download so readers only see complete files.
+                    with open(temporary, "xb") as target:
+                        target.write(data)
+                    os.replace(temporary, local_path)
+                finally:
+                    if os.path.exists(temporary):
+                        os.remove(temporary)
+                content = local_path
+                if read:
+                    # Read the saved file as UTF-8, matching other file transfers.
+                    with open(local_path, "r", encoding="utf-8") as file_obj:
+                        content = file_obj.read()
+                result.update(status="200", content=content, error=None)
+                continue
             native = bool(worker) and not item.startswith(("nf://", "git://"))
             if not native and not item.startswith(("nf://", "git://")):
                 result.update(status="500", error="Invalid url format")
@@ -2406,49 +2458,101 @@ class NFPClient(object):
 
         return future.result(timeout=timeout, markdown=markdown)
 
-    def get_agent(self, profile: str = "default") -> "NFAgent":
-        """
-        Return an NFAgent bound to this client for agentic AI interactions.
-
-        The agent is built when first requested and cached by profile.
-        Configuration is read from ``inventory.yaml`` under
-        ``client -> agent_profiles -> <profile>``.
+    def get_agent(
+        self,
+        profile: str | None = None,
+        *,
+        agent_profile: str | None = None,
+        agent_file: str | None = None,
+        name: str | None = None,
+    ) -> "NFAgent":
+        """Load and cache a client agent by its resolved name.
 
         Args:
-            profile (str): Agent profile name defined in inventory.yaml.
-                Defaults to ``"default"``.
+            profile: Existing alias for the inventory profile selector.
+            agent_profile: Inventory profile to load. Defaults to "default"
+                when no file is supplied.
+            agent_file: Published YAML or Markdown definition URL.
+            name: Override the inventory key or definition name.
 
         Returns:
-            NFAgent: Configured agent instance.
+            Agent instance cached by its resolved name.
 
         Raises:
-            ImportError: A configured provider or optional feature is not installed.
-            ValueError: If the requested profile is not found in the inventory.
-            FileNotFoundError: If a profile YAML file does not exist.
-            yaml.YAMLError: If a profile file contains invalid YAML.
-
-        Example::
-
-            agent = client.get_agent(profile="default")
-            answer = agent.invoke("Show me interfaces with errors on all routers")
+            ValueError: Selectors conflict, the profile or definition is invalid,
+                or the name is already cached for another source.
+            FileNotFoundError: The definition file cannot be read.
+            ImportError: A configured provider or optional feature is unavailable.
         """
         from norfab.core.agent import NFAgent
 
-        if profile not in self.agents:
-            profiles = (self.inventory.client or {}).get("agent_profiles", {})
-            if profile not in profiles:
-                raise ValueError(f"agent profile '{profile}' not found in inventory")
-            config = copy.deepcopy(profiles[profile])
-            if "from_yaml_file" in config:
-                with open(config["from_yaml_file"], encoding="utf-8") as definition:
+        if sum(value is not None for value in (profile, agent_profile, agent_file)) > 1:
+            raise ValueError("select one agent profile or agent file")
+        profiles = (self.inventory.client or {}).get("agent_profiles", {})
+        selected = agent_profile or profile
+        if agent_file is not None:
+            source = agent_file.strip()
+            if not source.startswith(FILE_URL_SCHEMES):
+                raise ValueError(f"{source}: unsupported agent file URL")
+            fetched = self.fetch_file(source, read=True)
+            if fetched["status"] != "200":
+                raise FileNotFoundError(f"{source}: {fetched['error']}")
+            if source.lower().endswith((".md", ".markdown")):
+                config = NFAgent.parse_markdown(fetched["content"], source)
+            else:
+                config = yaml.safe_load(fetched["content"])
+        else:
+            selected = selected or "default"
+            source = selected
+            if selected not in profiles:
+                raise ValueError(f"agent profile '{selected}' not found in inventory")
+            config = copy.deepcopy(profiles[selected])
+            if "from_markdown_file" in config and "from_yaml_file" in config:
+                raise ValueError(
+                    f"agent profile '{selected}' declares both file formats"
+                )
+            if "from_markdown_file" in config:
+                source = os.path.join(
+                    self.inventory.base_dir, config["from_markdown_file"]
+                )
+                with open(source, encoding="utf-8", newline="") as definition:
+                    config = NFAgent.parse_markdown(definition.read(), source)
+            elif "from_yaml_file" in config:
+                source = os.path.join(self.inventory.base_dir, config["from_yaml_file"])
+                with open(source, encoding="utf-8") as definition:
                     config = yaml.safe_load(definition)
-            if profile != "default" and profiles.get("default"):
-                defaults = copy.deepcopy(profiles["default"])
+
+        # Prefer the caller's name, then the inventory key, then the file's name.
+        resolved = name if name is not None else selected
+        if isinstance(config, dict):
+            if resolved is None:
+                resolved = config.get("name")
+            if selected != "default" and profiles.get("default"):
+                # Inherit model settings and limits so the selected agent keeps its own tools and skills.
+                defaults = {
+                    key: copy.deepcopy(profiles["default"][key])
+                    for key in ("llm", "guardrails")
+                    if key in profiles["default"]
+                }
                 merge_recursively(defaults, config)
                 config = defaults
-            self.agents[profile] = NFAgent(self, config, profile=profile)
-
-        return self.agents[profile]
+        if resolved is None:
+            raise ValueError(
+                f"{source}: agent name is required in the call or definition"
+            )
+        if isinstance(resolved, str) and resolved in self.agents:
+            # Keep the same agent name from silently reusing another definition's conversation.
+            if self.agents[resolved]._definition_key != (selected, source):
+                raise ValueError(
+                    f"agent '{resolved}' is already loaded from another source"
+                )
+            return self.agents[resolved]
+        if isinstance(config, dict):
+            config["name"] = resolved
+        agent = NFAgent(self, config, profile=resolved, source=source)
+        agent._definition_key = (selected, source)
+        self.agents[resolved] = agent
+        return agent
 
     def destroy(self) -> None:
         """
