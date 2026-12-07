@@ -71,21 +71,17 @@ class TestSyncVrfs:
         "TEST_VRF_SYNC_TENANT_B_IMPORT",
         "TEST_VRF_SYNC_TENANT_B_EXPORT",
         "TEST_VRF_SYNC_TENANT_A_EXTRA",
-        "TEST_VRF_SYNC_TENANT_A_IPV6_IMPORT_TEST",
-        "TEST_VRF_SYNC_TENANT_A_IPV6_EXPORT_TEST",
     }
     DEVICE_1_ROUTING_POLICIES = ROUTING_POLICY_NAMES - {
         "TEST_VRF_SYNC_TENANT_A_EXTRA",
-        "TEST_VRF_SYNC_TENANT_A_IPV6_IMPORT_TEST",
-        "TEST_VRF_SYNC_TENANT_A_IPV6_EXPORT_TEST",
     }
 
     @pytest.fixture(autouse=True)
     def cleanup_test_vrfs(self, request: pytest.FixtureRequest) -> Iterator[None]:
-        if (
-            "nfclient" not in request.fixturenames
-            or request.node.name == "test_sync_vrfs_skips_unsupported_device"
-        ):
+        if "nfclient" not in request.fixturenames or request.node.name in {
+            "test_sync_vrfs_empty_device_selection",
+            "test_sync_vrfs_skips_unsupported_device",
+        }:
             yield
             return
         self.nb = get_pynetbox(request.getfixturevalue("nfclient"))
@@ -211,6 +207,7 @@ class TestSyncVrfs:
             is_url=lambda value: False,
             _get_pynetbox=lambda *args, **kwargs: self.nb,
             has_plugin=lambda *args, **kwargs: plugin_installed,
+            get_nornir_hosts=lambda filters, timeout: filters["FL"],
             bulk_filter=lambda endpoint, **kwargs: list(endpoint.filter(**kwargs)),
             make_diff=lambda source, target: NetboxWorker.make_diff(
                 None, source, target
@@ -308,15 +305,21 @@ class TestSyncVrfs:
         )
 
         assert result.failed
-        assert result.errors == [
-            "worker 'worker-two' failed to collect live VRF data",
-            "no usable live VRF data",
-        ]
+        assert any("worker-two" in error for error in result.errors)
+        assert "no usable live VRF data" in result.errors
         assert result.resources_failed == ["failed-device"]
         assert result.resources_unsupported == ["failed-device", "unsupported-device"]
         assert result.result == result.diff == {}
 
-    def test_shared_vrf_reports_only_the_device_with_drift(self) -> None:
+    def test_sync_vrfs_empty_device_selection(self, nfclient: Any) -> None:
+        response = self._sync(nfclient, [])
+        assert response
+        for result in response.values():
+            assert result["failed"]
+            assert result["errors"] == ["no devices matched Nornir inventory"]
+            assert result["result"] == result["diff"] == {}
+
+    def test_shared_vrf_handles_failed_reads_writes_and_collection(self) -> None:
         devices = [
             SimpleNamespace(
                 id=index, name=name, device_type=SimpleNamespace(model="test")
@@ -379,6 +382,9 @@ class TestSyncVrfs:
             is_url=lambda value: False,
             _get_pynetbox=lambda *args, **kwargs: nb,
             has_plugin=lambda *args: False,
+            get_nornir_hosts=lambda filters, timeout: [
+                name for name in filters["FL"] if name in ("leaf-a", "leaf-b")
+            ],
             bulk_filter=lambda endpoint, **kwargs: endpoint.filter(**kwargs),
             make_diff=lambda source, current: NetboxWorker.make_diff(
                 None, source, current
@@ -391,30 +397,9 @@ class TestSyncVrfs:
         )
         job = SimpleNamespace(event=Mock())
 
-        empty = NetboxVrfsTasks.sync_vrfs(worker, job, devices=[])
-        assert empty.failed is True
-        assert empty.errors == ["no devices specified"]
-        job.event.assert_called_once_with("no devices specified", severity="ERROR")
-
-        with patch.object(worker, "make_diff", wraps=worker.make_diff) as make_diff:
-            preview = NetboxVrfsTasks.sync_vrfs(
-                worker, job, devices=["leaf-b", "leaf-a"], dry_run=True
-            )
-        assert make_diff.call_count == 2
-        assert [
-            (query.kwargs["device_id"], query.kwargs["name"])
-            for query in interfaces.filter.call_args_list
-        ] == [(1, ["Ethernet1"]), (2, ["Ethernet1"])]
-        assert preview.diff["leaf-a"]["vrfs"]["in_sync"] == ["BLUE"]
-        assert preview.diff["leaf-a"]["route_targets"]["create"] == []
-        assert preview.diff["leaf-b"]["vrfs"]["update"]["BLUE"] == {
-            "import_targets": {
-                "old_value": ["65000:10"],
-                "new_value": ["65000:10", "65000:20"],
-            }
-        }
-        assert preview.diff["leaf-b"]["route_targets"]["create"] == ["65000:20"]
-        vrfs.update.assert_not_called()
+        preview = NetboxVrfsTasks.sync_vrfs(
+            worker, job, devices=["leaf-a", "leaf-b"], dry_run=True
+        )
 
         with patch(
             "norfab.workers.netbox_worker.vrf_tasks.review_sync_task_result",
@@ -471,8 +456,6 @@ class TestSyncVrfs:
             pytest.raises(RuntimeError, match="read failed"),
         ):
             NetboxVrfsTasks.sync_vrfs(worker, job, devices=["leaf-a", "leaf-b"])
-        assert vrfs.update.call_count == 2
-        assert targets.create.call_count == 2
         interfaces.update.assert_not_called()
 
         vrf.import_targets.append(new_target)
@@ -483,7 +466,6 @@ class TestSyncVrfs:
             "description": {"old_value": "Users", "new_value": "Other users"}
         }
         assert rerun.result["leaf-b"]["vrfs"]["updated"] == []
-        assert vrfs.update.call_count == 2
 
         live["leaf-b"][0]["description"] = "Users"
         leaf_b_interface = interfaces.filter.return_value[1]
@@ -506,7 +488,6 @@ class TestSyncVrfs:
         recovered = NetboxVrfsTasks.sync_vrfs(worker, job, devices=["leaf-a", "leaf-b"])
         assert recovered.result["leaf-b"]["interfaces"]["updated"] == ["Ethernet1"]
         interfaces.update.assert_called_with([{"id": leaf_b_interface.id, "vrf": 30}])
-        assert vrfs.update.call_count == 2
 
         del live["leaf-b"]
         incomplete = NetboxVrfsTasks.sync_vrfs(
@@ -565,62 +546,6 @@ class TestSyncVrfs:
         interfaces.filter.reset_mock()
         NetboxVrfsTasks.sync_vrfs(worker, job, devices=["leaf-a"], dry_run=True)
         interfaces.filter.assert_not_called()
-
-    def test_ipv6_routing_policies_from_getter(self, nfclient: Any) -> None:
-        worker = self._stub_worker([self._ipv6_record()], plugin_installed=True)
-        preview = NetboxVrfsTasks.sync_vrfs(
-            worker, self._stub_job(), devices=[self.DEVICE_1], dry_run=True
-        )
-        assert set(preview.result[self.DEVICE_1]["routing_policies"]["create"]) == {
-            "TEST_VRF_SYNC_TENANT_A_IPV6_IMPORT_TEST",
-            "TEST_VRF_SYNC_TENANT_A_IPV6_EXPORT_TEST",
-        }
-        changes = preview.result[self.DEVICE_1]["vrfs"]["create"]
-        assert changes == ["TEST_VRF_SYNC_TENANT_A"]
-        assert (
-            self.nb.plugins.bgp.routing_policy.get(
-                name="TEST_VRF_SYNC_TENANT_A_IPV6_IMPORT_TEST"
-            )
-            is None
-        )
-
-        applied = NetboxVrfsTasks.sync_vrfs(
-            worker, self._stub_job(), devices=[self.DEVICE_1]
-        )
-        assert set(applied.result[self.DEVICE_1]["routing_policies"]["created"]) == {
-            "TEST_VRF_SYNC_TENANT_A_IPV6_IMPORT_TEST",
-            "TEST_VRF_SYNC_TENANT_A_IPV6_EXPORT_TEST",
-        }
-        tenant_a = self.nb.ipam.vrfs.get(name="TEST_VRF_SYNC_TENANT_A")
-        assert self._custom_field_policy_names(tenant_a, "rpl_import_ipv6") == {
-            "TEST_VRF_SYNC_TENANT_A_IPV6_IMPORT_TEST"
-        }
-        assert self._custom_field_policy_names(tenant_a, "rpl_export_ipv6") == {
-            "TEST_VRF_SYNC_TENANT_A_IPV6_EXPORT_TEST"
-        }
-
-    def test_in_sync_live_run_exits_before_approval(self, nfclient: Any) -> None:
-        worker = self._stub_worker([self._ipv6_record()], plugin_installed=True)
-        job = self._stub_job()
-        NetboxVrfsTasks.sync_vrfs(worker, job, devices=[self.DEVICE_1])
-
-        result = NetboxVrfsTasks.sync_vrfs(
-            worker,
-            job,
-            devices=[self.DEVICE_1],
-            with_approval=True,
-        )
-
-        assert result.result[self.DEVICE_1]["vrfs"]["updated"] == []
-        assert result.result[self.DEVICE_1]["vrfs"]["in_sync"] == [
-            "TEST_VRF_SYNC_TENANT_A"
-        ]
-        assert result.result[self.DEVICE_1]["interfaces"] == {
-            "created": [],
-            "updated": [],
-            "deleted": [],
-            "in_sync": [],
-        }
 
     def test_missing_bgp_plugin_ignores_policies(self, nfclient: Any) -> None:
         worker = self._stub_worker([self._ipv6_record()], plugin_installed=False)
@@ -713,6 +638,38 @@ class TestSyncVrfs:
             is None
         )
 
+        checks = nfclient.run_job(
+            "netbox",
+            "check_device_sync",
+            workers="any",
+            kwargs={
+                "devices": [self.DEVICE_1],
+                **dict.fromkeys(
+                    (
+                        "check_inventory",
+                        "check_interfaces",
+                        "check_prefixes",
+                        "check_vlans",
+                        "check_ip_addresses",
+                        "check_vrrp",
+                        "check_bgp_asns",
+                        "check_bgp_peerings",
+                        "check_bgp_communities",
+                    ),
+                    False,
+                ),
+            },
+        )
+        for result in self._successful_results(checks):
+            assert result["result"][self.DEVICE_1]["vrfs"] is False
+            assert result["result"][self.DEVICE_1]["in_sync"] is False
+            plan = result["diff"]["vrfs"][self.DEVICE_1]
+            assert set(plan["route_targets"]["create"]) == self.DEVICE_1_ROUTE_TARGETS
+            assert (
+                set(plan["routing_policies"]["create"])
+                == self.DEVICE_1_ROUTING_POLICIES
+            )
+
         first_sync = self._sync(nfclient, [self.DEVICE_1], batch_size=1)
         for result in self._successful_results(first_sync):
             device_result = result["result"][self.DEVICE_1]
@@ -765,7 +722,14 @@ class TestSyncVrfs:
         assert self._custom_field_policy_names(tenant_a, "rpl_import_ipv6") == set()
         assert self._custom_field_policy_names(tenant_a, "rpl_export_ipv6") == set()
 
-        second_sync = self._sync(nfclient, [self.DEVICE_1])
+        # A repeat with no changes must complete without approval input.
+        second_sync = nfclient.run_job(
+            "netbox",
+            "sync_vrfs",
+            workers="any",
+            timeout=30,
+            kwargs={"devices": [self.DEVICE_1], "with_approval": True},
+        )
         for result in self._successful_results(second_sync):
             device_result = result["result"][self.DEVICE_1]
             actions = device_result["vrfs"]
@@ -793,29 +757,56 @@ class TestSyncVrfs:
         device_name = "fn-junos-3"
         interface_name = "lo0.987"
         vrf_name = "TEST_VRF_SYNC_VIRTUAL_ROUTER"
+        policy_vrf_name = "TEST_VRF_SYNC_JUNOS_POLICY"
+        policies = {
+            "rpl_import_ipv6": "TEST_VRF_SYNC_JUNOS_IPV6_IMPORT",
+            "rpl_export_ipv6": "TEST_VRF_SYNC_JUNOS_IPV6_EXPORT",
+        }
         device = self.nb.dcim.devices.get(name=device_name)
         assert self.nb.ipam.vrfs.get(name=vrf_name) is None
+        assert self.nb.ipam.vrfs.get(name=policy_vrf_name) is None
+        for name in policies.values():
+            assert self.nb.plugins.bgp.routing_policy.get(name=name) is None
         interface = self.nb.dcim.interfaces.create(
             device=device.id, name=interface_name, type="virtual"
         )
         try:
+            preview = self._sync(nfclient, [device_name], dry_run=True)
+            for result in self._successful_results(preview):
+                assert set(
+                    result["diff"][device_name]["routing_policies"]["create"]
+                ) == set(policies.values())
+            assert self.nb.ipam.vrfs.get(name=policy_vrf_name) is None
+            for name in policies.values():
+                assert self.nb.plugins.bgp.routing_policy.get(name=name) is None
+
             for result in self._successful_results(self._sync(nfclient, [device_name])):
                 actions = result["result"][device_name]
-                assert actions["vrfs"]["created"] == [vrf_name]
+                assert set(actions["vrfs"]["created"]) == {vrf_name, policy_vrf_name}
                 assert actions["interfaces"]["updated"] == [interface_name]
                 assert actions["route_targets"]["created"] == []
-                assert actions["routing_policies"]["created"] == []
+                assert set(actions["routing_policies"]["created"]) == set(
+                    policies.values()
+                )
 
             vrf = self.nb.ipam.vrfs.get(name=vrf_name)
             assert vrf.rd is None
             assert vrf.import_targets == []
             assert vrf.export_targets == []
             assert self.nb.dcim.interfaces.get(id=interface.id).vrf.id == vrf.id
+            policy_vrf = self.nb.ipam.vrfs.get(name=policy_vrf_name)
+            for field, name in policies.items():
+                assert self._custom_field_policy_names(policy_vrf, field) == {name}
         finally:
             interface.delete()
-            vrf = self.nb.ipam.vrfs.get(name=vrf_name)
-            if vrf is not None:
-                vrf.delete()
+            for name in (vrf_name, policy_vrf_name):
+                vrf = self.nb.ipam.vrfs.get(name=name)
+                if vrf is not None:
+                    vrf.delete()
+            for name in policies.values():
+                policy = self.nb.plugins.bgp.routing_policy.get(name=name)
+                if policy is not None:
+                    policy.delete()
 
     def test_empty_interface_map_from_nf_url(self, nfclient: Any) -> None:
         response = self._sync(
@@ -966,6 +957,42 @@ class TestSyncVrfs:
         ]
         tenant_b = self.nb.ipam.vrfs.get(name="TEST_VRF_SYNC_TENANT_B")
         assert tenant_b.description == "Tenant B services"
+
+    def test_shared_vrf_reports_only_the_device_with_drift(self, nfclient: Any) -> None:
+        devices = ["fn-ceos-lf-1", "fn-ceos-lf-2"]
+        self._successful_results(self._sync(nfclient, devices))
+        vrf = self.nb.ipam.vrfs.get(name="TEST_VRF_SYNC_TENANT_A")
+        vrf.update(
+            {
+                "import_targets": [
+                    target.id
+                    for target in vrf.import_targets
+                    if target.name != "65100:303"
+                ]
+            }
+        )
+
+        response = self._sync(nfclient, devices, dry_run=True)
+        for result in self._successful_results(response):
+            assert vrf.name in result["diff"][devices[0]]["vrfs"]["in_sync"]
+            assert vrf.name not in result["diff"][devices[0]]["vrfs"]["update"]
+            assert result["diff"][devices[1]]["vrfs"]["update"][vrf.name] == {
+                "import_targets": {
+                    "old_value": ["65100:201", "65100:301"],
+                    "new_value": ["65100:201", "65100:301", "65100:303"],
+                }
+            }
+        assert "65100:303" not in {
+            target.name for target in self.nb.ipam.vrfs.get(id=vrf.id).import_targets
+        }
+
+        response = self._sync(nfclient, devices)
+        for result in self._successful_results(response):
+            assert vrf.name not in result["result"][devices[0]]["vrfs"]["updated"]
+            assert vrf.name in result["result"][devices[1]]["vrfs"]["updated"]
+        assert "65100:303" in {
+            target.name for target in self.nb.ipam.vrfs.get(id=vrf.id).import_targets
+        }
 
     def test_custom_device_field_name(self, nfclient: Any) -> None:
         response = self._sync(

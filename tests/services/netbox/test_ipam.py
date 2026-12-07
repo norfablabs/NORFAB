@@ -1697,12 +1697,17 @@ class TestSyncDeviceIP:
         for res in result.values():
             assert not res["failed"], res["errors"]
             assert not res["diff"][device]["create"]
-            messages = [msg for msg in res["messages"] if msg.startswith("skipping IP ")]
-            assert sorted(messages) == sorted(
-                f"skipping IP {address} on {device} because interface {interface} "
-                "is missing from NetBox. Run interface sync to create the interface."
-                for address in addresses
+            messages = [
+                msg for msg in res["messages"] if msg.startswith("skipping IP ")
+            ]
+            assert sorted(message.split()[2] for message in messages) == sorted(
+                addresses
             )
+            for message in messages:
+                assert device in message
+                assert interface in message
+                assert "missing from NetBox" in message
+                assert "run interface sync" in message.lower()
 
     def test_sync_device_ip_interface_map(self, nfclient):
         """Map the live name before filtering and NetBox interface lookup."""

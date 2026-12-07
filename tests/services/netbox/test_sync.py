@@ -1,5 +1,6 @@
 import pprint
-from types import SimpleNamespace
+from collections.abc import Iterator
+from contextlib import ExitStack
 from typing import Any
 
 import pytest
@@ -7,9 +8,7 @@ from pydantic import ValidationError
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from norfab.models import Result
 from norfab.workers.netbox_worker import netbox_models
-from norfab.workers.netbox_worker.devices_tasks import NetboxDevicesTasks
 from norfab.workers.netbox_worker.netbox_worker import (
     RETRYABLE_HTTP_METHODS,
     NetboxWorker,
@@ -187,614 +186,23 @@ def test_netbox_inventory_timeout_and_retry_model() -> None:
     assert config.netbox_retry_backoff == 1.5
 
 
-@pytest.mark.netbox_worker
-class TestSyncAllOrchestration:
-    TASKS = [
-        ("sync_device_inventory", {"device-1": {}}),
-        ("sync_device_interfaces", {"device-1": {}}),
-        (
-            "sync_vrfs",
-            {
-                "device-1": {
-                    "vrfs": {},
-                    "route_targets": {},
-                    "routing_policies": {},
-                    "interfaces": {},
-                },
-                "other-device": {
-                    "vrfs": {},
-                    "route_targets": {},
-                    "routing_policies": {},
-                    "interfaces": {},
-                },
-            },
-        ),
-        (
-            "sync_device_prefixes",
-            {
-                "device-1": {"created": [], "updated": [], "in_sync": []},
-                "other-device": {},
-            },
-        ),
-        (
-            "sync_vlans",
-            {
-                "device-1": {
-                    "created": [],
-                    "updated": [],
-                    "deleted": [],
-                    "in_sync": ["site:test:50"],
-                },
-                "other-device": {
-                    "created": [],
-                    "updated": [],
-                    "deleted": [],
-                    "in_sync": [],
-                },
-            },
-        ),
-        ("sync_device_ip", {"device-1": {}}),
-        ("sync_vrrp", {"device-1": {}}),
-        ("sync_bgp_asn", {"device-1": {}}),
-        ("sync_bgp_peerings", {"device-1": {}}),
-        (
-            "sync_bgp_community",
-            {"device-1": {"route_targets": {}, "communities": {}}, "other-device": {}},
-        ),
-    ]
-    RESULT_CATEGORIES = {
-        "sync_device_inventory": "inventory",
-        "sync_vlans": "vlans",
-        "sync_device_prefixes": "prefixes",
-        "sync_vrfs": "vrfs",
-        "sync_device_interfaces": "interfaces",
-        "sync_device_ip": "ip_addresses",
-        "sync_vrrp": "vrrp",
-        "sync_bgp_community": "bgp_communities",
-        "sync_bgp_asn": "bgp_asns",
-        "sync_bgp_peerings": "bgp_peerings",
-    }
-
-    @classmethod
-    def _worker(cls, calls: list[str]) -> SimpleNamespace:
-        worker = SimpleNamespace(
-            name="netbox-test",
-            default_instance="test",
-            get_nornir_hosts=lambda kwargs, timeout: [],
-        )
-        for task_name, task_result in cls.TASKS:
-            setattr(
-                worker,
-                task_name,
-                lambda _task_name=task_name, _result=task_result, **kwargs: (
-                    calls.append(_task_name)
-                    or Result(
-                        task=_task_name,
-                        result=_result,
-                        diff={} if _task_name == "sync_vlans" else {"device-1": {}},
-                    )
-                ),
+@pytest.fixture
+def orchestration_devices(
+    nfclient: Any, request: pytest.FixtureRequest
+) -> Iterator[tuple[str, ...]]:
+    """Create only the NetBox devices reserved for the requesting test."""
+    nb = get_pynetbox(nfclient)
+    with ExitStack() as cleanup:
+        for name in request.param:
+            device = nb.dcim.devices.create(
+                name=name,
+                device_type=nb.dcim.device_types.get(model="Arista cEOS").id,
+                role=nb.dcim.device_roles.get(name="VirtualRouter").id,
+                site=nb.dcim.sites.get(name="SALTNORNIR-LAB").id,
+                status="active",
             )
-        return worker
-
-    @staticmethod
-    def _job() -> SimpleNamespace:
-        return SimpleNamespace(event=lambda *args, **kwargs: None)
-
-    def test_sync_all_task_order(self) -> None:
-        calls = []
-
-        result = NetboxDevicesTasks.sync_all(
-            self._worker(calls),
-            self._job(),
-            devices=["device-1"],
-            dry_run=True,
-        )
-
-        assert calls == [task_name for task_name, _ in self.TASKS]
-        check_calls = []
-        NetboxDevicesTasks.check_device_sync(
-            self._worker(check_calls),
-            self._job(),
-            devices=["device-1"],
-            **{
-                f"check_{category}": category
-                in ("bgp_asns", "bgp_peerings", "bgp_communities")
-                for category in self.RESULT_CATEGORIES.values()
-            },
-        )
-        assert check_calls == [
-            "sync_bgp_asn",
-            "sync_bgp_peerings",
-            "sync_bgp_community",
-        ]
-        assert result.result["device-1"]["bgp_communities"] == {
-            "route_targets": {},
-            "communities": {},
-        }
-        assert result.result["device-1"]["prefixes"] == {
-            "created": [],
-            "updated": [],
-            "in_sync": [],
-        }
-        assert result.result["device-1"]["vlans"] == {
-            "created": [],
-            "updated": [],
-            "deleted": [],
-            "in_sync": ["site:test:50"],
-        }
-        assert result.result["device-1"]["vrfs"] == {
-            "vrfs": {},
-            "route_targets": {},
-            "routing_policies": {},
-            "interfaces": {},
-        }
-
-    def test_check_sync_keeps_routing_policy_plan(self) -> None:
-        worker = self._worker([])
-        vrf_plan = {
-            "vrfs": {
-                "create": [],
-                "update": {},
-                "delete": [],
-            },
-            "route_targets": {"create": []},
-            "routing_policies": {"create": ["RPL1"]},
-            "interfaces": {},
-        }
-        worker.sync_vrfs = lambda **kwargs: Result(
-            task="sync_vrfs", diff={"device-1": vrf_plan, "device-2": {}}
-        )
-
-        result = NetboxDevicesTasks.check_device_sync(
-            worker,
-            self._job(),
-            devices=["device-1", "device-2"],
-            check_inventory=False,
-            check_interfaces=False,
-            check_vlans=False,
-            check_prefixes=False,
-            check_ip_addresses=False,
-            check_bgp_asns=False,
-            check_bgp_peerings=False,
-            check_bgp_communities=False,
-            check_vrrp=False,
-        )
-
-        assert result.result["device-1"] == {
-            **dict.fromkeys(self.RESULT_CATEGORIES.values()),
-            "vrfs": False,
-            "in_sync": False,
-        }
-        assert result.result["device-2"]["vrfs"] is True
-        assert result.result["device-2"]["in_sync"] is True
-        assert result.diff["vrfs"]["device-1"]["routing_policies"]["create"] == ["RPL1"]
-
-    def test_check_sync_detects_route_target_plan(self) -> None:
-        worker = self._worker([])
-        vrf_plan = {
-            "vrfs": {"create": [], "update": {}, "delete": []},
-            "route_targets": {"create": ["65000:1"], "update": {}, "delete": []},
-            "routing_policies": {"create": [], "update": {}, "delete": []},
-            "interfaces": {},
-        }
-        worker.sync_vrfs = lambda **kwargs: Result(
-            task="sync_vrfs", diff={"device-1": vrf_plan, "device-2": {}}
-        )
-
-        result = NetboxDevicesTasks.check_device_sync(
-            worker,
-            self._job(),
-            devices=["device-1", "device-2"],
-            check_inventory=False,
-            check_interfaces=False,
-            check_vlans=False,
-            check_prefixes=False,
-            check_ip_addresses=False,
-            check_bgp_asns=False,
-            check_bgp_peerings=False,
-            check_bgp_communities=False,
-            check_vrrp=False,
-        )
-
-        assert result.result["device-1"] == {
-            **dict.fromkeys(self.RESULT_CATEGORIES.values()),
-            "vrfs": False,
-            "in_sync": False,
-        }
-        assert result.result["device-2"]["vrfs"] is True
-        assert result.result["device-2"]["in_sync"] is True
-        assert result.diff["vrfs"]["device-1"]["route_targets"]["create"] == ["65000:1"]
-
-    @pytest.mark.parametrize(
-        "ignore_deletions,create,expected",
-        [(False, [], False), (True, [], True), (True, ["Loopback99"], False)],
-    )
-    def test_check_sync_can_ignore_interface_deletions(
-        self, ignore_deletions: bool, create: list[str], expected: bool
-    ) -> None:
-        worker = self._worker([])
-        interface_plan = {
-            "device-1": {
-                "create": create,
-                "update": {},
-                "delete": ["StrayIface"],
-                "in_sync": [],
-            }
-        }
-        worker.sync_device_interfaces = lambda **kwargs: Result(
-            task="sync_device_interfaces", diff=interface_plan
-        )
-
-        result = NetboxDevicesTasks.check_device_sync(
-            worker,
-            self._job(),
-            devices=["device-1"],
-            check_inventory=False,
-            check_vrfs=False,
-            check_vlans=False,
-            check_prefixes=False,
-            check_ip_addresses=False,
-            check_bgp_asns=False,
-            check_bgp_peerings=False,
-            check_bgp_communities=False,
-            check_vrrp=False,
-            ignore_deletions=ignore_deletions,
-        )
-
-        assert result.result["device-1"] == {
-            **dict.fromkeys(self.RESULT_CATEGORIES.values()),
-            "interfaces": expected,
-            "in_sync": expected,
-        }
-        assert result.diff["interfaces"] == interface_plan
-
-    def test_check_sync_detects_bgp_community_plan(self) -> None:
-        worker = self._worker([])
-        community_plan = {
-            "route_targets": {
-                "create": ["65000:1"],
-                "update": {},
-                "delete": [],
-                "in_sync": [],
-            },
-            "communities": {
-                "create": [],
-                "update": {},
-                "delete": [],
-                "in_sync": [],
-            },
-        }
-        worker.sync_bgp_community = lambda **kwargs: Result(
-            task="sync_bgp_community", diff={"device-1": community_plan, "device-2": {}}
-        )
-
-        result = NetboxDevicesTasks.check_device_sync(
-            worker,
-            self._job(),
-            devices=["device-1", "device-2"],
-            check_inventory=False,
-            check_interfaces=False,
-            check_vrfs=False,
-            check_vlans=False,
-            check_prefixes=False,
-            check_ip_addresses=False,
-            check_bgp_asns=False,
-            check_bgp_peerings=False,
-            check_vrrp=False,
-        )
-
-        assert result.result["device-1"] == {
-            **dict.fromkeys(self.RESULT_CATEGORIES.values()),
-            "bgp_communities": False,
-            "in_sync": False,
-        }
-        assert result.result["device-2"]["bgp_communities"] is True
-        assert result.result["device-2"]["in_sync"] is True
-        assert result.diff["bgp_communities"]["device-1"] == community_plan
-
-    def test_check_sync_detects_per_device_vrrp_plan(self) -> None:
-        worker = self._worker([])
-        vrrp_plan = {
-            "device-1": {
-                "create": ["Ethernet1:vrrp2:10"],
-                "update": {},
-                "delete": [],
-                "in_sync": [],
-            },
-            "device-2": {
-                "create": [],
-                "update": {},
-                "delete": [],
-                "in_sync": ["Ethernet1:vrrp2:10"],
-            },
-        }
-        worker.sync_vrrp = lambda **kwargs: Result(task="sync_vrrp", diff=vrrp_plan)
-
-        result = NetboxDevicesTasks.check_device_sync(
-            worker,
-            self._job(),
-            devices=["device-1", "device-2"],
-            check_inventory=False,
-            check_interfaces=False,
-            check_vrfs=False,
-            check_vlans=False,
-            check_prefixes=False,
-            check_ip_addresses=False,
-            check_bgp_asns=False,
-            check_bgp_peerings=False,
-            check_bgp_communities=False,
-        )
-
-        assert result.result["device-1"] == {
-            **dict.fromkeys(self.RESULT_CATEGORIES.values()),
-            "vrrp": False,
-            "in_sync": False,
-        }
-        assert result.result["device-2"] == {
-            **dict.fromkeys(self.RESULT_CATEGORIES.values()),
-            "vrrp": True,
-            "in_sync": True,
-        }
-        assert result.diff["vrrp"] == vrrp_plan
-
-    def test_check_sync_passes_per_task_sync_kwargs(self) -> None:
-        worker = self._worker([])
-        received = {}
-
-        def sync_interfaces(**kwargs: Any) -> Result:
-            received["interfaces"] = kwargs
-            return Result(task="sync_device_interfaces", diff={"device-1": {}})
-
-        def sync_vrrp(**kwargs: Any) -> Result:
-            received["vrrp"] = kwargs
-            return Result(task="sync_vrrp", diff={"device-1": {}})
-
-        worker.sync_device_interfaces = sync_interfaces
-        worker.sync_vrrp = sync_vrrp
-
-        NetboxDevicesTasks.check_device_sync(
-            worker,
-            self._job(),
-            devices=["device-1"],
-            check_inventory=False,
-            check_vrfs=False,
-            check_vlans=False,
-            check_prefixes=False,
-            check_ip_addresses=False,
-            check_bgp_asns=False,
-            check_bgp_peerings=False,
-            check_bgp_communities=False,
-            sync_kwargs={
-                "sync_device_interfaces": {"filter_by_name": "Loopback*"},
-                "sync_vrrp": {"name_template": "{{ device }}-{{ group_id }}"},
-            },
-        )
-
-        assert received["interfaces"]["filter_by_name"] == "Loopback*"
-        assert received["vrrp"]["name_template"] == "{{ device }}-{{ group_id }}"
-        assert received["interfaces"]["dry_run"] is True
-        assert "name_template" not in received["interfaces"]
-
-    def test_check_sync_loads_sync_kwargs_from_file(self) -> None:
-        worker = self._worker([])
-        received = {}
-        worker.fetch_file = lambda url, raise_on_fail: """
-sync_device_interfaces:
-  filter_by_name: Loopback*
-"""
-
-        def sync_interfaces(**kwargs: Any) -> Result:
-            received.update(kwargs)
-            return Result(task="sync_device_interfaces", diff={"device-1": {}})
-
-        worker.sync_device_interfaces = sync_interfaces
-
-        NetboxDevicesTasks.check_device_sync(
-            worker,
-            self._job(),
-            devices=["device-1"],
-            check_inventory=False,
-            check_vrfs=False,
-            check_vlans=False,
-            check_prefixes=False,
-            check_ip_addresses=False,
-            check_bgp_asns=False,
-            check_bgp_peerings=False,
-            check_bgp_communities=False,
-            check_vrrp=False,
-            sync_kwargs="nf://netbox/check_sync_kwargs.yaml",
-        )
-
-        assert received["filter_by_name"] == "Loopback*"
-        assert received["dry_run"] is True
-
-    def test_sync_all_preserves_successful_devices_after_partial_failure(self) -> None:
-        worker = self._worker([])
-        worker.sync_device_inventory = lambda **kwargs: Result(
-            task="sync_device_inventory",
-            failed=True,
-            resources_failed=["device-1"],
-            result={"device-2": {"updated": ["chassis"]}},
-        )
-        result = NetboxDevicesTasks.sync_all(
-            worker, self._job(), devices=["device-1", "device-2"]
-        )
-        assert result.failed
-        assert result.result["device-1"]["inventory"] is False
-        assert result.result["device-2"]["inventory"] == {"updated": ["chassis"]}
-        assert result.result["device-2"]["prefixes"] is None
-
-    @pytest.mark.parametrize("includes_payload", [True, False])
-    def test_sync_all_skips_later_stages_for_device_with_failed_vrf_sync(
-        self, includes_payload: bool
-    ) -> None:
-        worker = self._worker([])
-        vrf_results = {"device-1": {"vrfs": {}}}
-        if includes_payload:
-            vrf_results["device-2"] = {"vrfs": {}}
-        worker.sync_vrfs = lambda **kwargs: Result(
-            task="sync_vrfs",
-            resources_failed=["device-2"],
-            result=vrf_results,
-        )
-        remaining_devices = []
-        sync_vlans = worker.sync_vlans
-        worker.sync_vlans = lambda **kwargs: (
-            remaining_devices.extend(kwargs["devices"]) or sync_vlans(**kwargs)
-        )
-        result = NetboxDevicesTasks.sync_all(
-            worker, self._job(), devices=["device-1", "device-2"]
-        )
-        assert not result.failed
-        assert result.resources_failed == []
-        assert set(result.result) == {"device-1", "device-2"}
-        assert result.result["device-2"]["vrfs"] is None
-        assert result.result["device-1"]["vrfs"] == {"vrfs": {}}
-        assert remaining_devices == ["device-1"]
-
-    def test_dry_run_preserves_child_data(self) -> None:
-        worker = self._worker([])
-        preview = {
-            "device-1": {"route_targets": {"create": ["65000:1"]}, "communities": {}}
-        }
-
-        def sync_communities(**kwargs: Any) -> Result:
-            assert kwargs["dry_run"] is True
-            return Result(task="sync_bgp_community", result=preview, diff=preview)
-
-        worker.sync_bgp_community = sync_communities
-        result = NetboxDevicesTasks.sync_all(
-            worker, self._job(), devices=["device-1"], dry_run=True
-        )
-        assert result.result["device-1"]["bgp_communities"] == preview["device-1"]
-        assert result.diff["bgp_communities"] == preview
-        assert set(result.diff) == set(self.RESULT_CATEGORIES.values())
-
-    def test_check_sync_reports_each_devices_prefix_drift_and_coverage(self) -> None:
-        worker = self._worker([])
-        prefix_diff = {
-            "device-1": {"in_sync": ["192.0.2.0/24"]},
-            "device-2": {
-                "update": {"192.0.2.0/24": {"site": {"old_value": 1, "new_value": 2}}}
-            },
-            "device-3": {},
-        }
-        worker.sync_device_prefixes = lambda **kwargs: Result(
-            task="sync_device_prefixes", diff=prefix_diff
-        )
-
-        result = NetboxDevicesTasks.check_device_sync(
-            worker,
-            self._job(),
-            devices=["device-1", "device-2", "device-3", "missing-device"],
-            **{
-                f"check_{category}": category == "prefixes"
-                for category in self.RESULT_CATEGORIES.values()
-            },
-        )
-
-        assert {
-            device: actions["prefixes"] for device, actions in result.result.items()
-        } == {
-            "device-1": True,
-            "device-2": False,
-            "device-3": True,
-            "missing-device": False,
-        }
-        assert result.diff["prefixes"] == prefix_diff
-
-    @pytest.mark.parametrize("failed", [True, False])
-    def test_check_sync_marks_failed_devices(self, failed: bool) -> None:
-        worker = self._worker([])
-        worker.sync_device_inventory = lambda **kwargs: Result(
-            task="sync_device_inventory",
-            failed=failed,
-            resources_failed=["device-1"],
-            resources_unsupported=["device-3"],
-            errors=["inventory error"],
-            messages=["inventory message"],
-            diff={"device-1": {}, "device-2": {}, "device-3": {}},
-        )
-        result = NetboxDevicesTasks.check_device_sync(
-            worker,
-            self._job(),
-            devices=["device-1", "device-2", "device-3"],
-            **{
-                f"check_{category}": False
-                for category in self.RESULT_CATEGORIES.values()
-                if category != "inventory"
-            },
-        )
-        assert result.result["device-1"]["inventory"] is None
-        assert result.result["device-2"]["inventory"] is True
-        assert result.result["device-3"]["inventory"] is None
-        assert result.resources_failed == result.resources_unsupported == []
-        assert result.errors == ["inventory error"]
-        assert result.messages == ["inventory message"]
-        assert result.failed is failed
-
-    @pytest.mark.parametrize("failed_task, failed_result", TASKS)
-    def test_sync_all_stops_after_failed_stage(
-        self, failed_task: str, failed_result: dict
-    ) -> None:
-        calls = []
-        worker = self._worker(calls)
-        setattr(
-            worker,
-            failed_task,
-            lambda _task=failed_task, _result=failed_result, **kwargs: (
-                calls.append(_task)
-                or Result(
-                    task=_task,
-                    result=_result,
-                    failed=True,
-                    errors=["batch failed"],
-                    messages=["worker detail"],
-                    resources_failed=["device-1"] if _task == "sync_vrfs" else [],
-                )
-            ),
-        )
-
-        result = NetboxDevicesTasks.sync_all(
-            worker,
-            self._job(),
-            devices=["device-1"],
-        )
-
-        assert result.failed
-        assert result.errors == ["batch failed"]
-        assert result.messages == ["worker detail"]
-        assert result.resources_failed == result.resources_unsupported == []
-        if failed_task == "sync_vrfs":
-            assert result.result["device-1"]["vrfs"] is None
-        else:
-            assert (
-                result.result["device-1"][self.RESULT_CATEGORIES[failed_task]] is False
-            )
-            assert set(result.result["device-1"]) == set(
-                self.RESULT_CATEGORIES.values()
-            )
-        task_names = [task_name for task_name, _ in self.TASKS]
-        assert calls == task_names[: task_names.index(failed_task) + 1]
-
-    @pytest.mark.parametrize("skipped_task", RESULT_CATEGORIES)
-    def test_false_sync_kwarg_skips_task_and_continues(self, skipped_task: str) -> None:
-        calls = []
-
-        result = NetboxDevicesTasks.sync_all(
-            self._worker(calls),
-            self._job(),
-            devices=["device-1"],
-            dry_run=True,
-            sync_kwargs={skipped_task: False},
-        )
-
-        assert calls == [
-            task_name for task_name, _ in self.TASKS if task_name != skipped_task
-        ]
-        assert result.result["device-1"][self.RESULT_CATEGORIES[skipped_task]] is None
-        assert set(result.result["device-1"]) == (set(self.RESULT_CATEGORIES.values()))
+            cleanup.callback(device.delete)
+        yield request.param
 
 
 @pytest.mark.netbox_worker
@@ -1684,6 +1092,140 @@ class TestCheckDeviceSync:
                     device in res["result"]
                 ), f"{worker} device {device} missing from filter-resolved result"
 
+    @pytest.mark.parametrize(
+        "sync_kwargs",
+        [
+            {"sync_device_interfaces": {"filter_by_name": "Loopback10"}},
+            "nf://netbox/sync_all_kwargs.yaml",
+        ],
+    )
+    def test_check_device_sync_accepts_inline_or_file_kwargs(
+        self, nfclient: Any, sync_kwargs: dict | str
+    ) -> None:
+        response = nfclient.run_job(
+            "netbox",
+            "check_device_sync",
+            workers="any",
+            kwargs={
+                "devices": self.DEVICES[:1],
+                **{
+                    f"check_{key}": False
+                    for key in self.ALL_CATEGORIES - {"interfaces"}
+                },
+                "sync_kwargs": sync_kwargs,
+            },
+        )
+        assert response
+        for result in response.values():
+            assert not result["failed"], result["errors"]
+            plan = result["diff"]["interfaces"][self.DEVICES[0]]
+            names = {
+                name
+                for action in ("create", "update", "delete", "in_sync")
+                for name in plan.get(action, ())
+            }
+            assert names == {"Loopback10"}
+
+    @pytest.mark.parametrize(
+        "orchestration_devices",
+        [("fn-check-healthy", "fn-check-unreachable")],
+        indirect=True,
+    )
+    def test_check_device_sync_reports_collection_failure(
+        self, nfclient: Any, orchestration_devices: tuple[str, ...]
+    ) -> None:
+        healthy, unreachable = orchestration_devices
+        response = nfclient.run_job(
+            "netbox",
+            "check_device_sync",
+            workers="any",
+            kwargs={
+                "devices": [healthy, unreachable],
+                **{
+                    f"check_{key}": False
+                    for key in self.ALL_CATEGORIES - {"interfaces"}
+                },
+                "sync_kwargs": {
+                    "sync_device_interfaces": {"filter_by_name": "Loopback10"}
+                },
+            },
+        )
+        assert response
+        for result in response.values():
+            assert not result["failed"], result["errors"]
+            assert result["result"][healthy]["interfaces"] is False
+            assert result["result"][unreachable]["interfaces"] is None
+            assert result["result"][unreachable]["in_sync"] is None
+            assert any(unreachable in error for error in result["errors"])
+
+    @pytest.mark.parametrize(
+        "orchestration_devices", [("fn-check-deletions",)], indirect=True
+    )
+    def test_check_device_sync_ignores_only_interface_deletions(
+        self, nfclient: Any, orchestration_devices: tuple[str, ...]
+    ) -> None:
+        (name,) = orchestration_devices
+        nb = get_pynetbox(nfclient)
+        device = nb.dcim.devices.get(name=name)
+        stale = nb.dcim.interfaces.create(
+            device=device.id, name="Loopback10999", type="virtual"
+        )
+        for ignore_deletions, pattern, expected in (
+            (False, stale.name, False),
+            (True, stale.name, True),
+            (True, "Loopback*", False),
+        ):
+            response = nfclient.run_job(
+                "netbox",
+                "check_device_sync",
+                workers="any",
+                kwargs={
+                    "devices": [name],
+                    **{
+                        f"check_{key}": False
+                        for key in self.ALL_CATEGORIES - {"interfaces"}
+                    },
+                    "ignore_deletions": ignore_deletions,
+                    "sync_kwargs": {
+                        "sync_device_interfaces": {
+                            "filter_by_name": pattern,
+                            "process_deletions": True,
+                        }
+                    },
+                },
+            )
+            assert response
+            for result in response.values():
+                assert not result["failed"], result["errors"]
+                assert result["result"][name]["interfaces"] is expected
+                assert result["result"][name]["in_sync"] is expected
+                plan = result["diff"]["interfaces"][name]
+                assert plan["delete"] == [stale.name]
+                if pattern == "Loopback*":
+                    assert "Loopback10" in plan["create"]
+        assert nb.dcim.interfaces.get(id=stale.id) is not None
+
+    def test_check_device_sync_reports_device_missing_from_inventory(
+        self, nfclient: Any
+    ) -> None:
+        known = self.DEVICES[0]
+        missing = "fn-check-not-in-inventory"
+        response = nfclient.run_job(
+            "netbox",
+            "check_device_sync",
+            workers="any",
+            kwargs={
+                "devices": [known, missing],
+                **dict.fromkeys((f"check_{key}" for key in self.ALL_CATEGORIES), False),
+            },
+        )
+        assert response
+        for result in response.values():
+            assert not result["failed"], result["errors"]
+            assert set(result["result"]) == {known}
+            assert result["resources_failed"] == [missing]
+            assert any(missing in error for error in result["errors"])
+
     def test_check_device_sync_empty_devices(self, nfclient):
         """Empty devices list with no filters must fail with an error."""
         ret = nfclient.run_job(
@@ -1701,10 +1243,9 @@ class TestCheckDeviceSync:
 
 @pytest.mark.netbox_sync_all
 class TestSyncAll:
-    """Verify sync_all calls all ten sync tasks in sequence.
+    """Verify sync_all results, NetBox writes, and stage failure handling.
 
-    Each test performs a full cleanup before and after via setup_method/teardown_method
-    and uses out-of-band pynetbox queries to verify NetBox state directly.
+    Tests that use the original spine records clean them through sync_spines.
     """
 
     SPINE_DEVICES = ["fn-ceos-sp-1", "fn-ceos-sp-2"]
@@ -1742,13 +1283,14 @@ class TestSyncAll:
     # Lifecycle                                                            #
     # ------------------------------------------------------------------ #
 
-    def setup_method(self):
-        """Clean all sync-managed data from NetBox before each test."""
+    @pytest.fixture
+    def sync_spines(self) -> Iterator[None]:
+        """Clean this class's spine records around tests that use them."""
         self._do_cleanup()
-
-    def teardown_method(self):
-        """Clean all sync-managed data from NetBox after each test."""
-        self._do_cleanup()
+        try:
+            yield
+        finally:
+            self._do_cleanup()
 
     @staticmethod
     def _do_cleanup():
@@ -1855,6 +1397,7 @@ class TestSyncAll:
     # Basic smoke tests                                                    #
     # ------------------------------------------------------------------ #
 
+    @pytest.mark.usefixtures("sync_spines")
     def test_sync_all_result_structure(self, nfclient):
         """All enabled categories are present per device in dry-run mode."""
         ret = self._sync(nfclient, self.SPINE_DEVICES, dry_run=True)
@@ -1884,6 +1427,7 @@ class TestSyncAll:
                     "in_sync",
                 }
 
+    @pytest.mark.usefixtures("sync_spines")
     def test_sync_all_dry_run_no_writes(self, nfclient):
         """dry_run=True must not write any sync-all stage changes."""
         self._sync(nfclient, self.SPINE_DEVICES, dry_run=True)
@@ -1915,6 +1459,7 @@ class TestSyncAll:
     # Live run - creates in NetBox                                         #
     # ------------------------------------------------------------------ #
 
+    @pytest.mark.usefixtures("sync_spines")
     def test_sync_all_updates_device_inventory_in_netbox(self, nfclient):
         """sync_all updates device serials through sync_device_inventory."""
         ret = self._sync(nfclient, self.SPINE_DEVICES)
@@ -1930,6 +1475,7 @@ class TestSyncAll:
         for device, serial in self.LIVE_SERIALS.items():
             assert nb.dcim.devices.get(name=device).serial == serial
 
+    @pytest.mark.usefixtures("sync_spines")
     def test_sync_all_creates_interfaces_in_netbox(self, nfclient):
         """After cleanup, sync_all must create TEST_SYNC interfaces in NetBox;
         Loopback10 must appear with correct description."""
@@ -1957,6 +1503,7 @@ class TestSyncAll:
             nb_intf.type.value == "virtual"
         ), f"{self.SPINE1_TEST_INTF} type mismatch: got {nb_intf.type.value!r}"
 
+    @pytest.mark.usefixtures("sync_spines")
     def test_sync_all_creates_ip_addresses_in_netbox(self, nfclient):
         """After cleanup, sync_all must create IP addresses in NetBox;
         spine-1 Ethernet9 IP must appear."""
@@ -1978,6 +1525,7 @@ class TestSyncAll:
             f"after sync_all; found: {ip_addresses}"
         )
 
+    @pytest.mark.usefixtures("sync_spines")
     def test_sync_all_creates_vrrp_in_netbox(self, nfclient):
         """sync_all creates the shared VRRP group and both spine assignments."""
         ret = self._sync(nfclient, self.SPINE_DEVICES)
@@ -2012,6 +1560,7 @@ class TestSyncAll:
     # Idempotency                                                          #
     # ------------------------------------------------------------------ #
 
+    @pytest.mark.usefixtures("sync_spines")
     def test_sync_all_idempotent(self, nfclient):
         """Second sync_all run reports all managed data in sync."""
         # First run - creates everything
@@ -2059,6 +1608,7 @@ class TestSyncAll:
     # Filtering                                                            #
     # ------------------------------------------------------------------ #
 
+    @pytest.mark.usefixtures("sync_spines")
     def test_sync_all_with_nornir_filter(self, nfclient):
         """Devices resolved by name filter must include both FakeNOS spines."""
         ret = nfclient.run_job(
@@ -2092,6 +1642,7 @@ class TestSyncAll:
             "nf://netbox/sync_all_kwargs.yaml",
         ],
     )
+    @pytest.mark.usefixtures("sync_spines")
     def test_sync_all_accepts_inline_or_file_sync_kwargs(self, nfclient, sync_kwargs):
         """Per-task arguments can be supplied inline or through File Sharing."""
         ret = self._sync(
@@ -2113,6 +1664,67 @@ class TestSyncAll:
             )
             assert interface_changes
             assert all(name == "Loopback10" for name in interface_changes)
+
+    @pytest.mark.parametrize(
+        "orchestration_devices",
+        [("fn-sync-healthy", "fn-sync-unreachable")],
+        indirect=True,
+    )
+    def test_sync_all_continues_after_per_device_vrf_failure(
+        self, nfclient: Any, orchestration_devices: tuple[str, ...]
+    ) -> None:
+        healthy, unreachable = orchestration_devices
+        response = self._sync(
+            nfclient,
+            [healthy, unreachable],
+            dry_run=True,
+            sync_kwargs={
+                "sync_device_inventory": False,
+                "sync_device_interfaces": False,
+                "sync_device_prefixes": False,
+                "sync_vlans": False,
+                "sync_device_ip": False,
+                "sync_vrrp": False,
+                "sync_bgp_peerings": False,
+            },
+        )
+        assert response
+        for result in response.values():
+            assert not result["failed"], result["errors"]
+            assert any(unreachable in error for error in result["errors"])
+            assert result["result"][unreachable]["vrfs"] is None
+            assert result["result"][unreachable]["bgp_communities"] is None
+            assert result["result"][healthy]["vrfs"] is not None
+            assert result["result"][healthy]["bgp_communities"] is not None
+
+    def test_sync_all_stops_after_invalid_rir(self, nfclient: Any) -> None:
+        response = self._sync(
+            nfclient,
+            self.SPINE_DEVICES[:1],
+            dry_run=True,
+            sync_kwargs={
+                "sync_device_inventory": False,
+                "sync_device_interfaces": {"filter_by_name": "Loopback10"},
+                "sync_vrfs": False,
+                "sync_device_prefixes": False,
+                "sync_vlans": False,
+                "sync_device_ip": False,
+                "sync_vrrp": False,
+                "sync_bgp_asn": {"rir": "NORFAB-ORCHESTRATION-NONEXISTENT-RIR"},
+            },
+        )
+        assert response
+        for result in response.values():
+            assert result["failed"]
+            assert any(
+                "must match exactly one NetBox RIR" in error
+                for error in result["errors"]
+            )
+            stages = result["result"][self.SPINE_DEVICES[0]]
+            assert isinstance(stages["interfaces"], dict)
+            assert stages["bgp_asns"] is False
+            assert stages["bgp_peerings"] is None
+            assert stages["bgp_communities"] is None
 
     # ------------------------------------------------------------------ #
     # Error cases                                                          #

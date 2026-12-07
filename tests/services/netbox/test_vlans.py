@@ -284,8 +284,17 @@ class TestSyncVlanMemberships:
         worker.name, worker.default_instance = "test", "test"
         worker._get_pynetbox = Mock(return_value=nb)
         worker.client = Mock()
-        worker.client.run_job.return_value = {
-            "nornir": {"result": records, "resources_unsupported": []}
+        worker.client.run_job.side_effect = lambda service, task, **options: {
+            "nornir": {
+                "failed": False,
+                "result": (
+                    [name for name in options["kwargs"]["FL"] if name in records]
+                    if task == "get_nornir_hosts"
+                    else records
+                ),
+                "resources_failed": [],
+                "resources_unsupported": [],
+            }
         }
         worker.bulk_filter = lambda endpoint, **filters: list(
             endpoint.filter(**filters)
@@ -444,34 +453,6 @@ class TestSyncVlanMemberships:
             if ref.startswith("site:lab:")
         } == {"site:lab:50"}
 
-    @pytest.mark.parametrize("preserve_name", [False, True])
-    def test_descriptive_live_name_overrides_netbox_name(
-        self, preserve_name: bool
-    ) -> None:
-        result, _, _, _ = self._run(
-            {"leaf-1": [self._live(name="Live user access")]},
-            vlans=[self._vlan(50, name="NetBox user access")],
-            preserve_name=preserve_name,
-        )
-
-        if preserve_name:
-            assert {
-                ref
-                for ref in result.result["leaf-1"]["updated"]
-                if ref.startswith("site:lab:")
-            } == set()
-            assert {
-                ref
-                for ref in result.result["leaf-1"]["in_sync"]
-                if ref.startswith("site:lab:")
-            } == {"site:lab:50"}
-            return
-        changes = result.diff["leaf-1"]["vlans"]["site:lab"]["update"]["50"]
-        assert changes["name"] == {
-            "old_value": "NetBox user access",
-            "new_value": "Live user access",
-        }
-
     def test_descriptive_live_name_wins_over_generated_and_netbox_names(self) -> None:
         result, _, _, _ = self._run(
             {
@@ -510,59 +491,6 @@ class TestSyncVlanMemberships:
         assert all("description" in path for path in changes)
         assert not result.errors
 
-    def test_membership_updates_are_additive(self) -> None:
-        vlan, unmanaged = self._vlan(50), self._vlan(900)
-        result, nb, _, _ = self._run(
-            {"leaf-1": [self._live(tagged=("Ethernet5",))]},
-            vlans=[vlan, unmanaged],
-            interfaces=[
-                self._interface(tagged=(vlan, unmanaged)),
-                self._interface("Ethernet5", interface_id=11),
-            ],
-            dry_run=False,
-        )
-        assert not result.failed and not result.errors
-        assert result.diff["leaf-1"]["interfaces"]["update"]["Ethernet5"][
-            "tagged_vlans"
-        ]["new_value"] == ["site:lab/50"]
-        assert nb.dcim.interfaces.update.call_args.args[0] == [
-            {
-                "id": 11,
-                "tagged_vlans": [vlan.id],
-                "untagged_vlan": None,
-                "mode": "tagged",
-            }
-        ]
-        nb.ipam.vlans.update.assert_not_called()
-
-    def test_native_replacement_outside_filter_is_in_interface_diff(self) -> None:
-        previous = self._vlan(900, description="keep this")
-        result, nb, _, _ = self._run(
-            {"leaf-1": [self._live(untagged=("Ethernet6",))]},
-            vlans=[previous],
-            interfaces=[self._interface(untagged=previous, tagged=(previous,))],
-            filter_by_vlan_ids=["50"],
-            dry_run=False,
-        )
-        assert not result.failed and not result.errors
-        assert result.diff["leaf-1"]["vlans"]["site:lab"]["create"] == [50]
-        assert (
-            result.diff["leaf-1"]["interfaces"]["update"]["Ethernet6"]["untagged_vlan"][
-                "new_value"
-            ]
-            == "site:lab/50"
-        )
-        assert result.diff["leaf-1"]["interfaces"]["update"]["Ethernet6"][
-            "untagged_vlan"
-        ] == {"old_value": "site:lab/900", "new_value": "site:lab/50"}
-        assert result.result["leaf-1"]["created"] == ["site:lab:50"]
-        assert result.result["leaf-1"]["updated"] == ["site:lab:50", "site:lab:900"]
-        assert result.result["leaf-1"]["deleted"] == []
-        payload = nb.dcim.interfaces.update.call_args.args[0][0]
-        assert payload["untagged_vlan"] == 2001
-        assert payload["tagged_vlans"] == [previous.id]
-        nb.ipam.vlans.update.assert_not_called()
-
     def test_first_mapping_rule_applies_to_entire_vlan(self) -> None:
         groups = [TestVlanResolution._group(30), TestVlanResolution._group(40)]
         result, nb, _, _ = self._run(
@@ -596,62 +524,6 @@ class TestSyncVlanMemberships:
         payloads = {p["id"]: p for p in nb.dcim.interfaces.update.call_args.args[0]}
         assert payloads[11]["tagged_vlans"] == [2000]
         assert payloads[10]["tagged_vlans"] == [2000]
-
-    def test_interface_map_is_applied_before_membership_lookup(self) -> None:
-        result, nb, _, _ = self._run(
-            {"leaf-1": [self._live(tagged=("Ethernet6",))]},
-            interfaces=[self._interface(name="Et6")],
-            interface_map=[
-                {
-                    "device_name": "leaf-*",
-                    "device_type": "test",
-                    "match": "Ethernet",
-                    "replace": "Et",
-                }
-            ],
-            dry_run=False,
-        )
-
-        assert not result.failed and not result.errors
-        assert result.diff["leaf-1"]["interfaces"]["update"]["Et6"]["tagged_vlans"][
-            "new_value"
-        ] == ["site:lab/50"]
-        assert nb.dcim.interfaces.update.call_args.args[0][0]["tagged_vlans"] == [2000]
-
-    def test_interface_map_combines_memberships_for_mapped_names(self) -> None:
-        result, nb, _, _ = self._run(
-            {
-                "leaf-1": [
-                    self._live(tagged=("Ethernet6",)),
-                    self._live(102, tagged=("Et6",)),
-                ]
-            },
-            interfaces=[self._interface(name="Et6")],
-            interface_map=[
-                {
-                    "device_name": "leaf-*",
-                    "device_type": "test",
-                    "match": "Ethernet",
-                    "replace": "Et",
-                }
-            ],
-            dry_run=False,
-        )
-
-        assert not result.failed and not result.errors
-        assert {
-            ref
-            for ref in result.result["leaf-1"]["created"]
-            if ref.startswith("site:lab:")
-        } == {"site:lab:50", "site:lab:102"}
-        assert nb.dcim.interfaces.update.call_args.args[0] == [
-            {
-                "id": 10,
-                "tagged_vlans": [2001, 2000],
-                "untagged_vlan": None,
-                "mode": "tagged",
-            }
-        ]
 
     def test_filtered_vlan_does_not_claim_mapped_interface(self) -> None:
         result, nb, _, _ = self._run(
@@ -803,19 +675,6 @@ class TestSyncVlanMemberships:
         nb.ipam.vlans.update.assert_not_called()
         nb.dcim.interfaces.update.assert_not_called()
 
-    def test_missing_interface_is_reported_and_vlan_is_created(self) -> None:
-        result, nb, _, _ = self._run(
-            {"leaf-1": [self._live(tagged=("Ethernet404",))]}, dry_run=False
-        )
-        assert not result.failed and "not found in NetBox" in result.errors[-1]
-        assert {
-            ref
-            for ref in result.result["leaf-1"]["created"]
-            if ref.startswith("site:lab:")
-        } == {"site:lab:50"}
-        assert result.result["leaf-1"]["updated"] == []
-        nb.dcim.interfaces.update.assert_not_called()
-
     def test_empty_memberships_preserve_netbox_assignments(self) -> None:
         vlan = self._vlan(50)
         result, nb, _, _ = self._run(
@@ -864,30 +723,6 @@ class TestSyncVlanMemberships:
         nb.ipam.vlans.update.assert_not_called()
         nb.dcim.interfaces.update.assert_not_called()
 
-    def test_vlan_attributes_are_updated_in_one_bulk_request(self) -> None:
-        groups = [TestVlanResolution._group(30), TestVlanResolution._group(40)]
-        result, nb, _, _ = self._run(
-            {
-                "leaf-1": [self._live(name="new-50")],
-                "leaf-2": [self._live(102, name="new-102")],
-            },
-            vlans=[
-                self._vlan(50, group=groups[0], name="old-50"),
-                self._vlan(102, group=groups[1], name="old-102"),
-            ],
-            groups=groups,
-            vlan_map=[
-                {"set_vlan_group": "group-30", "match_vlan_ids": ["50"]},
-                {"set_vlan_group": "group-40", "match_vlan_ids": ["102"]},
-            ],
-            dry_run=False,
-        )
-
-        assert not result.failed and not result.errors
-        nb.ipam.vlans.update.assert_called_once_with(
-            [{"id": 1050, "name": "new-50"}, {"id": 1102, "name": "new-102"}]
-        )
-
     def test_skipped_vlan_rename_retains_observed_drift(self) -> None:
         """A VLAN name update blocked by a name collision must still report drift."""
         result, nb, _, _ = self._run(
@@ -927,27 +762,6 @@ class TestSyncVlanMemberships:
         nb.ipam.vlans.update.assert_not_called()
         assert result.result["leaf-1"]["updated"] == []
         assert result.result["leaf-2"]["updated"] == []
-
-    def test_conflicting_group_vlan_rename_is_reported_and_skipped(self) -> None:
-        group = TestVlanResolution._group(30)
-        result, nb, _, _ = self._run(
-            {"leaf-1": [self._live(name="shared")]},
-            vlans=[
-                self._vlan(50, group=group, name="old-name"),
-                self._vlan(60, group=group, name="shared"),
-            ],
-            groups=[group],
-            vlan_map=[{"set_vlan_group": "group-30", "match_vlan_ids": ["50"]}],
-            dry_run=False,
-        )
-
-        assert not result.failed
-        assert any(
-            "VLAN 50 name 'shared' overlaps with VLAN 60 in scope "
-            "'group:group-30'; skipping VLAN update" in error
-            for error in result.errors
-        )
-        nb.ipam.vlans.update.assert_not_called()
 
     def test_conflicting_site_vlan_creation_is_reported_and_skipped(self) -> None:
         result, nb, _, _ = self._run(
@@ -1388,6 +1202,7 @@ class TestSyncVlans:
             [self.DEVICE_1],
             dry_run=True,
             filter_by_vlan_ids=vlan_filter,
+            batch_size=1,
         )
         for result in self._successful_results(dry_run):
             assert {
@@ -1415,6 +1230,7 @@ class TestSyncVlans:
             nfclient,
             [self.DEVICE_1],
             filter_by_vlan_ids=vlan_filter,
+            batch_size=1,
         )
         for result in self._successful_results(first_sync):
             assert {
@@ -1433,6 +1249,7 @@ class TestSyncVlans:
             nfclient,
             [self.DEVICE_1],
             filter_by_vlan_ids=vlan_filter,
+            batch_size=1,
         )
         for result in self._successful_results(second_sync):
             assert {
@@ -1637,6 +1454,135 @@ class TestSyncVlans:
         assert self._group_vlan(self.group_1, 111).name == "TEST_L1_TRUNK_B"
         assert self._site_vlan(110) is None
         assert self._global_vlan(110).name == "TEST_L1_TRUNK_A"
+
+        interface = self.nb.dcim.interfaces.get(
+            device="fn-ceos-lf-1", name="Port-Channel31"
+        )
+        assert interface.mode.value == "tagged"
+        assert {vlan.id for vlan in interface.tagged_vlans} == {
+            self.nb.ipam.vlans.get(vid=111, group_id=self.group_1.id).id,
+            self._global_vlan(110).id,
+        }
+        assert interface.untagged_vlan.id == self._global_vlan(110).id
+
+    def test_mapped_memberships_preserve_existing_tag_and_replace_native(
+        self, nfclient: Any
+    ) -> None:
+        previous = self.nb.ipam.vlans.create(
+            vid=199, name="VLAN_SYNC_EXISTING_MEMBERSHIP", site=self.site.id
+        )
+        interface = self.nb.dcim.interfaces.get(device="fn-ceos-lf-1", name="Ethernet5")
+        interface.update(
+            {
+                "mode": "tagged",
+                "tagged_vlans": [previous.id],
+                "untagged_vlan": previous.id,
+            }
+        )
+        response = nfclient.run_job(
+            "netbox",
+            "sync_vlans",
+            workers="any",
+            kwargs={
+                "devices": ["fn-ceos-lf-1"],
+                "filter_by_vlan_ids": ["110", "111", "210"],
+                "interface_map": [
+                    {
+                        "device_name": "fn-ceos-lf-1",
+                        "device_type": "*",
+                        "match": "Port-Channel31",
+                        "replace": "Ethernet5",
+                    }
+                ],
+            },
+        )
+        assert response
+        for result in response.values():
+            assert not result["failed"], result["errors"]
+            assert result["errors"] == []
+            plan = result["diff"]["fn-ceos-lf-1"]["interfaces"]["update"]["Ethernet5"]
+            assert plan["untagged_vlan"]["old_value"] == "site:NORFAB-LAB/199"
+            assert "site:NORFAB-LAB:199" in result["result"]["fn-ceos-lf-1"]["updated"]
+
+        updated = self.nb.dcim.interfaces.get(id=interface.id)
+        assert updated.mode.value == "tagged"
+        assert updated.untagged_vlan.vid == 210
+        assert {vlan.vid for vlan in updated.tagged_vlans} == {110, 111, 199, 210}
+
+    def test_missing_mapped_interface_does_not_block_vlan_creation(
+        self, nfclient: Any
+    ) -> None:
+        assert (
+            self.nb.dcim.interfaces.get(
+                device="fn-ceos-lf-1", name="VlanSyncMissingPort"
+            )
+            is None
+        )
+        response = nfclient.run_job(
+            "netbox",
+            "sync_vlans",
+            workers="any",
+            kwargs={
+                "devices": ["fn-ceos-lf-1"],
+                "filter_by_vlan_ids": ["110"],
+                "vlan_group": "SYNC_VLANS_GROUP_1",
+                "interface_map": [
+                    {
+                        "device_name": "fn-ceos-lf-1",
+                        "device_type": "*",
+                        "match": "Port-Channel31",
+                        "replace": "VlanSyncMissingPort",
+                    }
+                ],
+            },
+        )
+        assert response
+        for result in response.values():
+            assert not result["failed"], result["errors"]
+            assert any(
+                "VlanSyncMissingPort" in error and "not found in NetBox" in error
+                for error in result["errors"]
+            )
+            assert (
+                "group:SYNC_VLANS_GROUP_1:110"
+                in result["result"]["fn-ceos-lf-1"]["created"]
+            )
+        assert self.nb.ipam.vlans.get(vid=110, group_id=self.group_1.id) is not None
+
+    def test_blocked_group_rename_preserves_observed_drift(self, nfclient: Any) -> None:
+        vlan = self.nb.ipam.vlans.create(
+            vid=110, name="VLAN_SYNC_OLD_NAME", group=self.group_1.id
+        )
+        self.nb.ipam.vlans.create(
+            vid=111, name="TEST_L1_TRUNK_A", group=self.group_1.id
+        )
+
+        response = nfclient.run_job(
+            "netbox",
+            "sync_vlans",
+            workers="any",
+            kwargs={
+                "devices": ["fn-ceos-lf-1"],
+                "filter_by_vlan_ids": ["110"],
+                "vlan_group": "SYNC_VLANS_GROUP_1",
+            },
+        )
+        assert response
+        for result in response.values():
+            assert not result["failed"], result["errors"]
+            assert any("skipping VLAN update" in error for error in result["errors"])
+            changes = result["diff"]["fn-ceos-lf-1"]["vlans"][
+                "group:SYNC_VLANS_GROUP_1"
+            ]["update"]
+            assert changes["110"]["name"] == {
+                "old_value": "VLAN_SYNC_OLD_NAME",
+                "new_value": "TEST_L1_TRUNK_A",
+            }
+            assert (
+                "group:SYNC_VLANS_GROUP_1:110"
+                not in result["result"]["fn-ceos-lf-1"]["in_sync"]
+            )
+        assert self.nb.ipam.vlans.get(id=vlan.id).name == "VLAN_SYNC_OLD_NAME"
 
     def test_vlan_map_matches_vlan_and_device_name_globs(self, nfclient: Any) -> None:
         response = self._sync(

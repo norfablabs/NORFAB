@@ -840,7 +840,7 @@ class TestSyncBgpAsn:
     def test_invalid_rir_stops_before_collection(self, nfclient: Any) -> None:
         missing_rir = "TEST_ASN_SYNC_RIR_DOES_NOT_EXIST"
         assert self.nb.ipam.rirs.get(name=missing_rir) is None
-        response = self._sync(nfclient, devices=["no-such-device"], rir=missing_rir)
+        response = self._sync(nfclient, devices=[self.DEVICE_1], rir=missing_rir)
         assert response
         for result in response.values():
             assert result["failed"]

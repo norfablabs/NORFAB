@@ -498,11 +498,39 @@
       "mode": "main_read_only",
       "devices": ["fn-ceos-sp-1", "fn-ceos-sp-2"],
       "tests": [
+        "test_check_device_sync_accepts_inline_or_file_kwargs",
+        "test_check_device_sync_reports_device_missing_from_inventory",
         "test_check_device_sync_selective_inventory_only",
         "test_check_device_sync_selective_interfaces_only",
         "test_check_device_sync_selective_ip_only"
       ],
       "notes": "Reads the listed devices without creating or changing NetBox records."
+    },
+    "test_sync.py::TestCheckDeviceSync::test_check_device_sync_ignores_only_interface_deletions": {
+      "mode": "main_mutating",
+      "devices": ["fn-check-deletions"],
+      "interfaces": ["fn-check-deletions:Loopback10999"],
+      "read_only": "Arista cEOS device type, VirtualRouter role, and SALTNORNIR-LAB site.",
+      "cleanup": "Delete the owned device and its interface. The coordinated check is a dry run."
+    },
+    "test_sync.py::TestCheckDeviceSync::test_check_device_sync_reports_collection_failure": {
+      "mode": "main_mutating",
+      "devices": ["fn-check-healthy", "fn-check-unreachable"],
+      "read_only": "Arista cEOS device type, VirtualRouter role, and SALTNORNIR-LAB site.",
+      "cleanup": "Delete only the device records created by this test. The coordinated check is a dry run."
+    },
+    "test_sync.py::TestSyncAll::test_sync_all_continues_after_per_device_vrf_failure": {
+      "mode": "main_mutating",
+      "devices": ["fn-sync-healthy", "fn-sync-unreachable"],
+      "read_only": "Arista cEOS device type, VirtualRouter role, SALTNORNIR-LAB site, and existing VRF, route-target, routing-policy and BGP community records matched by the dry run.",
+      "cleanup": "Delete only the device records created by this test. All sync stages run in dry-run mode."
+    },
+    "test_sync.py::TestSyncAll::test_sync_all_stops_after_invalid_rir": {
+      "mode": "main_read_only",
+      "rirs": ["NORFAB-ORCHESTRATION-NONEXISTENT-RIR (must be absent)"],
+      "devices": ["fn-ceos-sp-1"],
+      "interfaces": ["fn-ceos-sp-1:Loopback10 (dry-run lookup)"],
+      "notes": "Retains a dry-run interface plan when ASN validation exits before reading or writing ASN records."
     },
     "test_sync.py::TestSyncAll": {
       "notes": "Live integration calls disable BGP community and ASN writes to preserve data ownership.",
@@ -581,6 +609,13 @@
     },
     "test_vlans.py::TestSyncVlans": {
       "mode": "main_mutating",
+      "membership_and_rename_tests": {
+        "test_mapped_memberships_preserve_existing_tag_and_replace_native": "Creates site VLAN 199 and updates fn-ceos-lf-1:Ethernet5. Reads live memberships for Port-Channel31 and Ethernet5 and uses VLANs 110, 111 and 210; global VLANs used for resolution are read-only.",
+        "test_missing_mapped_interface_does_not_block_vlan_creation": "Creates VLAN 110 in SYNC_VLANS_GROUP_1 and verifies fn-ceos-lf-1:VlanSyncMissingPort is absent.",
+        "test_blocked_group_rename_preserves_observed_drift": "Creates VLANs 110 and 111 in SYNC_VLANS_GROUP_1 to check name collisions. Reads fn-ceos-lf-1 and uses only the reserved interface memberships.",
+        "test_explicit_vlan_ids_narrow_vlan_map_match": "Checks persisted tagged and native memberships on the class-owned fn-ceos-lf-1:Port-Channel31 using global VLAN 110 and the class-owned group VLAN 111.",
+        "cleanup": "The VLAN suite restores its reserved interfaces and deletes its reserved site and group VLANs. These cases run in the same test group and use no other suite's writable data."
+      },
       "name_preservation_test": {
         "test": "test_live_sync_name_preservation",
         "site": "NORFAB-LAB",
@@ -625,13 +660,18 @@
     "test_vrfs.py::TestSyncVrfs::test_sync_junos_virtual_router": {
       "mode": "main_mutating",
       "devices": ["fn-junos-3"],
-      "vrfs": ["TEST_VRF_SYNC_VIRTUAL_ROUTER"],
+      "vrfs": ["TEST_VRF_SYNC_VIRTUAL_ROUTER", "TEST_VRF_SYNC_JUNOS_POLICY"],
       "interfaces": ["lo0.987"],
-      "ownership": "Reads the seeded device and creates and deletes only its own interface and VRF."
+      "routing_policies": ["TEST_VRF_SYNC_JUNOS_IPV6_IMPORT", "TEST_VRF_SYNC_JUNOS_IPV6_EXPORT"],
+      "ownership": "Reads the seeded device. Verifies preview and applied IPv6 import/export policy fields. Deletes only the owned interface, two VRFs and two policies, in that order."
     },
     "test_vrfs.py::TestSyncVrfs": {
       "mode": "main_mutating",
-      "coverage": "The Netbox-only association test creates and removes TEST_VRF_SYNC_KEEP_ME with devices-field membership on fn-ceos-lf-1.",
+      "coverage": "The coordinated dry-run check reads the same VRFs, route targets, routing policies and interfaces as the standalone VRF preview. The NetBox-only association test creates and removes TEST_VRF_SYNC_KEEP_ME with devices-field membership on fn-ceos-lf-1.",
+      "shared_vrf_drift_test": "Uses the class-owned TEST_VRF_SYNC_TENANT_A on fn-ceos-lf-1 and fn-ceos-lf-2. Removes only its import association to 65100:303, verifies a dry run leaves it absent, then restores it through sync. The existing class fixture cleans up the VRF and its route targets.",
+      "in_sync_approval_test": "The existing create/apply/repeat test requests approval on its final no-change run against the same class-owned VRFs, policies, route targets and interfaces.",
+      "route_targets": ["65100:101", "65100:201", "65100:202", "65100:301", "65100:302", "65100:303", "65100:999"],
+      "routing_policies": ["TEST_VRF_SYNC_* (class-owned policies)"],
       "devices": [
         "fn-ceos-lf-1",
         "fn-ceos-lf-2"
@@ -672,6 +712,7 @@
       "coverage": "Checks mixed supported and unsupported devices through ASN sync and both coordinators."
     },
     "test_bgp_community.py::TestSyncBgpCommunity": {
+      "coverage": "The coordinated dry run reads the same class-owned route targets and communities as the standalone preview.",
       "mode": "main_mutating",
       "devices": [
         "fn-ceos-lf-1",
@@ -740,7 +781,7 @@
     },
     "test_fhrp.py::TestSyncVrrpAristaPeers": {
       "mode": "main_mutating",
-      "coverage": "Includes test_sync_vrrp_joins_existing_group_in_later_call: syncs owned peers separately, verifies VIP and group reuse, preserved name, dry-run and idempotency, including joining a group whose authentication is repaired in the same call. The shared-peer test also changes one owned assignment priority and checks device-scoped drift. Uses the class-owned Vlan250 and 198.18.252.1 records and existing cleanup.",
+      "coverage": "Includes test_sync_vrrp_joins_existing_group_in_later_call: syncs owned peers separately, verifies VIP and group reuse, preserved name, dry-run and idempotency, including joining a group whose authentication is repaired in the same call. The shared-peer test also changes one owned assignment priority and checks device-scoped drift through both the standalone task and the coordinator. Uses the class-owned Vlan250 and 198.18.252.1 records and existing cleanup.",
       "devices": [
         "fn-ceos-lf-1",
         "fn-ceos-lf-2"

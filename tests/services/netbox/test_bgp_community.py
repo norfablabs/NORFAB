@@ -110,6 +110,39 @@ class TestSyncBgpCommunity:
             for device, actions in result["result"].items():
                 assert actions["route_targets"]["create"] == ["65000:200"]
                 assert actions["communities"]["create"] == self.COMMUNITY_KEYS[device]
+        coordinated = nfclient.run_job(
+            "netbox",
+            "sync_all",
+            workers="any",
+            kwargs={
+                "devices": self.DEVICES,
+                "dry_run": True,
+                "sync_kwargs": {
+                    **dict.fromkeys(
+                        (
+                            "sync_device_inventory",
+                            "sync_device_interfaces",
+                            "sync_vrfs",
+                            "sync_device_prefixes",
+                            "sync_vlans",
+                            "sync_device_ip",
+                            "sync_vrrp",
+                            "sync_bgp_asn",
+                            "sync_bgp_peerings",
+                        ),
+                        False,
+                    ),
+                    "sync_bgp_community": {"device_custom_field": "community_devices"},
+                },
+            },
+        )
+        for result in self._successful_results(coordinated):
+            plan = result["diff"]["bgp_communities"]
+            for device in self.DEVICES:
+                assert result["result"][device]["bgp_communities"] == plan[device]
+                assert (
+                    plan[device]["communities"]["create"] == self.COMMUNITY_KEYS[device]
+                )
         assert self.nb.ipam.route_targets.get(name="65000:200") is None
 
         response = self._sync(

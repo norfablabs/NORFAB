@@ -1415,6 +1415,39 @@ class TestSyncVrrpAristaPeers:
             }
         }
 
+        checks = nfclient.run_job(
+            "netbox",
+            "check_device_sync",
+            workers="any",
+            kwargs={
+                "devices": self.DEVICES,
+                **dict.fromkeys(
+                    (
+                        "check_inventory",
+                        "check_interfaces",
+                        "check_prefixes",
+                        "check_vlans",
+                        "check_vrfs",
+                        "check_ip_addresses",
+                        "check_bgp_asns",
+                        "check_bgp_peerings",
+                        "check_bgp_communities",
+                    ),
+                    False,
+                ),
+            },
+        )
+        for result in self._successful_results(checks):
+            assert result["result"][matching]["vrrp"] is True
+            assert result["result"][changed]["vrrp"] is False
+            assert result["result"][changed]["in_sync"] is False
+            assert result["diff"]["vrrp"][changed]["update"][f"assignment/{key}"] == {
+                "priority": {
+                    "old_value": expected_priority + 1,
+                    "new_value": expected_priority,
+                }
+            }
+
     @pytest.mark.parametrize("repair_existing", [False, True])
     def test_sync_vrrp_joins_existing_group_in_later_call(
         self, nfclient: Any, repair_existing: bool

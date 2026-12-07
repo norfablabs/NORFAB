@@ -1,5 +1,4 @@
-# 0.26.10 (draft)
-
+# 0.26.10
 ## BUGS
 
 1. Fixed Netbox `sync_device_interfaces` updates failing when a cabled interface still has its manual `mark_connected` flag set. Sync clears the flag in the same update.
@@ -54,7 +53,6 @@
 ---
 
 # 0.26.9
->>>>>>> ee24a3c51f7698c27ecad0ed26cc913011b4d263
 
 ## BUGS
 

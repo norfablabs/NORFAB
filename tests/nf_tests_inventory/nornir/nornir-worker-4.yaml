@@ -1,4 +1,44 @@
 hosts:
+  fn-check-deletions:
+    hostname: 127.0.0.1
+    platform: arista_eos
+    username: nornir
+    password: nornir
+    port: 6200
+    groups:
+      - eos_params
+  fn-sync-unreachable:
+    hostname: 127.0.0.1
+    platform: arista_eos
+    username: nornir
+    password: nornir
+    port: 6299
+    groups:
+      - eos_params
+  fn-sync-healthy:
+    hostname: 127.0.0.1
+    platform: arista_eos
+    username: nornir
+    password: nornir
+    port: 6200
+    groups:
+      - eos_params
+  fn-check-unreachable:
+    hostname: 127.0.0.1
+    platform: arista_eos
+    username: nornir
+    password: nornir
+    port: 6299
+    groups:
+      - eos_params
+  fn-check-healthy:
+    hostname: 127.0.0.1
+    platform: arista_eos
+    username: nornir
+    password: nornir
+    port: 6200
+    groups:
+      - eos_params
   fn-bgp-community-unsupported-linux:
     hostname: 127.0.0.1
     platform: linux

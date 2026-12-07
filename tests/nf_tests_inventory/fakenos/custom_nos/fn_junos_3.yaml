@@ -15,6 +15,9 @@ commands:
     output: |
       set routing-instances TEST_VRF_SYNC_VIRTUAL_ROUTER instance-type virtual-router
       set routing-instances TEST_VRF_SYNC_VIRTUAL_ROUTER interface lo0.987
+      set routing-instances TEST_VRF_SYNC_JUNOS_POLICY instance-type vrf
+      set routing-instances TEST_VRF_SYNC_JUNOS_POLICY vrf-import TEST_VRF_SYNC_JUNOS_IPV6_IMPORT
+      set routing-instances TEST_VRF_SYNC_JUNOS_POLICY vrf-export TEST_VRF_SYNC_JUNOS_IPV6_EXPORT
     prompt: 'nornir@{base_prompt}>'
   'show configuration | display inheritance | display set | match "protocols bgp group"':
     output: ''
