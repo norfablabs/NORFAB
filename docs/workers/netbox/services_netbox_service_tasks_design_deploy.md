@@ -7,11 +7,25 @@ tags:
 
 `design_deploy` renders a YAML design with Jinja2, validates the rendered document, then creates or updates Netbox objects in dependency order. It never deletes objects omitted from the design. Existing objects receive the supplied fields on every run. The task does not calculate a diff before sending updates.
 
-## Design overview
+## Netbox Design Driven Modeling (NDDM) overview
+
+NDDM is an AI and Human friendly way to define the desired network state in the Netbox database.
 
 **Netbox Design Driven Modeling (NDDM)** is an approach to building and maintaining the Netbox data model from reusable network designs. A design describes the objects and relationships needed for a site, service, or network pattern in YAML. Jinja2 templates let you reuse the same design for multiple deployments by supplying different context values, such as site names, device names, or address pools.
 
+NDDM is a form of infrastructure as code (IaC) for the infrastructure modeled in Netbox. The design expresses the desired state of that model in text files, defining which objects and relationships Netbox should contain. Git makes changes to that intent easy to track and review. 
+
 NorFab implements this approach through `design_deploy`: it turns the design into Netbox objects, resolves supported references, and processes collections in dependency order. Designs can include resource allocation requests for values that are not known in advance. Keeping designs and their context in version control makes the intended model reviewable and reusable.
+
+```mermaid
+flowchart TD
+    accTitle: Netbox Design Driven Modeling workflow
+    accDescr: User context and a design template feed the NorFab engine, which renders and validates the design and deploys it through the Netbox REST API. Netbox stores the resulting objects and relationships in its database.
+    context["Data / User context<br/>Sites, devices, IP pools"] --> engine
+    template["Design<br/>Reusable YAML Jinja2 template"] --> engine
+    engine["NorFab engine<br/>Render and validate the design"] -->|"Create or update"| netbox["Netbox REST API"]
+    netbox --> database[("Netbox database<br/>Sites, devices, interfaces, and their relationships")]
+```
 
 NDDM designs are additive and idempotent. Deployment creates missing objects and updates matched objects according to each handler's rules. Reapplying the same design reuses those objects instead of creating duplicates. Objects omitted from a design remain in Netbox. Custom functions must implement their own idempotent behavior. The task models data in Netbox. Applying device configuration is a separate automation step.
 

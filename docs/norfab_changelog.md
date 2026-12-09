@@ -1,4 +1,10 @@
-# 0.26.10 (draft)
+# 0.26.11 (draft)
+
+## BUGS
+
+1. Fixed long error messages and tracebacks stretching NFCLI Nornir task tables. Cell text now wraps at 80 characters per column by default.
+
+# 0.26.10
 
 ## BUGS
 
