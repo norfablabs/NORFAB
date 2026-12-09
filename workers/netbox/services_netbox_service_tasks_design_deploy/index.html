@@ -3257,10 +3257,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#design-overview" class="md-nav__link">
+  <a href="#netbox-design-driven-modeling-nddm-overview" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Design overview
+        Netbox Design Driven Modeling (NDDM) overview
       
     </span>
   </a>
@@ -8639,10 +8639,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#design-overview" class="md-nav__link">
+  <a href="#netbox-design-driven-modeling-nddm-overview" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Design overview
+        Netbox Design Driven Modeling (NDDM) overview
       
     </span>
   </a>
@@ -9013,9 +9013,18 @@
 
 <h1 id="deploy-a-netbox-design">Deploy a Netbox design<a class="headerlink" href="#deploy-a-netbox-design" title="Permanent link">¤</a></h1>
 <p><code>design_deploy</code> renders a YAML design with Jinja2, validates the rendered document, then creates or updates Netbox objects in dependency order. It never deletes objects omitted from the design. Existing objects receive the supplied fields on every run. The task does not calculate a diff before sending updates.</p>
-<h2 id="design-overview">Design overview<a class="headerlink" href="#design-overview" title="Permanent link">¤</a></h2>
+<h2 id="netbox-design-driven-modeling-nddm-overview">Netbox Design Driven Modeling (NDDM) overview<a class="headerlink" href="#netbox-design-driven-modeling-nddm-overview" title="Permanent link">¤</a></h2>
+<p>NDDM is an AI and Human friendly way to define the desired network state in the Netbox database.</p>
 <p><strong>Netbox Design Driven Modeling (NDDM)</strong> is an approach to building and maintaining the Netbox data model from reusable network designs. A design describes the objects and relationships needed for a site, service, or network pattern in YAML. Jinja2 templates let you reuse the same design for multiple deployments by supplying different context values, such as site names, device names, or address pools.</p>
+<p>NDDM is a form of infrastructure as code (IaC) for the infrastructure modeled in Netbox. The design expresses the desired state of that model in text files, defining which objects and relationships Netbox should contain. Git makes changes to that intent easy to track and review. </p>
 <p>NorFab implements this approach through <code>design_deploy</code>: it turns the design into Netbox objects, resolves supported references, and processes collections in dependency order. Designs can include resource allocation requests for values that are not known in advance. Keeping designs and their context in version control makes the intended model reviewable and reusable.</p>
+<div class="mermaid">flowchart TD
+    accTitle: Netbox Design Driven Modeling workflow
+    accDescr: User context and a design template feed the NorFab engine, which renders and validates the design and deploys it through the Netbox REST API. Netbox stores the resulting objects and relationships in its database.
+    context["Data / User context&lt;br/&gt;Sites, devices, IP pools"] --&gt; engine
+    template["Design&lt;br/&gt;Reusable YAML Jinja2 template"] --&gt; engine
+    engine["NorFab engine&lt;br/&gt;Render and validate the design"] --&gt;|"Create or update"| netbox["Netbox REST API"]
+    netbox --&gt; database[("Netbox database&lt;br/&gt;Sites, devices, interfaces, and their relationships")]</div>
 <p>NDDM designs are additive and idempotent. Deployment creates missing objects and updates matched objects according to each handler's rules. Reapplying the same design reuses those objects instead of creating duplicates. Objects omitted from a design remain in Netbox. Custom functions must implement their own idempotent behavior. The task models data in Netbox. Applying device configuration is a separate automation step.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Two-router design</label></div>
 <div class="tabbed-content">

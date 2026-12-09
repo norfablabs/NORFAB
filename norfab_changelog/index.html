@@ -84,7 +84,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#02610" class="md-skip">
+        <a href="#02611-draft" class="md-skip">
           Skip to content
         </a>
       
@@ -5836,39 +5836,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#changes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CHANGES
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#enhancements" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ENHANCEMENTS
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#features" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        FEATURES
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -8347,39 +8314,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#changes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CHANGES
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#enhancements" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ENHANCEMENTS
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#features" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        FEATURES
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -8400,8 +8334,13 @@
   
 
 
-<h1 id="02610">0.26.10<a class="headerlink" href="#02610" title="Permanent link">¤</a></h1>
+<h1 id="02611-draft">0.26.11 (draft)<a class="headerlink" href="#02611-draft" title="Permanent link">¤</a></h1>
 <h2 id="bugs">BUGS<a class="headerlink" href="#bugs" title="Permanent link">¤</a></h2>
+<ol>
+<li>Fixed long error messages and tracebacks stretching NFCLI Nornir task tables. Cell text now wraps at 80 characters per column by default.</li>
+</ol>
+<h1 id="02610">0.26.10<a class="headerlink" href="#02610" title="Permanent link">¤</a></h1>
+<h2 id="bugs_1">BUGS<a class="headerlink" href="#bugs_1" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>sync_device_interfaces</code> updates failing when a cabled interface still has its manual <code>mark_connected</code> flag set. Sync clears the flag in the same update.</li>
 <li>Fixed Netbox <code>sync_device_interfaces</code> to clear tagged VLAN assignments when changing an interface to access mode.</li>
@@ -8454,7 +8393,7 @@
 </ol>
 <hr />
 <h1 id="0269">0.26.9<a class="headerlink" href="#0269" title="Permanent link">¤</a></h1>
-<h2 id="bugs_1">BUGS<a class="headerlink" href="#bugs_1" title="Permanent link">¤</a></h2>
+<h2 id="bugs_2">BUGS<a class="headerlink" href="#bugs_2" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed duplicate Netbox updates when <code>sync_device_ip</code> reuses a shared address. If two switches report the anycast address <code>2001:db8::5/128</code> and Netbox has one unassigned record, the task updates that record once and creates a separate record for the other switch.</li>
 <li>Fixed missing role and interface changes in the per-device <code>sync_device_ip</code> diff. For example, a dry run now shows an unassigned address being assigned to <code>Loopback0</code> and gaining the <code>anycast</code> role.</li>
@@ -8469,7 +8408,7 @@
 </ol>
 <hr />
 <h1 id="0268">0.26.8<a class="headerlink" href="#0268" title="Permanent link">¤</a></h1>
-<h2 id="bugs_2">BUGS<a class="headerlink" href="#bugs_2" title="Permanent link">¤</a></h2>
+<h2 id="bugs_3">BUGS<a class="headerlink" href="#bugs_3" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>sync_device_prefixes</code> and <code>check_device_sync</code> reporting shared prefix drift for devices that already match. Prefix sync credits a shared write only to devices whose prefix requirements it fulfills.</li>
 <li>Fixed Netbox <code>sync_bgp_asn</code> reporting shared ASN membership changes for devices that already match. It derives device associations from both the ASN devices field and Netbox BGP sessions.</li>
@@ -8504,7 +8443,7 @@
 </ol>
 <hr />
 <h1 id="0267">0.26.7<a class="headerlink" href="#0267" title="Permanent link">¤</a></h1>
-<h2 id="bugs_3">BUGS<a class="headerlink" href="#bugs_3" title="Permanent link">¤</a></h2>
+<h2 id="bugs_4">BUGS<a class="headerlink" href="#bugs_4" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>sync_vrfs</code> and <code>check_device_sync</code> reporting shared VRF drift for devices that already match. VRF and interface assignment diffs reflect each device's own state, and shared VRF writes are batched by name.</li>
 <li>Fixed Netbox <code>sync_vrfs</code> crediting devices for shared updates that applied none of their requested changes. Netbox <code>sync_all</code> skips later stages for devices listed in <code>resources_failed</code> by <code>sync_vrfs</code>.</li>
@@ -8516,7 +8455,7 @@
 </ol>
 <hr />
 <h1 id="0266">0.26.6<a class="headerlink" href="#0266" title="Permanent link">¤</a></h1>
-<h2 id="bugs_4">BUGS<a class="headerlink" href="#bugs_4" title="Permanent link">¤</a></h2>
+<h2 id="bugs_5">BUGS<a class="headerlink" href="#bugs_5" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>check_device_sync</code> marking matching devices out of sync when another device reports different attributes for a shared VLAN.</li>
 <li>Fixed Netbox <code>sync_vlans</code> hiding drift for skipped name updates and sending unnecessary updates when a shared VLAN's selected value already matches NetBox.</li>
@@ -8528,7 +8467,7 @@
 </ol>
 <hr />
 <h1 id="0265">0.26.5<a class="headerlink" href="#0265" title="Permanent link">¤</a></h1>
-<h2 id="bugs_5">BUGS<a class="headerlink" href="#bugs_5" title="Permanent link">¤</a></h2>
+<h2 id="bugs_6">BUGS<a class="headerlink" href="#bugs_6" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>check_device_sync</code> reporting VLAN, VRF, prefix, or BGP community drift for unrelated devices in the same batch. The corresponding sync tasks and <code>sync_bgp_asn</code> return results and diffs keyed by device, and <code>sync_all</code> selects each device's own actions. Callers reading these task results must select the device before accessing actions.</li>
 </ol>
@@ -8546,7 +8485,7 @@
 <ol>
 <li>Enhanced FakeNOS <code>inspect_networks</code> to return a controlled <code>no_match</code> result with an explicit message when a specifically requested network is not running, instead of exposing an internal <code>KeyError</code>. Detailed queries return <code>{}</code> and summary queries return <code>[]</code>; focused coverage covers both modes.</li>
 </ol>
-<h2 id="bugs_6">BUGS<a class="headerlink" href="#bugs_6" title="Permanent link">¤</a></h2>
+<h2 id="bugs_7">BUGS<a class="headerlink" href="#bugs_7" title="Permanent link">¤</a></h2>
 <ol>
 <li>Nornir CLI input validation enforces <code>repeat &gt;= 1</code>, <code>return_last &gt;= 1</code> when set, and <code>repeat_interval &gt;= 0</code>, rejecting invalid values before command execution. Nornir CLI input validation rejects negative inter-command intervals before sending commands; zero remains valid.</li>
 <li>FastMCP Nornir CLI and configuration guardrails reject reboot/reload/restart commands after a semicolon; built-in server result redaction also covers IOS <code>key-string</code> values.</li>
@@ -8567,7 +8506,7 @@
 <li>Added Nornir RESTCONF GET, POST, PUT, PATCH and DELETE tasks with OpenConfig interfaces, LLDP and system getters, inline/nf:// payload templates and CLI, Python, FastAPI and MCP usage guides.</li>
 <li>Added to FastMCP input guardrails support for <code>action: request_approval</code> through MCP client elicitation before job submission; <code>reject</code> remains the default action. Input rejections and approval refusals return results keyed by the FastMCP worker name.</li>
 </ol>
-<h2 id="bugs_7">BUGS<a class="headerlink" href="#bugs_7" title="Permanent link">¤</a></h2>
+<h2 id="bugs_8">BUGS<a class="headerlink" href="#bugs_8" title="Permanent link">¤</a></h2>
 <ol>
 <li>Core dictionary-inventory tests use the local broker's generated certificate so they start correctly in fresh Docker runtime directories.</li>
 <li>Netbox <code>sync_device_ip</code> normalizes live IP addresses before matching existing records, preventing equivalent IPv6 spellings from being treated as new addresses.</li>
@@ -8587,7 +8526,7 @@
 <ol>
 <li>Workers send stored compressed job results directly to clients, reducing network traffic and avoiding decompression on workers. Clients decode results before processing them.</li>
 </ol>
-<h2 id="bugs_8">BUGS<a class="headerlink" href="#bugs_8" title="Permanent link">¤</a></h2>
+<h2 id="bugs_9">BUGS<a class="headerlink" href="#bugs_9" title="Permanent link">¤</a></h2>
 <ol>
 <li>NetBox <code>design_deploy</code> handles ASNs immediately after devices, allowing ASN custom fields to reference devices created by the same design.</li>
 <li>NFCLI job lookup logs an error and returns an empty list when the requested UUID is not found.</li>
@@ -8596,7 +8535,7 @@
 </ol>
 <hr />
 <h1 id="0261">0.26.1<a class="headerlink" href="#0261" title="Permanent link">¤</a></h1>
-<h2 id="bugs_9">BUGS<a class="headerlink" href="#bugs_9" title="Permanent link">¤</a></h2>
+<h2 id="bugs_10">BUGS<a class="headerlink" href="#bugs_10" title="Permanent link">¤</a></h2>
 <ol>
 <li>Worker <code>list_tasks</code> now honors <code>name</code> when <code>brief=True</code>.</li>
 <li>NorFab starts without optional agent dependencies. Agent invocation returns installation guidance when these libraries are unavailable.</li>
@@ -8626,7 +8565,7 @@
 <li>Added Nornir <a href="../workers/nornir/services_nornir_service_tasks_gnmi_delete/"><code>gnmi_delete</code></a> and NFCLI <code>nornir gnmi delete</code> for dedicated configuration path deletion, with prefix and target support.</li>
 <li>Added Nornir <a href="../workers/nornir/services_nornir_service_tasks_gnmi_get_capabilities/"><code>gnmi_get_capabilities</code></a> and NFCLI <code>nornir gnmi get-capabilities</code> to discover advertised models, encodings, and gNMI version.</li>
 </ol>
-<h2 id="bugs_10">BUGS<a class="headerlink" href="#bugs_10" title="Permanent link">¤</a></h2>
+<h2 id="bugs_11">BUGS<a class="headerlink" href="#bugs_11" title="Permanent link">¤</a></h2>
 <ol>
 <li>Client-agent chat selects its profile and initial thread before the first message, so <code>/resume</code> works immediately on entry, using Picle's chat lifecycle hooks.</li>
 <li>Netbox Markdown design deployment preserves the final newline in YAML context block scalars when rendering Jinja templates.</li>
@@ -8651,7 +8590,7 @@
 </ol>
 <hr />
 <h1 id="0252">0.25.2<a class="headerlink" href="#0252" title="Permanent link">¤</a></h1>
-<h2 id="bugs_11">BUGS<a class="headerlink" href="#bugs_11" title="Permanent link">¤</a></h2>
+<h2 id="bugs_12">BUGS<a class="headerlink" href="#bugs_12" title="Permanent link">¤</a></h2>
 <ol>
 <li>Windows and Linux installers now disable automatic Nornir logging configuration to prevent conflicting logging warnings when starting NFCLI.</li>
 <li>Fixed the Bash installer failing with <code>bad substitution</code> on macOS's bundled Bash when handling installation choices.</li>
@@ -8668,7 +8607,7 @@
 </ol>
 <hr />
 <h1 id="0251">0.25.1<a class="headerlink" href="#0251" title="Permanent link">¤</a></h1>
-<h2 id="bugs_12">BUGS<a class="headerlink" href="#bugs_12" title="Permanent link">¤</a></h2>
+<h2 id="bugs_13">BUGS<a class="headerlink" href="#bugs_13" title="Permanent link">¤</a></h2>
 <ol>
 <li>Netbox <code>design_deploy</code> now reports the interface, VLAN field, group, and VID when an interface references a missing VLAN.</li>
 <li>Netbox <code>create_bgp_peering</code> now derives a missing remote peer from the first interface IP matching the resolved local address's family, including when selected with <code>local_ip_query</code>.</li>
@@ -8687,7 +8626,7 @@
 </ol>
 <hr />
 <h1 id="0250">0.25.0<a class="headerlink" href="#0250" title="Permanent link">¤</a></h1>
-<h2 id="bugs_13">BUGS<a class="headerlink" href="#bugs_13" title="Permanent link">¤</a></h2>
+<h2 id="bugs_14">BUGS<a class="headerlink" href="#bugs_14" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Nornir <code>create_host_from_netbox</code> forwarding configured <code>netbox.timeout</code> to Netbox <code>get_nornir_inventory</code>, causing an unexpected keyword argument error. The configured timeout now controls the client wait, falling back to the task's timeout argument, with a minimum of 10 seconds.</li>
 <li>Fixed FastAPI and FastMCP Uvicorn logs bypassing NorFab's terminal logging level during NFCLI startup. Both workers now use NorFab's logging handlers by default, respecting separate terminal and file levels; explicit FastAPI Uvicorn logging overrides remain supported.</li>
@@ -8736,7 +8675,7 @@
 </ol>
 <hr />
 <h1 id="02416">0.24.16<a class="headerlink" href="#02416" title="Permanent link">¤</a></h1>
-<h2 id="bugs_14">BUGS<a class="headerlink" href="#bugs_14" title="Permanent link">¤</a></h2>
+<h2 id="bugs_15">BUGS<a class="headerlink" href="#bugs_15" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>sync_vrrp</code> creating duplicate VIP addresses before applying existing VIP role updates, which could trigger global-table duplicate-address validation errors. Existing VIP updates now precede VIP creation; interface assignment ordering is unchanged.</li>
 <li>Fixed Netbox <code>sync_vrrp</code> treating matching IPs assigned elsewhere with <code>anycast</code>, <code>vip</code>, <code>vrrp</code>, <code>hsrp</code>, <code>glbp</code>, or <code>carp</code> roles as ownership conflicts. These records remain untouched and permit separate VIP creation; eligible unassigned IPs are still reused.</li>
@@ -8752,7 +8691,7 @@
 <li>Workers now record failed timeout results with <code>result=None</code>, ERROR logs, and timeout events when task execution raises after its deadline. Blocking operations are not interrupted.</li>
 </ol>
 <h1 id="02415">0.24.15<a class="headerlink" href="#02415" title="Permanent link">¤</a></h1>
-<h2 id="bugs_15">BUGS<a class="headerlink" href="#bugs_15" title="Permanent link">¤</a></h2>
+<h2 id="bugs_16">BUGS<a class="headerlink" href="#bugs_16" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>sync_vrrp</code> aborting when live data contains a missing, empty, or malformed virtual address. Restored per-record error messages, ERROR events, and logging; invalid records are skipped while valid records continue to synchronize.</li>
 </ol>
@@ -8769,7 +8708,7 @@
 <li>Added Nornir <code>netconf_get_capabilities</code> and NFCLI <code>netconf get-capabilities</code> to list and glob-filter session capabilities using ncclient or Scrapli.</li>
 </ol>
 <h1 id="02414">0.24.14<a class="headerlink" href="#02414" title="Permanent link">¤</a></h1>
-<h2 id="bugs_16">BUGS<a class="headerlink" href="#bugs_16" title="Permanent link">¤</a></h2>
+<h2 id="bugs_17">BUGS<a class="headerlink" href="#bugs_17" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>get_interfaces</code> raising <code>KeyError</code> with <code>cache="force"</code> when a requested interface was missing from the cached device data. Incomplete cache entries now trigger a fresh fetch.</li>
 <li>Fixed Netbox <code>get_topology</code> ignoring <code>device_regex</code> because it used an unsupported API filter. Device selection now uses <code>name__regex</code>, while directly connected neighbors remain included in the topology.</li>
@@ -8817,7 +8756,7 @@
 </ol>
 <hr />
 <h1 id="02413">0.24.13<a class="headerlink" href="#02413" title="Permanent link">¤</a></h1>
-<h2 id="bugs_17">BUGS<a class="headerlink" href="#bugs_17" title="Permanent link">¤</a></h2>
+<h2 id="bugs_18">BUGS<a class="headerlink" href="#bugs_18" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>create_ip</code>, including calls from <code>design_deploy</code>, allocating another address when the requested interface already had an IP within the selected prefix with an empty or different description. Interface reuse now prefers an exact description match, otherwise reuses the sole candidate, including anycast and VIP addresses. Ambiguous candidates fail instead of allocating another address.</li>
 <li>
@@ -8833,7 +8772,7 @@
 </ol>
 <hr />
 <h1 id="02412">0.24.12<a class="headerlink" href="#02412" title="Permanent link">¤</a></h1>
-<h2 id="bugs_18">BUGS<a class="headerlink" href="#bugs_18" title="Permanent link">¤</a></h2>
+<h2 id="bugs_19">BUGS<a class="headerlink" href="#bugs_19" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox worker startup failing with <code>AttributeError</code> when <code>ssl_verify</code> is enabled or omitted. Removed the unsupported urllib3 <code>enable_warnings</code> call; SSL warnings are only disabled when <code>ssl_verify</code> is <code>False</code>.</li>
 <li>Fixed client job dispatch omitting the configured timeout from worker requests, causing workers to use a 60-second fallback. Workers now receive the submitted timeout, preventing premature timeout checks during long-running tasks such as Netbox <code>design_deploy</code> and its nested IP allocations.</li>
@@ -8847,7 +8786,7 @@
 </ol>
 <hr />
 <h1 id="02411">0.24.11<a class="headerlink" href="#02411" title="Permanent link">¤</a></h1>
-<h2 id="bugs_19">BUGS<a class="headerlink" href="#bugs_19" title="Permanent link">¤</a></h2>
+<h2 id="bugs_20">BUGS<a class="headerlink" href="#bugs_20" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>sync_vrrp</code> rejecting a later-discovered peer because its VIP was already assigned to another device's FHRP group. The task now discovers groups through VIP ownership and reuses groups with matching VIP, VRRP ID, protocol, and authentication. Groups with peers outside the selected devices retain their existing names.</li>
 </ol>
@@ -8863,7 +8802,7 @@
 <li>Nornir <code>nornir_inventory_load_containerlab</code> accepts <code>load_netbox</code> as a boolean or dictionary of Netbox inventory options to enrich imported host data while preserving Containerlab connection settings. Enabled loading requests all supported host data by default, ignoring worker Netbox settings; dictionaries override these defaults. Optional <code>load_netbox_branch</code> and <code>load_netbox_instance</code> automatically enable loading and select the branch and instance, overriding Netbox options. Dry runs can preview the enriched inventory. The task docstring documents every argument, its default, enrichment options, and inventory update behavior.</li>
 <li>NFCLI <code>netbox sync all</code> accepts an inline JSON object for <code>sync-kwargs</code>, alongside existing file URLs.</li>
 </ol>
-<h2 id="bugs_20">BUGS<a class="headerlink" href="#bugs_20" title="Permanent link">¤</a></h2>
+<h2 id="bugs_21">BUGS<a class="headerlink" href="#bugs_21" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox <code>get_containerlab_inventory</code> ignoring tenant selection when NetBox does not recognize the <code>tenant__name</code> device filter. The task now resolves the tenant by name and filters by tenant ID, including for branch reads.</li>
 <li>Fixed Netbox <code>create_prefix</code> dry-run next-available allocation rejecting suitable ranges when the first available range was too small. The search now checks all returned ranges and selects the first child that fits the requested prefix length, using that range's network address instead of the parent address. This also fixes the availability check used by <code>create_ip</code> with <code>mask_len</code>.</li>
@@ -8881,7 +8820,7 @@
 </ol>
 <hr />
 <h1 id="0248">0.24.8<a class="headerlink" href="#0248" title="Permanent link">¤</a></h1>
-<h2 id="bugs_21">BUGS<a class="headerlink" href="#bugs_21" title="Permanent link">¤</a></h2>
+<h2 id="bugs_22">BUGS<a class="headerlink" href="#bugs_22" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox <code>sync_device_interfaces</code> clearing interface mode without clearing existing VLAN assignments. The update now clears the untagged VLAN and tagged VLAN list in the same request.</li>
 <li>Fixed Netbox <code>sync_device_ip</code> reporting duplicate non-shared IP errors for parsed live anycast addresses. Discovered anycast host addresses now extend the task's anycast ranges before overlap reconciliation.</li>
@@ -8900,13 +8839,13 @@
 <li>NetBox <code>design_deploy</code> supports <code>query</code> filters in VRF and L2VPN import/export route-target lists to attach existing matches.</li>
 <li>NetBox object and multiobject custom fields resolve IP addresses by address, prefixes by prefix, BGP communities by value, circuits by CID, and device types by model. Other related objects use name; references must match exactly one object. The ACME design demonstrates single and multiple IP references on a device using dedicated seeded custom fields and IP addresses.</li>
 </ol>
-<h2 id="bugs_22">BUGS<a class="headerlink" href="#bugs_22" title="Permanent link">¤</a></h2>
+<h2 id="bugs_23">BUGS<a class="headerlink" href="#bugs_23" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox <code>sync_vlans</code> submitting duplicate names for different VIDs in the same scope. Later conflicting changes are skipped before bulk writes, and skipped creations are removed from interface targets.</li>
 </ol>
 <hr />
 <h1 id="0246">0.24.6<a class="headerlink" href="#0246" title="Permanent link">¤</a></h1>
-<h2 id="bugs_23">BUGS<a class="headerlink" href="#bugs_23" title="Permanent link">¤</a></h2>
+<h2 id="bugs_24">BUGS<a class="headerlink" href="#bugs_24" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox <code>create_bgp_peering</code> ASN queries using a role name directly as a NetBox filter. The <code>role</code> value in <code>local_as_query</code> and <code>remote_as_query</code> is now slugified before lookup.</li>
 <li>Fixed NetBox <code>create_bgp_peering</code> attempting to create existing sessions when their names differ and repeated sessions within one bulk request. Sessions now match by device name, local and remote IP addresses, and local and remote ASN numbers before resolving object references.</li>
@@ -8923,7 +8862,7 @@
 </ol>
 <hr />
 <h1 id="0245">0.24.5<a class="headerlink" href="#0245" title="Permanent link">¤</a></h1>
-<h2 id="bugs_24">BUGS<a class="headerlink" href="#bugs_24" title="Permanent link">¤</a></h2>
+<h2 id="bugs_25">BUGS<a class="headerlink" href="#bugs_25" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed inventory construction from a dictionary consuming the caller's configuration. The same dictionary can now be reused to create multiple inventories.</li>
 <li>Invalid inventory hooks now fail inventory loading with the attach point and function in the error, preventing startup without a configured hook.</li>
@@ -8951,7 +8890,7 @@
 </ol>
 <hr />
 <h1 id="0243">0.24.3<a class="headerlink" href="#0243" title="Permanent link">¤</a></h1>
-<h2 id="bugs_25">BUGS<a class="headerlink" href="#bugs_25" title="Permanent link">¤</a></h2>
+<h2 id="bugs_26">BUGS<a class="headerlink" href="#bugs_26" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox <code>check_device_sync</code> reporting devices out of sync when neither the live device nor NetBox has VRRP assignments.</li>
 </ol>
@@ -8978,7 +8917,7 @@
 <p>NetBox <code>create_ip</code> accepts <code>vrrp_group</code> to allocate and reuse virtual IP addresses assigned to an existing VRRP group by name, with dry-run support.</p>
 </li>
 </ol>
-<h2 id="bugs_26">BUGS<a class="headerlink" href="#bugs_26" title="Permanent link">¤</a></h2>
+<h2 id="bugs_27">BUGS<a class="headerlink" href="#bugs_27" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox IP address synchronization reporting duplicate-IP conflicts for virtual addresses already assigned to FHRP groups.</li>
 <li>Fixed NetBox BGP peering synchronization filtering existing NetBox sessions before five-tuple identity comparison or collapsing same-name sessions, which could classify an existing session as a create instead of an update. Synchronization now reads every NetBox session directly, keys both datasets by the device, local address, local ASN, remote address, and remote ASN tuple, and applies session filters only to live data.</li>
@@ -9016,7 +8955,7 @@
 <li>NetBox leaf synchronization tasks now exit before approval and write preparation when their finalized diff contains no actionable create, update, or delete operations.</li>
 <li>NetBox <code>check_device_sync</code> now evaluates canonical task diffs and includes VLAN, prefix, BGP community, route-target, and VRRP drift in its read-only per-device assessment. MAC address checking was removed from this task.</li>
 </ol>
-<h2 id="bugs_27">BUGS<a class="headerlink" href="#bugs_27" title="Permanent link">¤</a></h2>
+<h2 id="bugs_28">BUGS<a class="headerlink" href="#bugs_28" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox interface synchronization attempting to change a cabled interface to type <code>virtual</code>. The rejected transition is now reported as an error while unrelated interface updates continue.</li>
 <li>Fixed NetBox IP address synchronization failing when a matching IP is assigned to a non-interface object, such as an FHRP group. IP role resolution now handles the missing interface name while preserving anycast detection.</li>
@@ -9033,7 +8972,7 @@
 <li>NetBox VLAN synchronization now silently prefers descriptive live VLAN names over autogenerated <code>VLAN&lt;VID&gt;</code> names instead of reporting the discarded autogenerated name as a conflict.</li>
 <li>NetBox VLAN synchronization now ignores empty live descriptions when another device reports a non-empty description for the same VLAN.</li>
 </ol>
-<h2 id="bugs_28">BUGS<a class="headerlink" href="#bugs_28" title="Permanent link">¤</a></h2>
+<h2 id="bugs_29">BUGS<a class="headerlink" href="#bugs_29" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox interface synchronization assigning parsed parent relationships to interfaces whose physical type is preserved from NetBox.</li>
 <li>Fixed NetBox BGP community synchronization converting an unset route-target or community name custom field into the literal <code>"None"</code> string before appending live community names.</li>
@@ -9041,7 +8980,7 @@
 </ol>
 <hr />
 <h1 id="0237">0.23.7<a class="headerlink" href="#0237" title="Permanent link">¤</a></h1>
-<h2 id="bugs_29">BUGS<a class="headerlink" href="#bugs_29" title="Permanent link">¤</a></h2>
+<h2 id="bugs_30">BUGS<a class="headerlink" href="#bugs_30" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed open connections left behind when Nornir runtime hosts were deleted or replaced, including hosts loaded from NetBox. Create, delete, and load actions now use the Nornir Salt <code>connections</code> task to close connections for all hosts before changing the inventory.</li>
 </ol>
@@ -9052,7 +8991,7 @@
 </ol>
 <hr />
 <h1 id="0236">0.23.6<a class="headerlink" href="#0236" title="Permanent link">¤</a></h1>
-<h2 id="bugs_30">BUGS<a class="headerlink" href="#bugs_30" title="Permanent link">¤</a></h2>
+<h2 id="bugs_31">BUGS<a class="headerlink" href="#bugs_31" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed <code>NorFab.start</code> worker-list normalization to preserve topology dictionary entries and their <code>depends_on</code> metadata instead of calling string methods on them.</li>
 <li>Replaced idle worker and client SQLite job polling at ten queries per second with event-driven wake-ups, and reduced idle worker and FakeNOS command-queue wake-ups from ten per second to one, without delaying queued work.</li>
@@ -9075,7 +9014,7 @@
 </ol>
 <hr />
 <h1 id="0235">0.23.5<a class="headerlink" href="#0235" title="Permanent link">¤</a></h1>
-<h2 id="bugs_31">BUGS<a class="headerlink" href="#bugs_31" title="Permanent link">¤</a></h2>
+<h2 id="bugs_32">BUGS<a class="headerlink" href="#bugs_32" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox anycast IP synchronization to reuse an unassigned IP record only once per sync, creating separate records for later device assignments within same sync.</li>
 <li>Fixed NetBox VLAN, VRF, and interface synchronization to treat empty downloaded VLAN or interface maps as no mapping rules instead of failing Pydantic validation.</li>
@@ -9083,7 +9022,7 @@
 </ol>
 <hr />
 <h1 id="0234">0.23.4<a class="headerlink" href="#0234" title="Permanent link">¤</a></h1>
-<h2 id="bugs_32">BUGS<a class="headerlink" href="#bugs_32" title="Permanent link">¤</a></h2>
+<h2 id="bugs_33">BUGS<a class="headerlink" href="#bugs_33" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox bulk sync failure handling to mark tasks failed, stop later <code>sync_all</code> stages, and preserve results from batches completed before an error, including BGP peering synchronization.</li>
 <li>Fixed an invalid exception reference in NetBox IP allocation fallback handling.</li>
@@ -9120,7 +9059,7 @@
 </ol>
 <hr />
 <h1 id="0231">0.23.1<a class="headerlink" href="#0231" title="Permanent link">¤</a></h1>
-<h2 id="bugs_33">BUGS<a class="headerlink" href="#bugs_33" title="Permanent link">¤</a></h2>
+<h2 id="bugs_34">BUGS<a class="headerlink" href="#bugs_34" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox <code>sync_vrrp</code> querying all IP addresses when live parsing returned no usable VRRP assignments. The task now fails before NetBox reconciliation or IP searching when the normalized live assignment count is zero.</li>
 <li>Fixed NetBox <code>sync_vrrp</code> diff-key collisions by including protocol in the per-device assignment key (<code>interface:protocol:group_id</code>). VRRPv2 IPv4 and VRRPv3 IPv6 assignments can now use the same interface and group ID without overwriting each other during normalization or comparison.</li>
@@ -9182,7 +9121,7 @@
 <li>Refactored NetBox <code>get_circuits</code> to use the paginated <code>netbox_graphql</code> task with explicit circuit and cache-freshness queries, replacing its dependency on the deprecated <code>graphql</code> task.</li>
 <li>Added branch support to NetBox <code>get_circuits</code>, including device and circuit queries, REST termination path tracing, optional interface enrichment, and circuit lookups made by Nornir and Containerlab inventory tasks.</li>
 </ol>
-<h1 id="bugs_34">BUGS<a class="headerlink" href="#bugs_34" title="Permanent link">¤</a></h1>
+<h1 id="bugs_35">BUGS<a class="headerlink" href="#bugs_35" title="Permanent link">¤</a></h1>
 <ol>
 <li>Fixed NetBox <code>sync_device_interfaces</code> duplex comparison by normalizing NetBox choice dictionaries to scalar values before diffing against live interface data.</li>
 <li>Fixed NetBox <code>sync_device_ip</code> matching to prioritize an IP already assigned to the target interface before applying VRF and duplicate-address fallback rules.</li>
@@ -9196,7 +9135,7 @@
 <li>Added <code>preserve_description</code> to NetBox <code>sync_bgp_asn</code>, defaulting to <code>True</code>, so existing NetBox ASN descriptions stay unchanged unless explicitly overridden.</li>
 <li>Enhanced NetBox <code>sync_bgp_asn</code> device custom-field associations to use only parser records where <code>local_asn</code> is <code>True</code>, preventing peer ASNs from being associated with the observing device.</li>
 </ol>
-<h2 id="bugs_35">BUGS<a class="headerlink" href="#bugs_35" title="Permanent link">¤</a></h2>
+<h2 id="bugs_36">BUGS<a class="headerlink" href="#bugs_36" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox <code>sync_device_interfaces</code> VLAN mapping for VLAN names returned by Nornir getters. Matching named VLANs now resolve against their mapped VLAN group rather than falling back to the device site, and newly created group-scoped VLANs no longer receive a site association.</li>
 </ol>
@@ -9260,13 +9199,13 @@
 <li>Consolidated the Docker development Compose environment into one all-in-one container that installs the full dependency set and mounts the local NorFab package over the installed source.</li>
 <li>Exposed NFWeb on all IPv4 interfaces by default, advertised its preferred LAN address, and allowed HTTP and WebSocket access from any browser origin.</li>
 </ol>
-<h2 id="bugs_36">BUGS<a class="headerlink" href="#bugs_36" title="Permanent link">¤</a></h2>
+<h2 id="bugs_37">BUGS<a class="headerlink" href="#bugs_37" title="Permanent link">¤</a></h2>
 <ol>
 <li>Reduced idle CPU usage in broker, client, and worker ZeroMQ owner loops by restoring the poll timeout from 10 ms to 100 ms. Outbound messages can wait up to 100 ms for an idle owner loop, while active socket traffic still wakes the poller immediately.</li>
 </ol>
 <hr />
 <h1 id="0212">0.21.2<a class="headerlink" href="#0212" title="Permanent link">¤</a></h1>
-<h2 id="bugs_37">BUGS<a class="headerlink" href="#bugs_37" title="Permanent link">¤</a></h2>
+<h2 id="bugs_38">BUGS<a class="headerlink" href="#bugs_38" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed a client job result collection race that could return <code>None</code> to callers, including FastAPI endpoints, after a worker had completed successfully. Final job snapshots now take precedence over mutable database state, terminal job statuses (<code>COMPLETED</code>, <code>FAILED</code>, and <code>STALE</code>) cannot transition to another status, and late polling responses are ignored for finished jobs.</li>
 <li>Fixed ZeroMQ socket lock starvation introduced by the 0.21.1 keepalive scheduling changes.</li>
@@ -9313,7 +9252,7 @@
 <li>Refactored NetBox <code>sync_device_ip</code> to synchronize IP addresses only. Prefix collection, matching, and writes now belong exclusively to <code>sync_device_prefixes</code>; <code>sync_all</code> no longer creates prefixes implicitly.</li>
 <li>Changed NetBox <code>sync_device_prefixes</code> <code>ignore_ranges</code> filtering to compare canonical live prefixes and exclude only prefixes fully contained within an ignored network.</li>
 </ol>
-<h2 id="bugs_38">BUGS<a class="headerlink" href="#bugs_38" title="Permanent link">¤</a></h2>
+<h2 id="bugs_39">BUGS<a class="headerlink" href="#bugs_39" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox <code>sync_device_ip</code> duplicate detection to compare canonical host addresses without prefix lengths, preventing identical non-anycast IPs with different masks from being created in the same synchronization payload.</li>
 <li>Fixed NetBox <code>sync_bgp_peerings</code> to validate parsed source IP addresses and skip peerings with invalid values, such as <code>undefined</code> when a BGP session is down.</li>
@@ -9332,7 +9271,7 @@
 <li>Improved Jinja2 template rendering for Nornir <code>cli</code>, <code>cfg</code>, and <code>test</code> tasks by reusing fetched and compiled <code>nf://</code> templates across per-host rendering loops while preserving dynamic per-host template URLs and include support.</li>
 <li>Added NFCLI Nornir <code>test</code> <code>markdown</code> presence flag to emit rich markdown test reports.</li>
 </ol>
-<h2 id="bugs_39">BUGS<a class="headerlink" href="#bugs_39" title="Permanent link">¤</a></h2>
+<h2 id="bugs_40">BUGS<a class="headerlink" href="#bugs_40" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox branch-aware tasks to reject merged branches before using them.</li>
 </ol>
@@ -9400,13 +9339,13 @@
 <p>Changing Nornir parse ttp logic to not mark results as failed if any of cli commands collection failed for any of the hosts</p>
 </li>
 </ol>
-<h2 id="bugs_40">BUGS<a class="headerlink" href="#bugs_40" title="Permanent link">¤</a></h2>
+<h2 id="bugs_41">BUGS<a class="headerlink" href="#bugs_41" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed NetBox CRUD tasks to support third-party plugin endpoints</li>
 </ol>
 <hr />
 <h1 id="0203">0.20.3<a class="headerlink" href="#0203" title="Permanent link">¤</a></h1>
-<h2 id="bugs_41">BUGS<a class="headerlink" href="#bugs_41" title="Permanent link">¤</a></h2>
+<h2 id="bugs_42">BUGS<a class="headerlink" href="#bugs_42" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixing nornir tests nfcli shell to pass verbose_on_fail to results processing, to make sure return results as table even when have failed tests.</li>
 </ol>
@@ -9442,7 +9381,7 @@
 <li>Updating Tasks' documentation to follow consistent template</li>
 <li>Refactoring tests files structure to follow services layout</li>
 </ol>
-<h2 id="bugs_42">BUGS<a class="headerlink" href="#bugs_42" title="Permanent link">¤</a></h2>
+<h2 id="bugs_43">BUGS<a class="headerlink" href="#bugs_43" title="Permanent link">¤</a></h2>
 <ol>
 <li>NFAPI fixing <code>depends_on</code> feature check when dependency worker is yet to start</li>
 </ol>
@@ -9460,7 +9399,7 @@
 <li>Added <code>name</code> argument to NFAPI <code>make_client()</code> and deterministic default client names using the entry script and current folder hash to reduce client identity and local job database collisions.</li>
 <li>Added support to pass on job object to RetryRunner for connection events logging</li>
 </ol>
-<h2 id="bugs_43">BUGS<a class="headerlink" href="#bugs_43" title="Permanent link">¤</a></h2>
+<h2 id="bugs_44">BUGS<a class="headerlink" href="#bugs_44" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixed Netbox worker API calls to use retry-enabled sessions for status, REST, GraphQL, and <code>pynetbox</code> requests to reduce intermittent failures from transient Netbox gateway errors.</li>
 <li>Inventory loading fixed to correctly calculate <code>base_dir</code> when <code>inventory_data used</code></li>
@@ -9487,7 +9426,7 @@
 <li>Extended Netbox <code>sync_all</code> to run device inventory synchronization before interfaces, MAC addresses, IP addresses, and BGP peerings. Added <code>inventory_*</code> mapping, transformer, filtering, and module creation arguments; <code>process_deletions</code> and <code>message</code> are shared across the applicable synchronization stages.</li>
 <li>Updating docker deployment files</li>
 </ol>
-<h2 id="bugs_44">BUGS<a class="headerlink" href="#bugs_44" title="Permanent link">¤</a></h2>
+<h2 id="bugs_45">BUGS<a class="headerlink" href="#bugs_45" title="Permanent link">¤</a></h2>
 <ol>
 <li>Adding deepdiff package to <code>full</code> installation extras, Netbox worker would fail to start if not installed.</li>
 <li>Changing <code>mcp</code> package python dependencies to remove python version specification of <code>&lt;3.14</code> as it failed to get installed for Py3.14</li>
@@ -9515,7 +9454,7 @@
 <li>Refactoring bgp peerings sync to support name template being a jinja2 template string as well as adding extra variables to renderer context</li>
 <li>Enhancing bgp syn task to use 5 tuple to represent  bgp session identity instead of name, allowing to detect session name changes.</li>
 </ol>
-<h2 id="bugs_45">BUGS<a class="headerlink" href="#bugs_45" title="Permanent link">¤</a></h2>
+<h2 id="bugs_46">BUGS<a class="headerlink" href="#bugs_46" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixing ip sync task bulk update list construction, making sure IDs are always present for items</li>
 <li>Fixing IP sync prefixes filtering using <code>bulk_filter</code></li>
@@ -9581,7 +9520,7 @@
 </ol>
 <hr />
 <h1 id="0180">0.18.0<a class="headerlink" href="#0180" title="Permanent link">¤</a></h1>
-<h2 id="bugs_46">BUGS<a class="headerlink" href="#bugs_46" title="Permanent link">¤</a></h2>
+<h2 id="bugs_47">BUGS<a class="headerlink" href="#bugs_47" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixing Netbox prefix allocation with parent filtering by dictionary</li>
 <li>Fixing netbox crud tasks to use Pydantic model for input validation</li>
@@ -9610,7 +9549,7 @@
 <ol>
 <li>Improving logic for local ip sourcing for BGP sessions</li>
 </ol>
-<h2 id="bugs_47">BUGS<a class="headerlink" href="#bugs_47" title="Permanent link">¤</a></h2>
+<h2 id="bugs_48">BUGS<a class="headerlink" href="#bugs_48" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixing BGP sessions name forming for Netbox sync bgp tasks</li>
 <li>Fixing deepdiff dependency for Netbox service</li>
@@ -9638,7 +9577,7 @@
 <li>Netbox get connections added remote interface MAC addresses extraction</li>
 <li>Nornir tests markdown report added timestamps and duration summary</li>
 </ol>
-<h2 id="bugs_48">BUGS<a class="headerlink" href="#bugs_48" title="Permanent link">¤</a></h2>
+<h2 id="bugs_49">BUGS<a class="headerlink" href="#bugs_49" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixing get connections handling for provider network</li>
 <li>Fixing client and worker job db timestamps handling for created_at</li>
@@ -9698,7 +9637,7 @@
 <li>Policies are evaluated top-down, first matching entry wins</li>
 <li>If no policy entry matches, tool is allowed by default</li>
 </ol>
-<h2 id="bugs_49">BUGS<a class="headerlink" href="#bugs_49" title="Permanent link">¤</a></h2>
+<h2 id="bugs_50">BUGS<a class="headerlink" href="#bugs_50" title="Permanent link">¤</a></h2>
 <ol>
 <li>Nornir parse ttp enhancing return result to be for parsed template only to avoid extra data from other templates</li>
 <li>Netbox <code>get_connection</code> fixing handling of remote interface when it has no lag associated with it</li>
@@ -9706,13 +9645,13 @@
 </ol>
 <hr />
 <h1 id="0166">0.16.6<a class="headerlink" href="#0166" title="Permanent link">¤</a></h1>
-<h2 id="bugs_50">BUGS<a class="headerlink" href="#bugs_50" title="Permanent link">¤</a></h2>
+<h2 id="bugs_51">BUGS<a class="headerlink" href="#bugs_51" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixing Nornir parse_ttp task hosts filtering</li>
 </ol>
 <hr />
 <h1 id="0165">0.16.5<a class="headerlink" href="#0165" title="Permanent link">¤</a></h1>
-<h2 id="bugs_51">BUGS<a class="headerlink" href="#bugs_51" title="Permanent link">¤</a></h2>
+<h2 id="bugs_52">BUGS<a class="headerlink" href="#bugs_52" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixing Nornir N2G diagram calling UUID handling</li>
 </ol>
@@ -9748,7 +9687,7 @@
 </ol>
 <hr />
 <h1 id="0163">0.16.3<a class="headerlink" href="#0163" title="Permanent link">¤</a></h1>
-<h2 id="bugs_52">BUGS<a class="headerlink" href="#bugs_52" title="Permanent link">¤</a></h2>
+<h2 id="bugs_53">BUGS<a class="headerlink" href="#bugs_53" title="Permanent link">¤</a></h2>
 <ol>
 <li>Enhancing error handling for worker results compress to not fail silently if task returns data that is not JSON serializable</li>
 <li>Fixing get_interfaces and get_devies output models validation handling</li>
@@ -9778,7 +9717,7 @@
 </ol>
 <hr />
 <h1 id="0162">0.16.2<a class="headerlink" href="#0162" title="Permanent link">¤</a></h1>
-<h2 id="bugs_53">BUGS<a class="headerlink" href="#bugs_53" title="Permanent link">¤</a></h2>
+<h2 id="bugs_54">BUGS<a class="headerlink" href="#bugs_54" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixing markdown tests report to calculate success rate correctly</li>
 <li>Fixing Nornir cli input model to allow either commands or run_ttp to be provided</li>
@@ -9803,7 +9742,7 @@
 </ol>
 <hr />
 <h1 id="0161">0.16.1<a class="headerlink" href="#0161" title="Permanent link">¤</a></h1>
-<h2 id="bugs_54">BUGS<a class="headerlink" href="#bugs_54" title="Permanent link">¤</a></h2>
+<h2 id="bugs_55">BUGS<a class="headerlink" href="#bugs_55" title="Permanent link">¤</a></h2>
 <ol>
 <li>Fixing Netbox dependency for data-model-generator library</li>
 <li>Fixing Netbox get_interface queries performance</li>
@@ -9857,7 +9796,7 @@
 <p>Refactoring broker to use <code>orjson</code> instead of <code>json</code> library</p>
 </li>
 </ol>
-<h2 id="bugs_55">BUGS<a class="headerlink" href="#bugs_55" title="Permanent link">¤</a></h2>
+<h2 id="bugs_56">BUGS<a class="headerlink" href="#bugs_56" title="Permanent link">¤</a></h2>
 <ol>
 <li>NFCLI netbox get functions - adding missing pipe models</li>
 <li>Client - fixing race condition when calling destroy and dispatcher threads still using zmq socket</li>
@@ -9866,7 +9805,7 @@
 </ol>
 <hr />
 <h2 id="0154">0.15.4<a class="headerlink" href="#0154" title="Permanent link">¤</a></h2>
-<h3 id="bugs_56">BUGS<a class="headerlink" href="#bugs_56" title="Permanent link">¤</a></h3>
+<h3 id="bugs_57">BUGS<a class="headerlink" href="#bugs_57" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixing FastMCP service tool calling results validation and adding additional tool calling tests</li>
 </ol>
@@ -9925,13 +9864,13 @@
 <ol>
 <li>Nornir - Removed complete output from tests markdown report</li>
 </ol>
-<h3 id="bugs_57">BUGS<a class="headerlink" href="#bugs_57" title="Permanent link">¤</a></h3>
+<h3 id="bugs_58">BUGS<a class="headerlink" href="#bugs_58" title="Permanent link">¤</a></h3>
 <ol>
 <li>Netbox - <code>get_connections</code> fixing parent endpoint handling for virtual interfaces</li>
 </ol>
 <hr />
 <h2 id="0152">0.15.2<a class="headerlink" href="#0152" title="Permanent link">¤</a></h2>
-<h3 id="bugs_58">BUGS<a class="headerlink" href="#bugs_58" title="Permanent link">¤</a></h3>
+<h3 id="bugs_59">BUGS<a class="headerlink" href="#bugs_59" title="Permanent link">¤</a></h3>
 <ol>
 <li>NorFab nfcli - Fixing show jobs call</li>
 </ol>
@@ -9948,7 +9887,7 @@
 </ol>
 <hr />
 <h2 id="0151">0.15.1<a class="headerlink" href="#0151" title="Permanent link">¤</a></h2>
-<h3 id="bugs_59">BUGS<a class="headerlink" href="#bugs_59" title="Permanent link">¤</a></h3>
+<h3 id="bugs_60">BUGS<a class="headerlink" href="#bugs_60" title="Permanent link">¤</a></h3>
 <ol>
 <li>Nornir service watchdog - fixing <code>connection_idle_timeout</code> handling</li>
 <li>Netbox service - fixing <code>ssl_verify</code> handling to suppress <code>InsecureRequestWarning</code></li>
@@ -9992,7 +9931,7 @@
 <li>Netbox service - added integration with Netbox BGP Plugin in a form of <code>get_bgp_peerings</code> task to fetch BGP sessions data for devices, added nfcli shell command to call <code>get_bgp_peerings</code> task.</li>
 <li>Netbox service - <code>get_nornir_inventory</code> task added support for <code>bgp_sessions</code> argument. if True, fetched devices' BGP peerings from netbox and stores them under <code>bgp_sessions</code> key in host's data.</li>
 </ol>
-<h3 id="bugs_60">BUGS<a class="headerlink" href="#bugs_60" title="Permanent link">¤</a></h3>
+<h3 id="bugs_61">BUGS<a class="headerlink" href="#bugs_61" title="Permanent link">¤</a></h3>
 <ol>
 <li>Nornir tests markdown - fixed detailed output handling to not collect suite into summary table</li>
 <li>Nfcli - fixed show client command function calling</li>
@@ -10031,13 +9970,13 @@
 </ol>
 <hr />
 <h2 id="0126">0.12.6<a class="headerlink" href="#0126" title="Permanent link">¤</a></h2>
-<h3 id="bugs_61">BUGS<a class="headerlink" href="#bugs_61" title="Permanent link">¤</a></h3>
+<h3 id="bugs_62">BUGS<a class="headerlink" href="#bugs_62" title="Permanent link">¤</a></h3>
 <ol>
 <li>Netbox service - fixed get_circuits handling bug, was not returning circuits data due to recent code refactoring, updated test to catch this kind of an issue.</li>
 </ol>
 <hr />
 <h2 id="0125">0.12.5<a class="headerlink" href="#0125" title="Permanent link">¤</a></h2>
-<h3 id="bugs_62">BUGS<a class="headerlink" href="#bugs_62" title="Permanent link">¤</a></h3>
+<h3 id="bugs_63">BUGS<a class="headerlink" href="#bugs_63" title="Permanent link">¤</a></h3>
 <ol>
 <li>Containerlab - fixing error handling when result is None</li>
 <li>Workflow - fixed emitting event progress for cli shell</li>
@@ -10063,7 +10002,7 @@
 </ol>
 <hr />
 <h2 id="0124">0.12.4<a class="headerlink" href="#0124" title="Permanent link">¤</a></h2>
-<h3 id="bugs_63">BUGS<a class="headerlink" href="#bugs_63" title="Permanent link">¤</a></h3>
+<h3 id="bugs_64">BUGS<a class="headerlink" href="#bugs_64" title="Permanent link">¤</a></h3>
 <ol>
 <li>Netbox worker - fixing handling of Netbox instance for child subnet creation</li>
 </ol>
@@ -10073,7 +10012,7 @@
 </ol>
 <hr />
 <h2 id="0123">0.12.3<a class="headerlink" href="#0123" title="Permanent link">¤</a></h2>
-<h3 id="bugs_64">BUGS<a class="headerlink" href="#bugs_64" title="Permanent link">¤</a></h3>
+<h3 id="bugs_65">BUGS<a class="headerlink" href="#bugs_65" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixing handling of entry points for sourcing norfab workers plugins for Py3.10+</li>
 </ol>
@@ -10092,7 +10031,7 @@
 </ol>
 <hr />
 <h2 id="0121">0.12.1<a class="headerlink" href="#0121" title="Permanent link">¤</a></h2>
-<h3 id="bugs_65">BUGS<a class="headerlink" href="#bugs_65" title="Permanent link">¤</a></h3>
+<h3 id="bugs_66">BUGS<a class="headerlink" href="#bugs_66" title="Permanent link">¤</a></h3>
 <ol>
 <li>Netbox service - restored Netbox v4.2.0 support</li>
 <li>Fixing Picle shell netbox get interfaces to have <code>interface_regex</code> argument</li>
@@ -10100,7 +10039,7 @@
 </ol>
 <hr />
 <h2 id="0120">0.12.0<a class="headerlink" href="#0120" title="Permanent link">¤</a></h2>
-<h3 id="bugs_66">BUGS<a class="headerlink" href="#bugs_66" title="Permanent link">¤</a></h3>
+<h3 id="bugs_67">BUGS<a class="headerlink" href="#bugs_67" title="Permanent link">¤</a></h3>
 <ol>
 <li>FastAPI Service - fixing JSON references for OpenAPI schema, which previously broken led to error in swagger and redoc UIs rendering.</li>
 </ol>
@@ -10121,13 +10060,13 @@
 <li>Moving to Python 3.10 as primary supported version instead of 3.9 due to addition of FastMCP service which only supports Py3.10 and up.</li>
 <li>Updated build dockerfiles to use <code>python:3.10-slim-trixie</code> as a base image</li>
 </ol>
-<h3 id="bugs_67">BUGS<a class="headerlink" href="#bugs_67" title="Permanent link">¤</a></h3>
+<h3 id="bugs_68">BUGS<a class="headerlink" href="#bugs_68" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixing FastAPI worker argument handling by setting it to <code>all</code> by default</li>
 </ol>
 <hr />
 <h2 id="0111">0.11.1<a class="headerlink" href="#0111" title="Permanent link">¤</a></h2>
-<h3 id="bugs_68">BUGS<a class="headerlink" href="#bugs_68" title="Permanent link">¤</a></h3>
+<h3 id="bugs_69">BUGS<a class="headerlink" href="#bugs_69" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixed containerlab show lab outputting</li>
 <li>Enhanced nfcli logic to be able to start broker and workers only without a client</li>
@@ -10147,7 +10086,7 @@
 <li>Netbox Service - added support for branching plugin, made create and update tasks be branch aware, updated nfcli shells to support <code>branch</code> argument</li>
 <li>Netbox Service - added <code>delete_branch</code> task</li>
 </ol>
-<h3 id="bugs_69">BUGS<a class="headerlink" href="#bugs_69" title="Permanent link">¤</a></h3>
+<h3 id="bugs_70">BUGS<a class="headerlink" href="#bugs_70" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixing nornir test picle shell test task handling for verbose-result and dry-run</li>
 <li>Fixing nornir test handling for when suite renders to empty tests for a host</li>
@@ -10173,7 +10112,7 @@
 </ol>
 <hr />
 <h2 id="091">0.9.1<a class="headerlink" href="#091" title="Permanent link">¤</a></h2>
-<h3 id="bugs_70">BUGS<a class="headerlink" href="#bugs_70" title="Permanent link">¤</a></h3>
+<h3 id="bugs_71">BUGS<a class="headerlink" href="#bugs_71" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixing list and dict annotations to also allow None values for workers tasks.</li>
 </ol>
@@ -10201,13 +10140,13 @@
 </ol>
 <hr />
 <h2 id="082">0.8.2<a class="headerlink" href="#082" title="Permanent link">¤</a></h2>
-<h3 id="bugs_71">BUGS<a class="headerlink" href="#bugs_71" title="Permanent link">¤</a></h3>
+<h3 id="bugs_72">BUGS<a class="headerlink" href="#bugs_72" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixed nornir inventory load from containerlab handling</li>
 </ol>
 <hr />
 <h2 id="081">0.8.1<a class="headerlink" href="#081" title="Permanent link">¤</a></h2>
-<h3 id="bugs_72">BUGS<a class="headerlink" href="#bugs_72" title="Permanent link">¤</a></h3>
+<h3 id="bugs_73">BUGS<a class="headerlink" href="#bugs_73" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixed <code>show containerlab inventory</code> command</li>
 <li>Fixed Nornir Worker inventory load handling</li>
@@ -10238,7 +10177,7 @@
 <li>Updated CLI shells to support PICLE 0.9.0</li>
 <li>Enhanced Netbox service to support working with instances of Netbox of different major and minor releases</li>
 </ol>
-<h3 id="bugs_73">BUGS<a class="headerlink" href="#bugs_73" title="Permanent link">¤</a></h3>
+<h3 id="bugs_74">BUGS<a class="headerlink" href="#bugs_74" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixed broker to allow workers reconnect on restart.</li>
 </ol>
@@ -10323,7 +10262,7 @@
 </ol>
 <hr />
 <h2 id="024">0.2.4<a class="headerlink" href="#024" title="Permanent link">¤</a></h2>
-<h3 id="bugs_74">BUGS<a class="headerlink" href="#bugs_74" title="Permanent link">¤</a></h3>
+<h3 id="bugs_75">BUGS<a class="headerlink" href="#bugs_75" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixed nfcli <code>--workers-list</code> handling</li>
 <li>Fixed <code>job_data</code> url handling for nornir cli/cfg/test tasks</li>
@@ -10364,7 +10303,7 @@
 <li>refactored <code>get_circuits</code> to use <code>ThreadPoolExecutor</code> to fetch circuits path from netbox</li>
 <li>adding <code>job_data</code> json load to nornir cli, cfg and test tasks</li>
 </ol>
-<h3 id="bugs_75">BUGS<a class="headerlink" href="#bugs_75" title="Permanent link">¤</a></h3>
+<h3 id="bugs_76">BUGS<a class="headerlink" href="#bugs_76" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixing netbox <code>get_devices</code> dry run test</li>
 <li>Fixed netbox <code>get_circuits</code> devices site retrieval handling</li>
@@ -10376,7 +10315,7 @@
 </ol>
 <hr />
 <h2 id="011">0.1.1<a class="headerlink" href="#011" title="Permanent link">¤</a></h2>
-<h3 id="bugs_76">BUGS<a class="headerlink" href="#bugs_76" title="Permanent link">¤</a></h3>
+<h3 id="bugs_77">BUGS<a class="headerlink" href="#bugs_77" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixed Netbox CLI Shell handling of NFCLIENT</li>
 </ol>
@@ -10405,7 +10344,7 @@
 <li>Added <code>show jobs summary</code> and <code>show jobs details</code> commands to NorFab shell and to Nornir shell</li>
 <li>Added <code>--create-env</code> argument to nfcli utility to create NorFab folders and files to make it easier to get started using norfab</li>
 </ol>
-<h3 id="bugs_77">BUGS<a class="headerlink" href="#bugs_77" title="Permanent link">¤</a></h3>
+<h3 id="bugs_78">BUGS<a class="headerlink" href="#bugs_78" title="Permanent link">¤</a></h3>
 <ol>
 <li>Fixed Nornir Service Watchdog to clean up dead connections from hosts data</li>
 </ol>
