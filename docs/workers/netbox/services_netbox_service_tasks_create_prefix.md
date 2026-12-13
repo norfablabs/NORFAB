@@ -38,7 +38,9 @@ The preview uses the first available range that can fit the requested prefix len
 - VLAN changes appear in `diff.vlan` as old/new `VID (ID)` values, including
   dry-run previews. Changing VLAN updates the prefix selected by the existing
   description/scope filters rather than allocating a replacement.
-- If `vrf` is provided, the parent prefix must belong to the same VRF.
+- `vrf` selects the routing table for the parent lookup and child allocation.
+  Omit it to use the global routing table. If the parent is missing, the error
+  includes the routing table searched.
 - When updating an existing prefix, new tags and new items in list-valued custom
   fields are added without removing current values. Supplying `[]` leaves an
   existing custom-field list unchanged. For custom fields, `null` clears the

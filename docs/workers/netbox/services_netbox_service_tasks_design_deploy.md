@@ -202,11 +202,37 @@ They cannot read file-backed values.
 
 ## Jinja2 rendering
 
-When `design` is YAML text or a file URL, Jinja2 renders it before YAML parsing, flattening, validation, or deployment. It receives `context` and a `netbox` pynetbox instance. File-based designs also support relative includes. `jinja_functions` loads named Python callables from `nf://` or `git://` files as both filters and template globals. When `design` is supplied as a Python dictionary, the task uses its values directly: Jinja2 expressions such as `{{ context.site }}` inside that dictionary are not evaluated.
+When `design` is YAML text or a file URL, Jinja2 renders it before YAML parsing, flattening, validation, or deployment. File-based designs support relative includes. A Python dictionary design uses its values directly and bypasses Jinja2 rendering.
+
+The design renderer makes the objects and custom functions below available to Jinja2 templates.
+
+| Name | Available in the template |
+| --- | --- |
+| `context` | The merged design context, validated when `design_input_schema` is configured. |
+| `netbox` | The pynetbox client for the selected Netbox instance and branch. |
+| `assert(condition, message)` | Checks that the condition is truthy. A failed check stops rendering and reports the supplied message in the job's `errors`. Assertions also run with `dry_run_render=True`. |
+| `ip_at(prefix, offset)` | Returns an IPv4 or IPv6 address at a zero-based offset from the network address. For `192.0.2.0/24` and offset `2`, the default is `192.0.2.2`. Set `with_prefixlen=true` for `192.0.2.2/24` or `with_mask=true` for `192.0.2.2 255.255.255.0`. Choose one option at a time. |
+| `ip_in_prefix(address, prefix)` | Checks whether an IPv4 or IPv6 address belongs to a prefix. The address may include a mask, such as `192.0.2.2/32`. |
+| `ip_host(address)` | Returns the IPv4 or IPv6 host address without the prefix length. For example, `ip_host('192.0.2.3/24')` returns `192.0.2.3`. |
+| `isis_system_id(address, strategy)` | Encodes a bare IPv4 address as an IS-IS system ID. For `192.168.1.2`, the default `zero_padded` returns `1921.6800.1002` and `binary_encoding` returns `0200.c0a8.0102`. Supply the NET area and selector separately, for example `49.0001.{{ isis_system_id(loopback) }}.00`. |
+| `peer_ip(local_ip)` | Takes a local address with a prefix length and returns the other usable address without a mask. Supports IPv4 `/30` and `/31` and IPv6 `/127`. For example, `peer_ip('192.0.2.1/30')` returns `192.0.2.2`. |
+| `slugify(value)` | Converts text to a slug for Netbox lookups and design records. |
+| Names declared in `jinja_functions` | Python callables loaded from `nf://` or `git://` files and available as both filters and template globals. |
 
 !!! warning "Jinja2 runs before deployment"
 
     Jinja2 filters and global functions run while the design is rendered, before any object in that design is created. They may query objects already in Netbox, but must not depend on objects the same design plans to create: those objects do not exist yet. Use deployment-time `custom_functions` when a function needs objects created by an earlier collection.
+
+=== "Assert a Lookup Result"
+
+    This template checks that the site identified by `context.site_slug` exists in Netbox before continuing.
+
+    ```yaml
+    {% set site = netbox.dcim.sites.get(slug=context.site_slug) %}
+    {% set _ = assert(site is not none, 'Netbox site not found for slug ' ~ context.site_slug) %}
+    ```
+
+    The `{% set _ = ... %}` statement emits no YAML value. If a value may be undefined, check `value is defined and value is not none`.
 
 === "Jinja2 Loop"
 
@@ -642,6 +668,8 @@ ones. When updating a VLAN or prefix, it adds new tags. For these objects, if bo
 existing and supplied values of a custom field are lists, the design adds only
 new items. Supplying `[]` leaves an existing list unchanged. For custom fields,
 `null` clears the value, and a supplied single value replaces the old one.
+
+Supply multi-select choices as raw values, for example `source: [ABC, XYZ]`.
 
 Object and multiobject custom fields accept numeric Netbox IDs or string
 references. The field's related object type determines how strings are matched:

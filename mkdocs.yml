@@ -105,6 +105,13 @@ nav:
   
 - Services:
   - Services Overview: workers/services_overview.md
+  - NorFab State Service:
+    - Overview: workers/nss/services_nss_service.md
+    - Inventory: workers/nss/services_nss_service_inventory.md
+    - Graph Database Backends:
+      - Ladybug: workers/nss/services_nss_service_backend_ladybug.md
+    - Tasks:
+      - Sync From: workers/nss/services_nss_service_tasks_sync_from.md
   - Containerlab:
     - Overview: workers/containerlab/services_containerlab_service.md
     - Inventory: workers/containerlab/services_containerlab_service_inventory.md

@@ -182,8 +182,9 @@ class NetboxPrefixTasks:
                 f"Multiple parent prefixes match {parent} in VRF '{vrf}'"
             )
         if not parents:
+            lookup_scope = f"VRF '{vrf}'" if vrf else "the global routing table"
             raise NetboxAllocationError(
-                f"Unable to source parent prefix from Netbox - {parent}"
+                f"Unable to source parent prefix from Netbox - {parent} in {lookup_scope}"
             )
         nb_parent_prefix = parents[0]
 

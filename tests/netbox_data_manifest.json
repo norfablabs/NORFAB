@@ -159,6 +159,13 @@
       "coverage": "Both allocation and update explicitly request VRF1. Initial allocation success is checked before updating site, tenant, role, comments, tags and status.",
       "cleanup": "Retains the existing class-pool setup: clears child prefixes within 10.2.0.0/24 before running. Keeps the seeded VRF1 parent and reference records. Run sequentially with other tests using this legacy class pool."
     },
+    "test_ipam.py::TestCreatePrefix::test_create_prefix_non_exist_parent": {
+      "mode": "main_read_only",
+      "read_only_vrf": "VRF1",
+      "absent_prefixes": ["10.1.123.0/24 (global and VRF1)"],
+      "coverage": "Dry-run parent lookup reports the global routing table or the requested VRF when the prefix is absent.",
+      "cleanup": "None."
+    },
     "test_ipam.py::TestCreatePrefix::test_create_prefix_scopes_vrf": {
       "mode": "main_mutating",
       "read_only_vrf": "VRF1",
@@ -827,6 +834,14 @@
       "device_type": "NORFAB DESIGN ID TYPE",
       "device_role": "NORFAB DESIGN ID ROLE",
       "coverage": "Owns and cleans up all records. Creates duplicate names in different tenants; verifies tenant selection, ambiguity with omitted or unmatched tenant, unique-name site and tenant updates, and updates without site preserving the current site."
+    },
+    "test_designs.py::TestDesignDeploy::test_asn_update_preserves_unrequested_multi_select": {
+      "mode": "main_mutating",
+      "asns": [4200999670],
+      "rir": "NORFAB DESIGN ASN CHOICE RIR",
+      "custom_fields": ["norfab_design_asn_source", "norfab_design_asn_note"],
+      "custom_field_choice_sets": {"NORFAB DESIGN ASN SOURCE CHOICES": ["ABC", "XYZ"]},
+      "ownership": "Dedicated persistent records seeded by netbox_data.py. The test restores its ASN description, choice values, and note after writes. The seed script owns record removal."
     },
     "test_designs.py::TestDesignDeploy::test_allocated_asn_sites_and_role": {
       "mode": "main_mutating",
