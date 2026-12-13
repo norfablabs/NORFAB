@@ -406,8 +406,10 @@ def build_lookup_cache(worker: Any, nb: Any, design: DesignDocument) -> dict:
         nb.extras.custom_fields, type=["object", "multiobject", "multiselect"]
     ):
         for object_type in field.object_types:
-            fields = cache["custom_fields"].setdefault(object_type, {})
-            fields.setdefault(field.type.value, []).append(field)
+            fields = cache["custom_fields"].setdefault(
+                object_type, {"object": [], "multiobject": [], "multiselect": []}
+            )
+            fields[field.type.value].append(field)
     # Site handlers cache sites created by this design later, so fetch only
     # references to sites that must already exist in NetBox.
     site_names = {
