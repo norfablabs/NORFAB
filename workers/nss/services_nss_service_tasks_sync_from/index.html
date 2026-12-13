@@ -12,27 +12,31 @@
         <meta name="author" content="Denis Mulyalin">
       
       
-        <link rel="canonical" href="https://docs.norfablabs.com/development/specs/002-service-configuration-graph/quickstart/">
+        <link rel="canonical" href="https://docs.norfablabs.com/workers/nss/services_nss_service_tasks_sync_from/">
       
       
+        <link rel="prev" href="../services_nss_service_backend_ladybug/">
+      
+      
+        <link rel="next" href="../../containerlab/services_containerlab_service/">
       
       
         
       
       
-      <link rel="icon" href="../../../../images/logo.jpg">
+      <link rel="icon" href="../../../images/logo.jpg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
-        <title>NSS Initial Quickstart Validation - Network Automations Fabric [NORFAB]</title>
+        <title>Sync From - Network Automations Fabric [NORFAB]</title>
       
     
     
-      <link rel="stylesheet" href="../../../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
-        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
       
       
 
@@ -51,11 +55,11 @@
       
     
     
-      <link rel="stylesheet" href="../../../../assets/_mkdocstrings.css">
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
     
-      <link rel="stylesheet" href="../../../../stylesheets/extra.css">
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -80,7 +84,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#nss-initial-quickstart-validation" class="md-skip">
+        <a href="#sync-from" class="md-skip">
           Skip to content
         </a>
       
@@ -96,9 +100,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../../.." title="Network Automations Fabric [NORFAB]" class="md-header__button md-logo" aria-label="Network Automations Fabric [NORFAB]" data-md-component="logo">
+    <a href="../../.." title="Network Automations Fabric [NORFAB]" class="md-header__button md-logo" aria-label="Network Automations Fabric [NORFAB]" data-md-component="logo">
       
-  <img src="../../../../images/logo.jpg" alt="logo">
+  <img src="../../../images/logo.jpg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -115,7 +119,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              NSS Initial Quickstart Validation
+              Sync From
             
           </span>
         </div>
@@ -231,9 +235,9 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../../.." title="Network Automations Fabric [NORFAB]" class="md-nav__button md-logo" aria-label="Network Automations Fabric [NORFAB]" data-md-component="logo">
+    <a href="../../.." title="Network Automations Fabric [NORFAB]" class="md-nav__button md-logo" aria-label="Network Automations Fabric [NORFAB]" data-md-component="logo">
       
-  <img src="../../../../images/logo.jpg" alt="logo">
+  <img src="../../../images/logo.jpg" alt="logo">
 
     </a>
     Network Automations Fabric [NORFAB]
@@ -307,7 +311,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../.." class="md-nav__link">
+      <a href="../../.." class="md-nav__link">
         
   
   
@@ -335,7 +339,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../norfab_features/" class="md-nav__link">
+      <a href="../../../norfab_features/" class="md-nav__link">
         
   
   
@@ -363,7 +367,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../norfab_why_use_norfab/" class="md-nav__link">
+      <a href="../../../norfab_why_use_norfab/" class="md-nav__link">
         
   
   
@@ -445,7 +449,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../tutorials/norfab_installation/" class="md-nav__link">
+      <a href="../../../tutorials/norfab_installation/" class="md-nav__link">
         
   
   
@@ -473,7 +477,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../tutorials/norfab_getting_started/" class="md-nav__link">
+      <a href="../../../tutorials/norfab_getting_started/" class="md-nav__link">
         
   
   
@@ -501,7 +505,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../reference/reference_norfab_inventory/" class="md-nav__link">
+      <a href="../../../reference/reference_norfab_inventory/" class="md-nav__link">
         
   
   
@@ -583,7 +587,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
+      <a href="../../../tutorials/author-norfab-agents/SKILL/" class="md-nav__link">
         
   
   
@@ -611,7 +615,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../tutorials/norfab_netbox_design_authoring/" class="md-nav__link">
+      <a href="../../../tutorials/norfab_netbox_design_authoring/" class="md-nav__link">
         
   
   
@@ -639,7 +643,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../tutorials/norfab_docker_deployment/" class="md-nav__link">
+      <a href="../../../tutorials/norfab_docker_deployment/" class="md-nav__link">
         
   
   
@@ -667,7 +671,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../tutorials/norfab_vscode_mcp_integration/" class="md-nav__link">
+      <a href="../../../tutorials/norfab_vscode_mcp_integration/" class="md-nav__link">
         
   
   
@@ -749,7 +753,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../skills/norfab-netbox-design-authoring/SKILL/" class="md-nav__link">
+      <a href="../../../skills/norfab-netbox-design-authoring/SKILL/" class="md-nav__link">
         
   
   
@@ -781,18 +785,20 @@
       
   
   
+    
   
   
+  
     
     
     
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
           <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
@@ -813,7 +819,7 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
@@ -831,7 +837,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/services_overview/" class="md-nav__link">
+      <a href="../../services_overview/" class="md-nav__link">
         
   
   
@@ -856,18 +862,20 @@
                 
   
   
+    
   
   
+  
     
     
     
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" checked>
         
           
           <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
@@ -877,7 +885,7 @@
   <span class="md-ellipsis">
     
   
-    Containerlab
+    NorFab State Service
   
 
     
@@ -888,12 +896,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_5_2">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Containerlab
+    NorFab State Service
   
 
           </label>
@@ -906,7 +914,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/containerlab/services_containerlab_service/" class="md-nav__link">
+      <a href="../services_nss_service/" class="md-nav__link">
         
   
   
@@ -934,7 +942,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/containerlab/services_containerlab_service_inventory/" class="md-nav__link">
+      <a href="../services_nss_service_inventory/" class="md-nav__link">
         
   
   
@@ -980,7 +988,7 @@
   <span class="md-ellipsis">
     
   
-    Tasks
+    Graph Database Backends
   
 
     
@@ -996,7 +1004,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Tasks
+    Graph Database Backends
   
 
           </label>
@@ -1009,14 +1017,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/containerlab/services_containerlab_service_tasks_deploy/" class="md-nav__link">
+      <a href="../services_nss_service_backend_ladybug/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Deploy
+    Ladybug
   
 
     
@@ -1030,29 +1038,9 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/containerlab/services_containerlab_service_tasks_deploy_netbox/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Deploy Netbox
-  
-
-    
-  </span>
-  
-  
-
-      </a>
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1062,17 +1050,30 @@
                 
   
   
+    
   
   
-    <li class="md-nav__item">
-      <a href="../../../../workers/containerlab/services_containerlab_service_tasks_destroy/" class="md-nav__link">
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5_2_4" id="__nav_5_2_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
     
   
-    Destroy
+    Tasks
   
 
     
@@ -1080,27 +1081,62 @@
   
   
 
-      </a>
-    </li>
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_2_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tasks
   
 
-              
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
   
   
+    
   
   
-    <li class="md-nav__item">
-      <a href="../../../../workers/containerlab/services_containerlab_service_tasks_nornir_inventory/" class="md-nav__link">
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync From
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
         
   
   
   <span class="md-ellipsis">
     
   
-    Get Nornir Inventory
+    Sync From
   
 
     
@@ -1109,90 +1145,81 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/containerlab/services_containerlab_service_tasks_inspect/" class="md-nav__link">
+      
         
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
   
   
-  <span class="md-ellipsis">
+  
     
   
-    Inspect
   
-
-    
-  </span>
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Output
+      
+    </span>
+  </a>
   
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples
+      
+    </span>
+  </a>
   
-
-      </a>
-    </li>
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notes
+      
+    </span>
+  </a>
   
-
-              
-            
-              
-                
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#command-shell-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command Shell Reference
+      
+    </span>
+  </a>
   
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#python-api-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Python API Reference
+      
+    </span>
+  </a>
   
+</li>
+      
+    </ul>
   
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/containerlab/services_containerlab_service_tasks_restart/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Restart
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/containerlab/services_containerlab_service_tasks_save/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Save
-  
-
-    
-  </span>
-  
-  
-
-      </a>
+</nav>
+      
     </li>
   
 
@@ -1239,7 +1266,7 @@
   <span class="md-ellipsis">
     
   
-    FakeNOS
+    Containerlab
   
 
     
@@ -1255,7 +1282,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    FakeNOS
+    Containerlab
   
 
           </label>
@@ -1268,7 +1295,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fakenos/services_fakenos_service/" class="md-nav__link">
+      <a href="../../containerlab/services_containerlab_service/" class="md-nav__link">
         
   
   
@@ -1296,7 +1323,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fakenos/services_fakenos_service_inventory/" class="md-nav__link">
+      <a href="../../containerlab/services_containerlab_service_inventory/" class="md-nav__link">
         
   
   
@@ -1371,7 +1398,91 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fakenos/services_fakenos_service_tasks_get_nornir_inventory/" class="md-nav__link">
+      <a href="../../containerlab/services_containerlab_service_tasks_deploy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../containerlab/services_containerlab_service_tasks_deploy_netbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploy Netbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../containerlab/services_containerlab_service_tasks_destroy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Destroy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../containerlab/services_containerlab_service_tasks_nornir_inventory/" class="md-nav__link">
         
   
   
@@ -1399,14 +1510,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fakenos/services_fakenos_service_tasks_inspect_networks/" class="md-nav__link">
+      <a href="../../containerlab/services_containerlab_service_tasks_inspect/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Inspect Networks
+    Inspect
   
 
     
@@ -1427,7 +1538,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fakenos/services_fakenos_service_tasks_restart/" class="md-nav__link">
+      <a href="../../containerlab/services_containerlab_service_tasks_restart/" class="md-nav__link">
         
   
   
@@ -1455,42 +1566,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fakenos/services_fakenos_service_tasks_start/" class="md-nav__link">
+      <a href="../../containerlab/services_containerlab_service_tasks_save/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Start
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/fakenos/services_fakenos_service_tasks_stop/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Stop
+    Save
   
 
     
@@ -1545,7 +1628,7 @@
   <span class="md-ellipsis">
     
   
-    Nornir
+    FakeNOS
   
 
     
@@ -1561,7 +1644,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Nornir
+    FakeNOS
   
 
           </label>
@@ -1574,7 +1657,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service/" class="md-nav__link">
+      <a href="../../fakenos/services_fakenos_service/" class="md-nav__link">
         
   
   
@@ -1602,7 +1685,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_inventory/" class="md-nav__link">
+      <a href="../../fakenos/services_fakenos_service_inventory/" class="md-nav__link">
         
   
   
@@ -1677,14 +1760,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_cfg/" class="md-nav__link">
+      <a href="../../fakenos/services_fakenos_service_tasks_get_nornir_inventory/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    CFG
+    Get Nornir Inventory
   
 
     
@@ -1705,14 +1788,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_cli/" class="md-nav__link">
+      <a href="../../fakenos/services_fakenos_service_tasks_inspect_networks/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    CLI
+    Inspect Networks
   
 
     
@@ -1733,14 +1816,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_create_host_from_netbox/" class="md-nav__link">
+      <a href="../../fakenos/services_fakenos_service_tasks_restart/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Create Host from NetBox
+    Restart
   
 
     
@@ -1761,14 +1844,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_diagram/" class="md-nav__link">
+      <a href="../../fakenos/services_fakenos_service_tasks_start/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Diagram
+    Start
   
 
     
@@ -1789,910 +1872,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_errdisabled_hosts/" class="md-nav__link">
+      <a href="../../fakenos/services_fakenos_service_tasks_stop/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Errdisabled Hosts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_file_copy/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    File Copy
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_gnmi_delete/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    gNMI Delete
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_gnmi_get/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    gNMI Get
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_gnmi_get_capabilities/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    gNMI Get Capabilities
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_gnmi_set/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    gNMI Set
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_restconf_get/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    RESTCONF GET
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_restconf_post/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    RESTCONF POST
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_restconf_put/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    RESTCONF PUT
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_restconf_patch/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    RESTCONF PATCH
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_restconf_delete/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    RESTCONF DELETE
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_cancel_commit/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Cancel Commit
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_commit/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Commit Configuration
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_copy_config/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Copy Configuration
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_delete_config/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Delete Configuration
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_discard_changes/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Discard Changes
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_edit_config/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Edit Configuration
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_get_capabilities/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Get Capabilities
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_get_config/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Get Configuration
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_get/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Get Data
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_get_schema/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Get Schema
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_lock/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Lock Datastore
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_rpc/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF RPC
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_transaction/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Transaction
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_unlock/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Unlock Datastore
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_validate/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF Validate Configuration
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_netconf_processors/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    NETCONF XML Processors
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_network/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Network
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_parse/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Parse
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_runtime_inventory/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Runtime Inventory
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_snmp/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    SNMP
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_task/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Task
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_tasks_test/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Test
+    Stop
   
 
     
@@ -2709,34 +1896,6 @@
           </ul>
         </nav>
       
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/nornir/services_nornir_service_jinja2_filters/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Jinja2 Filters
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -2775,7 +1934,7 @@
   <span class="md-ellipsis">
     
   
-    Netbox
+    Nornir
   
 
     
@@ -2791,7 +1950,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Netbox
+    Nornir
   
 
           </label>
@@ -2804,7 +1963,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service/" class="md-nav__link">
         
   
   
@@ -2832,7 +1991,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_inventory/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_inventory/" class="md-nav__link">
         
   
   
@@ -2907,14 +2066,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_check_device_sync/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_cfg/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Check Device Sync
+    CFG
   
 
     
@@ -2935,14 +2094,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_create_asn/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_cli/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Create ASN
+    CLI
   
 
     
@@ -2963,14 +2122,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_create_bgp_peering/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_create_host_from_netbox/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Create BGP Peering
+    Create Host from NetBox
   
 
     
@@ -2991,14 +2150,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_create_device_interfaces/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_diagram/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Create Device Interfaces
+    Diagram
   
 
     
@@ -3019,14 +2178,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_create_ip/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_errdisabled_hosts/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Create IP
+    Errdisabled Hosts
   
 
     
@@ -3047,14 +2206,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_create_ip_bulk/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_file_copy/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Create IP Bulk
+    File Copy
   
 
     
@@ -3075,14 +2234,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_create_prefix/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_gnmi_delete/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Create Prefix
+    gNMI Delete
   
 
     
@@ -3103,14 +2262,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_create_vlan/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_gnmi_get/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Create VLAN
+    gNMI Get
   
 
     
@@ -3131,14 +2290,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_create_vlan_group/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_gnmi_get_capabilities/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Create VLAN Group
+    gNMI Get Capabilities
   
 
     
@@ -3159,14 +2318,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_crud/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_gnmi_set/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    CRUD
+    gNMI Set
   
 
     
@@ -3187,14 +2346,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_design_deploy/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_restconf_get/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Design Deploy
+    RESTCONF GET
   
 
     
@@ -3215,14 +2374,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_get_bgp_peerings/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_restconf_post/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Get BGP Peerings
+    RESTCONF POST
   
 
     
@@ -3243,14 +2402,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_get_circuits/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_restconf_put/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Get Circuits
+    RESTCONF PUT
   
 
     
@@ -3271,14 +2430,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_get_connections/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_restconf_patch/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Get Connections
+    RESTCONF PATCH
   
 
     
@@ -3299,14 +2458,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_get_containerlab_inventory/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_restconf_delete/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Get Containerlab Inventory
+    RESTCONF DELETE
   
 
     
@@ -3327,14 +2486,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_get_devices/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_cancel_commit/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Get Devices
+    NETCONF Cancel Commit
   
 
     
@@ -3355,14 +2514,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_get_interfaces/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_commit/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Get Interfaces
+    NETCONF Commit Configuration
   
 
     
@@ -3383,14 +2542,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_get_nornir_inventory/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_copy_config/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Get Nornir Inventory
+    NETCONF Copy Configuration
   
 
     
@@ -3411,14 +2570,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_get_topology/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_delete_config/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Get Topology Data
+    NETCONF Delete Configuration
   
 
     
@@ -3439,14 +2598,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_graphql/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_discard_changes/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    GraphQL
+    NETCONF Discard Changes
   
 
     
@@ -3467,14 +2626,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_move_ip/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_edit_config/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Move IP
+    NETCONF Edit Configuration
   
 
     
@@ -3495,14 +2654,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_rest/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_get_capabilities/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    REST
+    NETCONF Get Capabilities
   
 
     
@@ -3523,14 +2682,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_all/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_get_config/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync All
+    NETCONF Get Configuration
   
 
     
@@ -3551,14 +2710,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_bgp_asn/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_get/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync BGP ASNs
+    NETCONF Get Data
   
 
     
@@ -3579,14 +2738,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_bgp_community/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_get_schema/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync BGP Communities
+    NETCONF Get Schema
   
 
     
@@ -3607,14 +2766,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_bgp_peerings/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_lock/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync BGP Peerings
+    NETCONF Lock Datastore
   
 
     
@@ -3635,14 +2794,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_device_interfaces/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_rpc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync Device Interfaces
+    NETCONF RPC
   
 
     
@@ -3663,14 +2822,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_device_inventory/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_transaction/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync Device Inventory
+    NETCONF Transaction
   
 
     
@@ -3691,14 +2850,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_device_ip/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_unlock/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync Device IP
+    NETCONF Unlock Datastore
   
 
     
@@ -3719,14 +2878,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_device_prefixes/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_validate/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync Device Prefixes
+    NETCONF Validate Configuration
   
 
     
@@ -3747,14 +2906,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_mac_addresses/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_netconf_processors/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync MAC Addresses
+    NETCONF XML Processors
   
 
     
@@ -3775,14 +2934,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_vlans/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_network/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync VLANs
+    Network
   
 
     
@@ -3803,14 +2962,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_vrfs/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_parse/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync VRFs
+    Parse
   
 
     
@@ -3831,14 +2990,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_sync_vrrp/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_runtime_inventory/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Sync VRRP
+    Runtime Inventory
   
 
     
@@ -3859,14 +3018,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_update_bgp_peering/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_snmp/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Update BGP Peering
+    SNMP
   
 
     
@@ -3887,14 +3046,42 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/netbox/services_netbox_service_tasks_update_interfaces_description/" class="md-nav__link">
+      <a href="../../nornir/services_nornir_service_tasks_task/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Update Interfaces Description
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../nornir/services_nornir_service_tasks_test/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test
   
 
     
@@ -3911,6 +3098,34 @@
           </ul>
         </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../nornir/services_nornir_service_jinja2_filters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Jinja2 Filters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -3949,7 +3164,7 @@
   <span class="md-ellipsis">
     
   
-    Agent
+    Netbox
   
 
     
@@ -3965,7 +3180,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Agent
+    Netbox
   
 
           </label>
@@ -3978,7 +3193,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/agent/services_agent_service/" class="md-nav__link">
+      <a href="../../netbox/services_netbox_service/" class="md-nav__link">
         
   
   
@@ -4006,7 +3221,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/agent/services_agent_service_inventory/" class="md-nav__link">
+      <a href="../../netbox/services_netbox_service_inventory/" class="md-nav__link">
         
   
   
@@ -4081,14 +3296,994 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/agent/services_agent_service_tasks_chat/" class="md-nav__link">
+      <a href="../../netbox/services_netbox_service_tasks_check_device_sync/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Invoke
+    Check Device Sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_create_asn/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create ASN
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_create_bgp_peering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create BGP Peering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_create_device_interfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create Device Interfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_create_ip/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create IP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_create_ip_bulk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create IP Bulk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_create_prefix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create Prefix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_create_vlan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create VLAN
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_create_vlan_group/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create VLAN Group
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_crud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CRUD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_design_deploy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design Deploy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_get_bgp_peerings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get BGP Peerings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_get_circuits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Circuits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_get_connections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Connections
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_get_containerlab_inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Containerlab Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_get_devices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Devices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_get_interfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Interfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_get_nornir_inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Nornir Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_get_topology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Topology Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_graphql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GraphQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_move_ip/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Move IP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_all/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync All
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_bgp_asn/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync BGP ASNs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_bgp_community/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync BGP Communities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_bgp_peerings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync BGP Peerings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_device_interfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync Device Interfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_device_inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync Device Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_device_ip/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync Device IP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_device_prefixes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync Device Prefixes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_mac_addresses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync MAC Addresses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_vlans/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync VLANs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_vrfs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync VRFs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_sync_vrrp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync VRRP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_update_bgp_peering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Update BGP Peering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../netbox/services_netbox_service_tasks_update_interfaces_description/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Update Interfaces Description
   
 
     
@@ -4143,7 +4338,7 @@
   <span class="md-ellipsis">
     
   
-    FastAPI
+    Agent
   
 
     
@@ -4159,7 +4354,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    FastAPI
+    Agent
   
 
           </label>
@@ -4172,7 +4367,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fastapi/services_fastapi_service/" class="md-nav__link">
+      <a href="../../agent/services_agent_service/" class="md-nav__link">
         
   
   
@@ -4200,7 +4395,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fastapi/services_fastapi_service_inventory/" class="md-nav__link">
+      <a href="../../agent/services_agent_service_inventory/" class="md-nav__link">
         
   
   
@@ -4275,14 +4470,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fastapi/services_fastapi_service_task_auth/" class="md-nav__link">
+      <a href="../../agent/services_agent_service_tasks_chat/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Auth
+    Invoke
   
 
     
@@ -4337,7 +4532,7 @@
   <span class="md-ellipsis">
     
   
-    FastMCP
+    FastAPI
   
 
     
@@ -4353,7 +4548,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    FastMCP
+    FastAPI
   
 
           </label>
@@ -4366,7 +4561,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fastmcp/services_fastmcp_service/" class="md-nav__link">
+      <a href="../../fastapi/services_fastapi_service/" class="md-nav__link">
         
   
   
@@ -4394,7 +4589,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fastmcp/services_fastmcp_service_inventory/" class="md-nav__link">
+      <a href="../../fastapi/services_fastapi_service_inventory/" class="md-nav__link">
         
   
   
@@ -4402,34 +4597,6 @@
     
   
     Inventory
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/fastmcp/services_fastmcp_service_guardrails/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Guardrails
   
 
     
@@ -4458,10 +4625,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8_3" >
         
           
-          <label class="md-nav__link" for="__nav_5_8_4" id="__nav_5_8_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_8_3" id="__nav_5_8_3_label" tabindex="0">
             
   
   
@@ -4479,8 +4646,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_8_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_8_4">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_8_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4497,7 +4664,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/fastmcp/services_fastmcp_service_task_auth/" class="md-nav__link">
+      <a href="../../fastapi/services_fastapi_service_task_auth/" class="md-nav__link">
         
   
   
@@ -4505,62 +4672,6 @@
     
   
     Auth
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/fastmcp/services_fastmcp_service_task_get_prompts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Get Prompts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../workers/fastmcp/services_fastmcp_service_task_get_tools/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Get Tools
   
 
     
@@ -4615,7 +4726,7 @@
   <span class="md-ellipsis">
     
   
-    Workflow
+    FastMCP
   
 
     
@@ -4631,7 +4742,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Workflow
+    FastMCP
   
 
           </label>
@@ -4644,7 +4755,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/workflow/services_workflow_service/" class="md-nav__link">
+      <a href="../../fastmcp/services_fastmcp_service/" class="md-nav__link">
         
   
   
@@ -4672,7 +4783,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/workflow/services_workflow_service_inventory/" class="md-nav__link">
+      <a href="../../fastmcp/services_fastmcp_service_inventory/" class="md-nav__link">
         
   
   
@@ -4680,6 +4791,34 @@
     
   
     Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../fastmcp/services_fastmcp_service_guardrails/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guardrails
   
 
     
@@ -4708,10 +4847,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_9_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_9_4" >
         
           
-          <label class="md-nav__link" for="__nav_5_9_3" id="__nav_5_9_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_9_4" id="__nav_5_9_4_label" tabindex="0">
             
   
   
@@ -4729,8 +4868,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_9_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_9_3">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_9_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_9_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4747,14 +4886,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/workflow/services_workflow_service_tasks_run/" class="md-nav__link">
+      <a href="../../fastmcp/services_fastmcp_service_task_auth/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Run
+    Auth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../fastmcp/services_fastmcp_service_task_get_prompts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Prompts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../fastmcp/services_fastmcp_service_task_get_tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Tools
   
 
     
@@ -4809,7 +5004,7 @@
   <span class="md-ellipsis">
     
   
-    Filesharing
+    Workflow
   
 
     
@@ -4825,7 +5020,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Filesharing
+    Workflow
   
 
           </label>
@@ -4838,7 +5033,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/filesharing/services_filesharing_service/" class="md-nav__link">
+      <a href="../../workflow/services_workflow_service/" class="md-nav__link">
         
   
   
@@ -4866,7 +5061,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/filesharing/services_filesharing_service_inventory/" class="md-nav__link">
+      <a href="../../workflow/services_workflow_service_inventory/" class="md-nav__link">
         
   
   
@@ -4941,7 +5136,201 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/filesharing/services_filesharing_service_tasks_git_clone/" class="md-nav__link">
+      <a href="../../workflow/services_workflow_service_tasks_run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_11" id="__nav_5_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Filesharing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Filesharing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../filesharing/services_filesharing_service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../filesharing/services_filesharing_service_inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_11_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_11_3" id="__nav_5_11_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tasks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_11_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_11_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tasks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../filesharing/services_filesharing_service_tasks_git_clone/" class="md-nav__link">
         
   
   
@@ -4969,7 +5358,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/filesharing/services_filesharing_service_tasks_create_remote_git/" class="md-nav__link">
+      <a href="../../filesharing/services_filesharing_service_tasks_create_remote_git/" class="md-nav__link">
         
   
   
@@ -4997,7 +5386,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/filesharing/services_filesharing_service_tasks_delete_remote_git/" class="md-nav__link">
+      <a href="../../filesharing/services_filesharing_service_tasks_delete_remote_git/" class="md-nav__link">
         
   
   
@@ -5025,7 +5414,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../workers/filesharing/services_filesharing_service_tasks_resolve_git_url/" class="md-nav__link">
+      <a href="../../filesharing/services_filesharing_service_tasks_resolve_git_url/" class="md-nav__link">
         
   
   
@@ -5123,7 +5512,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../clients/clients_overview/" class="md-nav__link">
+      <a href="../../../clients/clients_overview/" class="md-nav__link">
         
   
   
@@ -5198,7 +5587,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../clients/clients_nfweb_overview/" class="md-nav__link">
+      <a href="../../../clients/clients_nfweb_overview/" class="md-nav__link">
         
   
   
@@ -5226,7 +5615,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../clients/clients_nfweb_monitoring/" class="md-nav__link">
+      <a href="../../../clients/clients_nfweb_monitoring/" class="md-nav__link">
         
   
   
@@ -5254,7 +5643,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../clients/clients_nfweb_topology/" class="md-nav__link">
+      <a href="../../../clients/clients_nfweb_topology/" class="md-nav__link">
         
   
   
@@ -5290,7 +5679,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../clients/clients_nfcli_overview/" class="md-nav__link">
+      <a href="../../../clients/clients_nfcli_overview/" class="md-nav__link">
         
   
   
@@ -5365,7 +5754,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../clients/clients_agent/" class="md-nav__link">
+      <a href="../../../clients/clients_agent/" class="md-nav__link">
         
   
   
@@ -5393,7 +5782,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../clients/define_an_agent/" class="md-nav__link">
+      <a href="../../../clients/define_an_agent/" class="md-nav__link">
         
   
   
@@ -5429,7 +5818,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../clients/clients_python_api_overview/" class="md-nav__link">
+      <a href="../../../clients/clients_python_api_overview/" class="md-nav__link">
         
   
   
@@ -5457,7 +5846,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../clients/clients_robot_client_overview/" class="md-nav__link">
+      <a href="../../../clients/clients_robot_client_overview/" class="md-nav__link">
         
   
   
@@ -5539,7 +5928,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../customization/norfab_hooks/" class="md-nav__link">
+      <a href="../../../customization/norfab_hooks/" class="md-nav__link">
         
   
   
@@ -5614,7 +6003,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../customization/service_plugin_overview/" class="md-nav__link">
+      <a href="../../../customization/service_plugin_overview/" class="md-nav__link">
         
   
   
@@ -5642,7 +6031,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../customization/service_plugin_local/" class="md-nav__link">
+      <a href="../../../customization/service_plugin_local/" class="md-nav__link">
         
   
   
@@ -5732,7 +6121,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../tags/" class="md-nav__link">
+      <a href="../../../tags/" class="md-nav__link">
         
   
   
@@ -5760,7 +6149,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../norfab_changelog/" class="md-nav__link">
+      <a href="../../../norfab_changelog/" class="md-nav__link">
         
   
   
@@ -5835,7 +6224,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../reference/architecture/reference_architecture_norfab/" class="md-nav__link">
+      <a href="../../../reference/architecture/reference_architecture_norfab/" class="md-nav__link">
         
   
   
@@ -5863,7 +6252,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../reference/architecture/reference_architecture_nfp/" class="md-nav__link">
+      <a href="../../../reference/architecture/reference_architecture_nfp/" class="md-nav__link">
         
   
   
@@ -5993,7 +6382,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/core/api_reference_core_norfab_nfapi/" class="md-nav__link">
+      <a href="../../../api_ref/core/api_reference_core_norfab_nfapi/" class="md-nav__link">
         
   
   
@@ -6021,7 +6410,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/core/api_reference_core_norfab_broker/" class="md-nav__link">
+      <a href="../../../api_ref/core/api_reference_core_norfab_broker/" class="md-nav__link">
         
   
   
@@ -6049,7 +6438,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/core/api_reference_core_norfab_worker/" class="md-nav__link">
+      <a href="../../../api_ref/core/api_reference_core_norfab_worker/" class="md-nav__link">
         
   
   
@@ -6077,7 +6466,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/core/api_reference_core_norfab_client/" class="md-nav__link">
+      <a href="../../../api_ref/core/api_reference_core_norfab_client/" class="md-nav__link">
         
   
   
@@ -6105,7 +6494,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/core/api_reference_core_file_transfer/" class="md-nav__link">
+      <a href="../../../api_ref/core/api_reference_core_file_transfer/" class="md-nav__link">
         
   
   
@@ -6133,7 +6522,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/core/api_reference_core_norfab_simple_inventory/" class="md-nav__link">
+      <a href="../../../api_ref/core/api_reference_core_norfab_simple_inventory/" class="md-nav__link">
         
   
   
@@ -6161,7 +6550,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/core/api_reference_core_norfab_exceptions/" class="md-nav__link">
+      <a href="../../../api_ref/core/api_reference_core_norfab_exceptions/" class="md-nav__link">
         
   
   
@@ -6244,7 +6633,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/workers/api_reference_workers_containerlab_worker/" class="md-nav__link">
+      <a href="../../../api_ref/workers/api_reference_workers_containerlab_worker/" class="md-nav__link">
         
   
   
@@ -6272,7 +6661,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/workers/api_reference_workers_fakenos_worker/" class="md-nav__link">
+      <a href="../../../api_ref/workers/api_reference_workers_fakenos_worker/" class="md-nav__link">
         
   
   
@@ -6300,7 +6689,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/workers/api_reference_workers_nornir_worker/" class="md-nav__link">
+      <a href="../../../api_ref/workers/api_reference_workers_nornir_worker/" class="md-nav__link">
         
   
   
@@ -6328,7 +6717,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/workers/api_reference_workers_netbox_worker/" class="md-nav__link">
+      <a href="../../../api_ref/workers/api_reference_workers_netbox_worker/" class="md-nav__link">
         
   
   
@@ -6356,7 +6745,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/workers/api_reference_workers_fastapi_worker/" class="md-nav__link">
+      <a href="../../../api_ref/workers/api_reference_workers_fastapi_worker/" class="md-nav__link">
         
   
   
@@ -6384,7 +6773,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/workers/api_reference_workers_fastmcp_worker/" class="md-nav__link">
+      <a href="../../../api_ref/workers/api_reference_workers_fastmcp_worker/" class="md-nav__link">
         
   
   
@@ -6412,7 +6801,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/workers/api_reference_workers_agent_worker/" class="md-nav__link">
+      <a href="../../../api_ref/workers/api_reference_workers_agent_worker/" class="md-nav__link">
         
   
   
@@ -6440,7 +6829,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/workers/api_reference_workers_workflow_worker/" class="md-nav__link">
+      <a href="../../../api_ref/workers/api_reference_workers_workflow_worker/" class="md-nav__link">
         
   
   
@@ -6468,7 +6857,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/workers/api_reference_workers_filesharing_worker/" class="md-nav__link">
+      <a href="../../../api_ref/workers/api_reference_workers_filesharing_worker/" class="md-nav__link">
         
   
   
@@ -6551,7 +6940,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/clients/api_reference_clients_nfcli_client/" class="md-nav__link">
+      <a href="../../../api_ref/clients/api_reference_clients_nfcli_client/" class="md-nav__link">
         
   
   
@@ -6579,7 +6968,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../api_ref/clients/api_reference_clients_robot_client/" class="md-nav__link">
+      <a href="../../../api_ref/clients/api_reference_clients_robot_client/" class="md-nav__link">
         
   
   
@@ -6724,7 +7113,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../001-nornir-http/spec/" class="md-nav__link">
+      <a href="../../../development/specs/001-nornir-http/spec/" class="md-nav__link">
         
   
   
@@ -6752,7 +7141,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../spec/" class="md-nav__link">
+      <a href="../../../development/specs/002-service-configuration-graph/spec/" class="md-nav__link">
         
   
   
@@ -6780,7 +7169,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../003-design-context-files/spec/" class="md-nav__link">
+      <a href="../../../development/specs/003-design-context-files/spec/" class="md-nav__link">
         
   
   
@@ -6808,7 +7197,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../004-broker-event-subscriptions/spec/" class="md-nav__link">
+      <a href="../../../development/specs/004-broker-event-subscriptions/spec/" class="md-nav__link">
         
   
   
@@ -6836,7 +7225,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../005-nornir-test-workflows/spec/" class="md-nav__link">
+      <a href="../../../development/specs/005-nornir-test-workflows/spec/" class="md-nav__link">
         
   
   
@@ -6864,7 +7253,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../006-markdown-agent-definitions/spec/" class="md-nav__link">
+      <a href="../../../development/specs/006-markdown-agent-definitions/spec/" class="md-nav__link">
         
   
   
@@ -6900,7 +7289,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../nfweb_developer_guide/" class="md-nav__link">
+      <a href="../../../development/nfweb_developer_guide/" class="md-nav__link">
         
   
   
@@ -6928,7 +7317,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../norfab_docker_development/" class="md-nav__link">
+      <a href="../../../development/norfab_docker_development/" class="md-nav__link">
         
   
   
@@ -6956,7 +7345,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../documentation_style_guide/" class="md-nav__link">
+      <a href="../../../development/documentation_style_guide/" class="md-nav__link">
         
   
   
@@ -6984,7 +7373,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../tasks_pydantic_models_guide/" class="md-nav__link">
+      <a href="../../../development/tasks_pydantic_models_guide/" class="md-nav__link">
         
   
   
@@ -7012,7 +7401,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../bug_hunt/" class="md-nav__link">
+      <a href="../../../development/bug_hunt/" class="md-nav__link">
         
   
   
@@ -7087,7 +7476,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/" class="md-nav__link">
+      <a href="../../../development/adr/" class="md-nav__link">
         
   
   
@@ -7115,7 +7504,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_service_owned_configuration_graph/" class="md-nav__link">
+      <a href="../../../development/adr/adr_service_owned_configuration_graph/" class="md-nav__link">
         
   
   
@@ -7143,7 +7532,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_shared_agent_backend/" class="md-nav__link">
+      <a href="../../../development/adr/adr_shared_agent_backend/" class="md-nav__link">
         
   
   
@@ -7171,7 +7560,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_service_plugin_module/" class="md-nav__link">
+      <a href="../../../development/adr/adr_service_plugin_module/" class="md-nav__link">
         
   
   
@@ -7199,7 +7588,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_client_event_completion/" class="md-nav__link">
+      <a href="../../../development/adr/adr_client_event_completion/" class="md-nav__link">
         
   
   
@@ -7227,7 +7616,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_extensible_data_sources_and_git_sync/" class="md-nav__link">
+      <a href="../../../development/adr/adr_extensible_data_sources_and_git_sync/" class="md-nav__link">
         
   
   
@@ -7255,7 +7644,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_generic_file_transfer/" class="md-nav__link">
+      <a href="../../../development/adr/adr_generic_file_transfer/" class="md-nav__link">
         
   
   
@@ -7283,7 +7672,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_netbox_design_specification/" class="md-nav__link">
+      <a href="../../../development/adr/adr_netbox_design_specification/" class="md-nav__link">
         
   
   
@@ -7311,7 +7700,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_netbox_design_markdown_parser/" class="md-nav__link">
+      <a href="../../../development/adr/adr_netbox_design_markdown_parser/" class="md-nav__link">
         
   
   
@@ -7339,7 +7728,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_netbox_sync_bgp_community_plan/" class="md-nav__link">
+      <a href="../../../development/adr/adr_netbox_sync_bgp_community_plan/" class="md-nav__link">
         
   
   
@@ -7367,7 +7756,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_netbox_sync_vlans_plan/" class="md-nav__link">
+      <a href="../../../development/adr/adr_netbox_sync_vlans_plan/" class="md-nav__link">
         
   
   
@@ -7395,7 +7784,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_norfab_docker_parallel_testing/" class="md-nav__link">
+      <a href="../../../development/adr/adr_norfab_docker_parallel_testing/" class="md-nav__link">
         
   
   
@@ -7423,7 +7812,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_norfab_transport_authentication_simplification/" class="md-nav__link">
+      <a href="../../../development/adr/adr_norfab_transport_authentication_simplification/" class="md-nav__link">
         
   
   
@@ -7451,7 +7840,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_scheduled_and_periodic_jobs/" class="md-nav__link">
+      <a href="../../../development/adr/adr_scheduled_and_periodic_jobs/" class="md-nav__link">
         
   
   
@@ -7479,7 +7868,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_hermes_agent_runtime_and_autonomous_network_operations/" class="md-nav__link">
+      <a href="../../../development/adr/adr_hermes_agent_runtime_and_autonomous_network_operations/" class="md-nav__link">
         
   
   
@@ -7507,7 +7896,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_netbox_bgp_create_update_tasks_plan/" class="md-nav__link">
+      <a href="../../../development/adr/adr_netbox_bgp_create_update_tasks_plan/" class="md-nav__link">
         
   
   
@@ -7535,7 +7924,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_netbox_sync_device_interfaces_plan/" class="md-nav__link">
+      <a href="../../../development/adr/adr_netbox_sync_device_interfaces_plan/" class="md-nav__link">
         
   
   
@@ -7563,7 +7952,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_netbox_check_sync_plan/" class="md-nav__link">
+      <a href="../../../development/adr/adr_netbox_check_sync_plan/" class="md-nav__link">
         
   
   
@@ -7591,7 +7980,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_fastmcp_bearer_authentication/" class="md-nav__link">
+      <a href="../../../development/adr/adr_fastmcp_bearer_authentication/" class="md-nav__link">
         
   
   
@@ -7619,7 +8008,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_mcp_tool_annotations_plan/" class="md-nav__link">
+      <a href="../../../development/adr/adr_mcp_tool_annotations_plan/" class="md-nav__link">
         
   
   
@@ -7647,7 +8036,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_fastmcp_task_call_guardrails/" class="md-nav__link">
+      <a href="../../../development/adr/adr_fastmcp_task_call_guardrails/" class="md-nav__link">
         
   
   
@@ -7675,7 +8064,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_fastmcp_task_result_guardrails/" class="md-nav__link">
+      <a href="../../../development/adr/adr_fastmcp_task_result_guardrails/" class="md-nav__link">
         
   
   
@@ -7703,7 +8092,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_netbox_sync_device_inventory_plan/" class="md-nav__link">
+      <a href="../../../development/adr/adr_netbox_sync_device_inventory_plan/" class="md-nav__link">
         
   
   
@@ -7731,7 +8120,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_norfab_interactive_client/" class="md-nav__link">
+      <a href="../../../development/adr/adr_norfab_interactive_client/" class="md-nav__link">
         
   
   
@@ -7759,7 +8148,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_nfapi_client_first_startup/" class="md-nav__link">
+      <a href="../../../development/adr/adr_nfapi_client_first_startup/" class="md-nav__link">
         
   
   
@@ -7787,7 +8176,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_mcp_task_prompts_plan/" class="md-nav__link">
+      <a href="../../../development/adr/adr_mcp_task_prompts_plan/" class="md-nav__link">
         
   
   
@@ -7815,7 +8204,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_norfab_aaa_security_architecture/" class="md-nav__link">
+      <a href="../../../development/adr/adr_norfab_aaa_security_architecture/" class="md-nav__link">
         
   
   
@@ -7843,7 +8232,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_norfab_username_password_login/" class="md-nav__link">
+      <a href="../../../development/adr/adr_norfab_username_password_login/" class="md-nav__link">
         
   
   
@@ -7871,7 +8260,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_norfab_logging_isolation/" class="md-nav__link">
+      <a href="../../../development/adr/adr_norfab_logging_isolation/" class="md-nav__link">
         
   
   
@@ -7899,7 +8288,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_invoke_developer_automation/" class="md-nav__link">
+      <a href="../../../development/adr/adr_invoke_developer_automation/" class="md-nav__link">
         
   
   
@@ -7927,7 +8316,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_web_ui_topology_architecture/" class="md-nav__link">
+      <a href="../../../development/adr/adr_web_ui_topology_architecture/" class="md-nav__link">
         
   
   
@@ -7955,7 +8344,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_nfweb_scale_test_environment/" class="md-nav__link">
+      <a href="../../../development/adr/adr_nfweb_scale_test_environment/" class="md-nav__link">
         
   
   
@@ -7983,7 +8372,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_nfweb_browser_terminal_application/" class="md-nav__link">
+      <a href="../../../development/adr/adr_nfweb_browser_terminal_application/" class="md-nav__link">
         
   
   
@@ -8011,7 +8400,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_nornir_snmp_tasks/" class="md-nav__link">
+      <a href="../../../development/adr/adr_nornir_snmp_tasks/" class="md-nav__link">
         
   
   
@@ -8039,7 +8428,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_nornir_create_hosts_from_netbox_devices/" class="md-nav__link">
+      <a href="../../../development/adr/adr_nornir_create_hosts_from_netbox_devices/" class="md-nav__link">
         
   
   
@@ -8067,7 +8456,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../adr/adr_norfab_single_owner_zeromq_socket_io/" class="md-nav__link">
+      <a href="../../../development/adr/adr_norfab_single_owner_zeromq_socket_io/" class="md-nav__link">
         
   
   
@@ -8150,7 +8539,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../norfab_developing_and_testing_framework/" class="md-nav__link">
+      <a href="../../../development/norfab_developing_and_testing_framework/" class="md-nav__link">
         
   
   
@@ -8193,7 +8582,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../../norfab_help_with_norfab/" class="md-nav__link">
+      <a href="../../../norfab_help_with_norfab/" class="md-nav__link">
         
   
   
@@ -8240,10 +8629,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#setup" class="md-nav__link">
+  <a href="#output" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Setup
+        Output
       
     </span>
   </a>
@@ -8251,10 +8640,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#sync-supplied-xml" class="md-nav__link">
+  <a href="#examples" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Sync supplied XML
+        Examples
       
     </span>
   </a>
@@ -8262,10 +8651,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#generic-crud-validation" class="md-nav__link">
+  <a href="#notes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Generic CRUD validation
+        Notes
       
     </span>
   </a>
@@ -8273,10 +8662,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#focused-acceptance-checks" class="md-nav__link">
+  <a href="#command-shell-reference" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Focused acceptance checks
+        Command Shell Reference
       
     </span>
   </a>
@@ -8284,10 +8673,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#clarified-crud-checks" class="md-nav__link">
+  <a href="#python-api-reference" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Clarified CRUD checks
+        Python API Reference
       
     </span>
   </a>
@@ -8314,94 +8703,347 @@
   
 
 
-<h1 id="nss-initial-quickstart-validation">NSS Initial Quickstart Validation<a class="headerlink" href="#nss-initial-quickstart-validation" title="Permanent link">¤</a></h1>
-<p><strong>Status</strong>: Planned validation for baseline graph storage, sync_from, and generic CRUD. Tasks and the NSS suite do not exist yet. No NSS runtime tests have run during planning.</p>
-<h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">¤</a></h2>
-<p>Use Python 3.12 and existing uv/Invoke/Docker infrastructure. Add nssservice/full dependencies, nss worker registration, tests/services/nss/, an isolated worker inventory/runtime, and the NSS entry in the existing SUITES/Compose setup during implementation. No network device, Nornir, or Netbox is needed.</p>
-<p>Run from repository root after implementation:</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12<span class="w"> </span>--extra<span class="w"> </span>full<span class="w"> </span>--extra<span class="w"> </span>docs
-uv<span class="w"> </span>run<span class="w"> </span>inv<span class="w"> </span>docker-tests-build<span class="w"> </span>--suite<span class="o">=</span>nss
-uv<span class="w"> </span>run<span class="w"> </span>inv<span class="w"> </span>docker-tests-nss
-uv<span class="w"> </span>run<span class="w"> </span>inv<span class="w"> </span>checks
-uv<span class="w"> </span>run<span class="w"> </span>inv<span class="w"> </span>docs-build
+<h1 id="sync-from">Sync From<a class="headerlink" href="#sync-from" title="Permanent link">¤</a></h1>
+<p>Collect device configuration through the Nornir service and merge it into the NSS graph. Configure gNMI access for each device in the <a href="../../nornir/services_nornir_service_inventory/#gnmi-connection-inventory">Nornir inventory</a> and provide a matching YANG model set in the <a href="../services_nss_service_inventory/">NSS inventory</a>.</p>
+<h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¤</a></h2>
+<p>The task accepts one device name or a list of names. The task reports <code>status</code> and <code>errors</code> for each requested device. If a device fails, the NorFab result is marked failed and lists the device in <code>resources_failed</code>. Successful devices are imported independently.</p>
+<h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">¤</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">CLI</label><label for="__tabbed_1_2">Python</label><label for="__tabbed_1_3">FastAPI</label><label for="__tabbed_1_4">MCP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code>nf#<span class="w"> </span>network-state<span class="w"> </span>sync-from<span class="w"> </span>devices<span class="w"> </span>ceos-spine-1<span class="w"> </span>ceos-spine-2
 </code></pre></div>
-<p>Inspect the new JUnit and Markdown report: nonzero collected tests, zero failures/errors. The NSS command is a planned suite addition. An individual Invoke exit status alone is not proof of success.</p>
-<h2 id="sync-supplied-xml">Sync supplied XML<a class="headerlink" href="#sync-supplied-xml" title="Permanent link">¤</a></h2>
-<p>Using an established client:</p>
+</div>
+<div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">run_job</span><span class="p">(</span>
-    <span class="s2">"nss"</span><span class="p">,</span> <span class="s2">"sync_from"</span><span class="p">,</span>
-    <span class="n">workers</span><span class="o">=</span><span class="p">[</span><span class="s2">"nss-worker-1"</span><span class="p">],</span>
-    <span class="n">kwargs</span><span class="o">=</span><span class="p">{</span>
-        <span class="s2">"device"</span><span class="p">:</span> <span class="s2">"nss-validation-device"</span><span class="p">,</span>
-        <span class="s2">"data"</span><span class="p">:</span> <span class="s1">'&lt;interfaces xmlns="http://openconfig.net/yang/interfaces"&gt;&lt;interface&gt;&lt;name&gt;Ethernet1&lt;/name&gt;&lt;config&gt;&lt;mtu&gt;1500&lt;/mtu&gt;&lt;enabled&gt;true&lt;/enabled&gt;&lt;/config&gt;&lt;/interface&gt;&lt;/interfaces&gt;'</span><span class="p">,</span>
-    <span class="p">},</span>
+    <span class="s2">"nss"</span><span class="p">,</span>
+    <span class="s2">"sync_from"</span><span class="p">,</span>
+    <span class="n">workers</span><span class="o">=</span><span class="s2">"nss-worker-1"</span><span class="p">,</span>
+    <span class="n">kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"devices"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ceos-spine-1"</span><span class="p">,</span> <span class="s2">"ceos-spine-2"</span><span class="p">]},</span>
 <span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
 
-<span class="n">result</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">run_job</span><span class="p">(</span>
-    <span class="s2">"nss"</span><span class="p">,</span> <span class="s2">"get_nodes"</span><span class="p">,</span>
-    <span class="n">workers</span><span class="o">=</span><span class="p">[</span><span class="s2">"nss-worker-1"</span><span class="p">],</span>
-    <span class="n">kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"root"</span><span class="p">:</span> <span class="s2">"nss-validation-device"</span><span class="p">,</span> <span class="s2">"recursive"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
+    <span class="s2">"http://localhost:8000/api/nss/sync_from/"</span><span class="p">,</span>
+    <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="s2">"Bearer &lt;token&gt;"</span><span class="p">},</span>
+    <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"workers"</span><span class="p">:</span> <span class="s2">"nss-worker-1"</span><span class="p">,</span> <span class="s2">"devices"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ceos-spine-1"</span><span class="p">,</span> <span class="s2">"ceos-spine-2"</span><span class="p">]},</span>
+    <span class="n">timeout</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
 </code></pre></div>
-<p>Expect preserved dictionary containment. For repeated interfaces: root -&gt; interfaces object -&gt; interface collection -&gt; entry -&gt; config -&gt; mtu. For one interface, xmltodict produces an object instead of a collection. Preserve strings <code>1500</code> and <code>true</code>. Containers are stored nodes; XML attributes remain metadata. Result uses standard worker-keyed NorFab envelopes with failed=false and no private node IDs.</p>
-<p>Repeat sync_from with only mtu=9000 in the same singleton object shape: merge preserves enabled. Separately supply a repeated-element array: that collection replaces all its entries. Omitted collections survive, and object/collection shape changes replace only that field subtree. Repeat using mode=replace: enabled is removed. Repeat identical XML: no duplicate nodes. Restart the worker and verify persistence through get_nodes.</p>
-<h2 id="generic-crud-validation">Generic CRUD validation<a class="headerlink" href="#generic-crud-validation" title="Permanent link">¤</a></h2>
-<p>Use the <a href="../contracts/nss-tasks/">contracts</a> to create a generic root via create_node with parent=null and node=null, then an entity and leaf beneath it. Read them using get_nodes, patch the leaf value/properties using update_node, and read again. Create a typed relationship with properties between two nodes, read it, patch its properties, and delete it. Endpoints must remain.</p>
-<p>A delete_node call on a parent with children and cascade=false must fail without mutation. cascade=true deletes only that containment subtree and its incident links, preserving nodes reached solely through generic relationships. Remove each test-owned root in a finally block:</p>
-<div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">run_job</span><span class="p">(</span>
-    <span class="s2">"nss"</span><span class="p">,</span> <span class="s2">"delete_node"</span><span class="p">,</span>
-    <span class="n">workers</span><span class="o">=</span><span class="p">[</span><span class="s2">"nss-worker-1"</span><span class="p">],</span>
-    <span class="n">kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"root"</span><span class="p">:</span> <span class="s2">"nss-validation-device"</span><span class="p">,</span> <span class="s2">"selector"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"cascade"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
-<span class="p">)</span>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s1">'http://localhost:8000/api/nss/sync_from/'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'Authorization: Bearer &lt;token&gt;'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"workers":"nss-worker-1","devices":["ceos-spine-1", "ceos-spine-2"]}'</span>
 </code></pre></div>
-<h2 id="focused-acceptance-checks">Focused acceptance checks<a class="headerlink" href="#focused-acceptance-checks" title="Permanent link">¤</a></h2>
-<p>Keep tests small, use the public client and existing fixture, and keep test payloads inline.</p>
-<table>
-<thead>
-<tr>
-<th>Check</th>
-<th>Expected outcome</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Worker lifecycle</td>
-<td>NSS discovered with inventory/version tasks; other services and model imports work without graph dependencies.</td>
-</tr>
-<tr>
-<td>Node CRUD</td>
-<td>Create, read, update, delete and explicit cascade semantics work through public tasks.</td>
-</tr>
-<tr>
-<td>Relationship CRUD</td>
-<td>Type/properties persist; deleting links preserves endpoints; containment is protected.</td>
-</tr>
-<tr>
-<td>Sync modes</td>
-<td>Merge preserves omissions; replace removes them only beneath the selected root.</td>
-</tr>
-<tr>
-<td>XML semantics</td>
-<td>Namespaces distinguish types, prefix changes/reordering preserve content and duplicate counts, values remain unchanged, empty differs from absent.</td>
-</tr>
-<tr>
-<td>Generic data</td>
-<td>Non-device CRUD and non-OpenConfig XML require no static key mappings, name fields, or platform/schema rules.</td>
-</tr>
-<tr>
-<td>Atomicity</td>
-<td>Invalid XML and ambiguous individual mutations leave previous graph state intact.</td>
-</tr>
-<tr>
-<td>Persistence</td>
-<td>Data survives a normal worker restart.</td>
-</tr>
-</tbody>
-</table>
-<p>Verify existing FastAPI/MCP discovery exposes the typed initial tasks. Dedicated NFCLI commands, ownership, service declarations, drift, plan/apply, sync to devices, and NETCONF integration are outside this validation scope.</p>
-<h2 id="clarified-crud-checks">Clarified CRUD checks<a class="headerlink" href="#clarified-crud-checks" title="Permanent link">¤</a></h2>
-<p>Add small public-client checks for direct-field AND selection, scalar-entry value selection, zero/ambiguous mutation rejection, and duplicate preservation. Updates must distinguish omitted value from explicit null and preserve unsupplied property keys. Root creation uses no child payload and duplicate roots fail. Collection replacement removes links to replaced entries but preserves unrelated endpoints. Do not test stable entity matching or add public JSON input.</p>
-<p>Early create/read slices use a test-owned isolated runtime with normal teardown for cleanup before delete_node exists. Once deletion is available, use public deletion for root cleanup as well. Verify model/client imports without the NSS optional extra in an isolated temporary environment. Run lifecycle/CRUD checks on Windows and Linux where available and record unavailable platform checks as unverified rather than passing.</p>
+</div>
+<div class="tabbed-block">
+<p>Use the NorFab NSS sync from tool to collect and merge configuration for
+ceos-spine-1 and ceos-spine-2.</p>
+</div>
+</div>
+</div>
+<h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">¤</a></h2>
+<p>The Nornir worker must be available and the device must support gNMI Get for
+configuration using JSON IETF encoding. NSS requests the configuration root
+and interprets the returned data using its configured YANG model set. The response must contain root-level JSON object updates. A response with a non-root prefix or update path fails for that device.</p>
+<p>Omitted properties and list entries are preserved. A supplied leaf-list replaces its stored values. If an update selects another YANG choice case, the old case's data is removed.</p>
+<h2 id="command-shell-reference">Command Shell Reference<a class="headerlink" href="#command-shell-reference" title="Permanent link">¤</a></h2>
+<p>Inspect the available options with the dotted command path.</p>
+<div class="highlight"><pre><span></span><code>nf#<span class="w"> </span>man<span class="w"> </span>tree<span class="w"> </span>network-state.sync-from
+
+R<span class="w"> </span>-<span class="w"> </span>required<span class="w"> </span>field,<span class="w"> </span>M<span class="w"> </span>-<span class="w"> </span>supports<span class="w"> </span>multiline<span class="w"> </span>input,<span class="w"> </span>D<span class="w"> </span>-<span class="w"> </span>dynamic<span class="w"> </span>key
+
+root
+<span class="sb">`</span>--<span class="w"> </span>network-state:<span class="w">    </span>Network<span class="w"> </span>state<span class="w"> </span>service
+<span class="w">    </span><span class="sb">`</span>--<span class="w"> </span>sync-from:<span class="w">    </span>Collect<span class="w"> </span>device<span class="w"> </span>configuration<span class="w"> </span>into<span class="w"> </span>NSS
+<span class="w">        </span>+--<span class="w"> </span>devices<span class="w"> </span><span class="o">(</span>R<span class="o">)</span>:<span class="w">    </span>Nornir<span class="w"> </span>device<span class="w"> </span>names<span class="w"> </span>to<span class="w"> </span>synchronize
+<span class="w">        </span>+--<span class="w"> </span>timeout:<span class="w">    </span>Job<span class="w"> </span>timeout
+<span class="w">        </span>+--<span class="w"> </span>workers:<span class="w">    </span>Filter<span class="w"> </span>workers<span class="w"> </span>to<span class="w"> </span>target,<span class="w"> </span>default<span class="w"> </span><span class="s1">'all'</span>
+<span class="w">        </span>+--<span class="w"> </span>verbose-result:<span class="w">    </span>Control<span class="w"> </span>output<span class="w"> </span>details,<span class="w"> </span>default<span class="w"> </span><span class="s1">'False'</span>
+<span class="w">        </span><span class="sb">`</span>--<span class="w"> </span>nowait:<span class="w">    </span>Do<span class="w"> </span>not<span class="w"> </span><span class="nb">wait</span><span class="w"> </span><span class="k">for</span><span class="w"> </span>job<span class="w"> </span>to<span class="w"> </span>complete,<span class="w"> </span>default<span class="w"> </span><span class="s1">'False'</span>
+</code></pre></div>
+<h2 id="python-api-reference">Python API Reference<a class="headerlink" href="#python-api-reference" title="Permanent link">¤</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+
+
+    <div class="doc doc-contents first">
+
+        <p>Retrieve device configuration over gNMI and merge it into the graph.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>devices</code>
+            </td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>] | <span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Device names in the Nornir inventory. A single name is also accepted.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>Result</code></td>            <td>
+                  <code><span title="norfab.models.Result">Result</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Per-device status and errors. A device is imported atomically.
+Missing, duplicated, or failed devices are reported as failures.
+Only root-level JSON object updates are supported.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If devices contains duplicate names.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>norfab\workers\nss_worker\nss_worker.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span>
+<span class="normal">289</span>
+<span class="normal">290</span>
+<span class="normal">291</span>
+<span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span>
+<span class="normal">298</span>
+<span class="normal">299</span>
+<span class="normal">300</span>
+<span class="normal">301</span>
+<span class="normal">302</span>
+<span class="normal">303</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span>
+<span class="normal">307</span>
+<span class="normal">308</span>
+<span class="normal">309</span>
+<span class="normal">310</span>
+<span class="normal">311</span>
+<span class="normal">312</span>
+<span class="normal">313</span>
+<span class="normal">314</span>
+<span class="normal">315</span>
+<span class="normal">316</span>
+<span class="normal">317</span>
+<span class="normal">318</span>
+<span class="normal">319</span>
+<span class="normal">320</span>
+<span class="normal">321</span>
+<span class="normal">322</span>
+<span class="normal">323</span>
+<span class="normal">324</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span>
+<span class="normal">328</span>
+<span class="normal">329</span>
+<span class="normal">330</span>
+<span class="normal">331</span>
+<span class="normal">332</span>
+<span class="normal">333</span>
+<span class="normal">334</span>
+<span class="normal">335</span>
+<span class="normal">336</span>
+<span class="normal">337</span>
+<span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span>
+<span class="normal">347</span>
+<span class="normal">348</span>
+<span class="normal">349</span>
+<span class="normal">350</span>
+<span class="normal">351</span>
+<span class="normal">352</span>
+<span class="normal">353</span>
+<span class="normal">354</span>
+<span class="normal">355</span>
+<span class="normal">356</span>
+<span class="normal">357</span>
+<span class="normal">358</span>
+<span class="normal">359</span>
+<span class="normal">360</span>
+<span class="normal">361</span>
+<span class="normal">362</span>
+<span class="normal">363</span>
+<span class="normal">364</span>
+<span class="normal">365</span>
+<span class="normal">366</span>
+<span class="normal">367</span>
+<span class="normal">368</span>
+<span class="normal">369</span>
+<span class="normal">370</span>
+<span class="normal">371</span>
+<span class="normal">372</span>
+<span class="normal">373</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@Task</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="n">SyncFromInput</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">SyncFromResult</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sync_from</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">devices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Retrieve device configuration over gNMI and merge it into the graph.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        devices: Device names in the Nornir inventory. A single name is also accepted.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Result: Per-device status and errors. A device is imported atomically.</span>
+<span class="sd">            Missing, duplicated, or failed devices are reported as failures.</span>
+<span class="sd">            Only root-level JSON object updates are supported.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If devices contains duplicate names.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">devices</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">devices</span> <span class="o">=</span> <span class="p">[</span><span class="n">devices</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">devices</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">devices</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"device names must be unique"</span><span class="p">)</span>
+    <span class="c1"># Request full configuration as YANG-modeled JSON from Nornir hosts.</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">run_job</span><span class="p">(</span>
+        <span class="s2">"nornir"</span><span class="p">,</span>
+        <span class="s2">"gnmi_get"</span><span class="p">,</span>
+        <span class="n">kwargs</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"FL"</span><span class="p">:</span> <span class="n">devices</span><span class="p">,</span>
+            <span class="s2">"path"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"/"</span><span class="p">],</span>
+            <span class="s2">"datatype"</span><span class="p">:</span> <span class="s2">"config"</span><span class="p">,</span>
+            <span class="s2">"encoding"</span><span class="p">:</span> <span class="s2">"json_ietf"</span><span class="p">,</span>
+            <span class="s2">"add_details"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+    <span class="c1"># Collect matches across workers so ambiguous device ownership is rejected.</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="p">{</span><span class="n">device</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">}</span>
+    <span class="k">for</span> <span class="n">reply</span> <span class="ow">in</span> <span class="p">(</span><span class="n">response</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">reply</span><span class="p">[</span><span class="s2">"failed"</span><span class="p">]:</span>
+            <span class="k">continue</span>
+        <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">host</span> <span class="ow">in</span> <span class="n">reply</span><span class="p">[</span><span class="s2">"result"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
+                <span class="n">candidates</span><span class="p">[</span><span class="n">device</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">host</span><span class="p">)</span>
+
+    <span class="n">outcomes</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">device</span><span class="p">,</span> <span class="n">matches</span> <span class="ow">in</span> <span class="n">candidates</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">matches</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">"device not found"</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">matches</span>
+                    <span class="k">else</span> <span class="s2">"device matched multiple Nornir workers"</span>
+                <span class="p">)</span>
+            <span class="n">task</span> <span class="o">=</span> <span class="n">matches</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"get"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="n">task</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"failed"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"gNMI get failed: </span><span class="si">{</span><span class="n">task</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">notifications</span> <span class="o">=</span> <span class="n">task</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"result"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"notification"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">notifications</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">notifications</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"gNMI get returned no configuration"</span><span class="p">)</span>
+            <span class="c1"># Combine root updates before making any changes for this device.</span>
+            <span class="n">document</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="k">for</span> <span class="n">notification</span> <span class="ow">in</span> <span class="n">notifications</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">notification</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prefix"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"gNMI response has a non-root prefix"</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">update</span> <span class="ow">in</span> <span class="n">notification</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"update"</span><span class="p">,</span> <span class="p">[]):</span>
+                    <span class="k">if</span> <span class="n">update</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"path"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span>
+                        <span class="n">update</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"val"</span><span class="p">),</span> <span class="nb">dict</span>
+                    <span class="p">):</span>
+                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                            <span class="s2">"gNMI response contains a non-root or non-object update"</span>
+                        <span class="p">)</span>
+                    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">update</span><span class="p">[</span><span class="s2">"val"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">document</span><span class="p">:</span>
+                            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                                <span class="sa">f</span><span class="s2">"duplicate root member </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> in gNMI response"</span>
+                            <span class="p">)</span>
+                        <span class="n">document</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">document</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"gNMI get returned no configuration"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ingest_json</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">document</span><span class="p">))</span>
+            <span class="n">outcomes</span><span class="p">[</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"completed"</span><span class="p">,</span> <span class="s2">"errors"</span><span class="p">:</span> <span class="p">[]}</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="n">outcomes</span><span class="p">[</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"failed"</span><span class="p">,</span> <span class="s2">"errors"</span><span class="p">:</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)]}</span>
+    <span class="n">failed</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">outcomes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">result</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"failed"</span>
+    <span class="p">]</span>
+    <span class="k">return</span> <span class="n">Result</span><span class="p">(</span>
+        <span class="n">task</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">:sync_from"</span><span class="p">,</span>
+        <span class="n">result</span><span class="o">=</span><span class="n">outcomes</span><span class="p">,</span>
+        <span class="n">failed</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">failed</span><span class="p">),</span>
+        <span class="n">resources</span><span class="o">=</span><span class="n">devices</span><span class="p">,</span>
+        <span class="n">resources_failed</span><span class="o">=</span><span class="n">failed</span><span class="p">,</span>
+        <span class="n">errors</span><span class="o">=</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">outcomes</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s1">'errors'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">failed</span><span class="p">],</span>
+    <span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
 
 
 
@@ -8426,6 +9068,44 @@ uv<span class="w"> </span>run<span class="w"> </span>inv<span class="w"> </span>
       
         <footer class="md-footer">
   
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../services_nss_service_backend_ladybug/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Ladybug">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Ladybug
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../containerlab/services_containerlab_service/" class="md-footer__link md-footer__link--next" aria-label="Next: Overview">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Overview
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
     
   
   <div class="md-footer-meta md-typeset">
@@ -8482,14 +9162,14 @@ uv<span class="w"> </span>run<span class="w"> </span>inv<span class="w"> </span>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.footer", "toc.follow", "navigation.instant", "navigation.instant.progress", "content.footnote.tooltips", "content.code.copy", "content.code.annotate"], "search": "../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.footer", "toc.follow", "navigation.instant", "navigation.instant.progress", "content.footnote.tooltips", "content.code.copy", "content.code.annotate"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
         <script src="https://unpkg.com/mermaid@10/dist/mermaid.min.js"></script>
       
-        <script src="../../../../javascripts/mermaid.js"></script>
+        <script src="../../../javascripts/mermaid.js"></script>
       
     
   </body>
