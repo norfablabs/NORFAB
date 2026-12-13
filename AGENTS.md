@@ -4,6 +4,7 @@
 
 - Read the relevant guides below before changing code, tests, or documentation; follow existing patterns.
 - Keep implementations simple and direct. Avoid unnecessary abstractions, compatibility paths, and helpers used only once or twice.
+- Avoid overly defensive programming and excessive try except block, use them sparringly following existing patterns in repository
 - Preserve public task arguments and client interfaces unless a change is explicitly requested.
 - Validate data at the appropriate boundary; avoid repeating checks deeper in the implementation.
 - Keep task Google-style docstrings accurate. Document every argument, the result, important behavior, limitations, and relevant errors.
@@ -49,7 +50,7 @@ Follow the [documentation style guide](docs/development/documentation_style_guid
 
 - Document only what users need; place updates in relevant sections and keep the Python API reference last.
 - Avoid "scalar" in documentation. Use "single-value field", a concrete type, or an example, following the documentation style guide.
-- Keep documentation short and concise. Write user-facing pages around what users need to do, with essential steps, examples, and limitations. Omit internal implementation details, repeated explanations, and walkthroughs of self-explanatory prompts.
+- Keep documentation short and concise. Write user-facing pages around what users need to know to use the thing, with essential steps, examples, and limitations. Omit internal implementation details, repeated explanations, and walkthroughs of self-explanatory prompts.
 - Do not add an Inputs section to service task pages. The Python API reference renders arguments from the task's Google-style docstring.
 - Record user-facing changes in [the changelog](docs/norfab_changelog.md) and relevant task or developer documentation.
 - Update [the feature catalogue](docs/norfab_features.md) only for notable capabilities relevant to technical evaluation or RFPs, or to correct materially inaccurate entries after a change, deprecation, or removal. Minor enhancements, fixes, refactors, and internal performance improvements do not need catalogue entries.
@@ -75,5 +76,4 @@ uv run inv docker-tests-all
 
 - [Task Pydantic models](docs/development/tasks_pydantic_models_guide.md)
 - [NFWeb development](docs/development/nfweb_developer_guide.md)
-- [Invoke automation decisions](docs/development/adr/adr_invoke_developer_automation.md)
 - [Docker test commands](docker/norfab-docker-tests/README.md)
