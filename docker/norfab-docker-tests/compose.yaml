@@ -15,10 +15,30 @@ x-test-runner-entrypoint: &test-runner-entrypoint
   - python
   - -c
   - |
+    import json
     import os
+    import platform
     import sys
+    from importlib.metadata import distributions
+    from pathlib import Path
 
     os.chdir("/workspace/tests")
+
+    junit_path = Path(os.environ["PYTEST_JUNIT_XML"])
+    package_path = junit_path.with_name("python-packages.json")
+    try:
+        package_path.parent.mkdir(parents=True, exist_ok=True)
+        packages = sorted(
+            (name, dist.version)
+            for dist in distributions()
+            if (name := dist.metadata.get("Name"))
+        )
+        package_path.write_text(
+            json.dumps({"python": platform.python_version(), "packages": packages}),
+            encoding="utf-8",
+        )
+    except OSError as exc:
+        print(f"could not write Python package snapshot: {exc}", file=sys.stderr)
 
     args = [arg[6:] if arg.startswith("tests/") else arg for arg in sys.argv[1:]]
     os.execvp(

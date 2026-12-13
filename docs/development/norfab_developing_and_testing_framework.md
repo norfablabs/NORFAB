@@ -353,6 +353,7 @@ Each Invoke test run prints the path of its timestamped Markdown report in `dock
 - `Failed tests by service` provides expandable lists of failed/error test names below the summary. Expand a service to quickly find its failing tests.
 - `Failures and report problems` shows failing tests and error details.
 - `JUnit artifacts` lists XML files produced by that run. Invoke JUnit files and worker logs are under `docker/norfab-docker-tests/<compose-service>/groups/<group>/runs/<id>/`, including base runs.
+- `Installed Python Packages` lists the Python version and installed distribution versions from each regular test container. Containers with identical snapshots share one list. The JSON snapshot is written before pytest starts and can be available even if the container exits without a JUnit file.
 - `NO REPORT` means no JUnit file was produced; `INVALID REPORT` means the XML could not be parsed. Check the container output and runtime logs.
 
 Individual suite and NetBox file tasks report failures but do not return a failing Invoke status. Always check their report. `docker-tests-all` returns a nonzero status if a suite fails. Reports use only JUnit files created or updated during that run.

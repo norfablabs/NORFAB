@@ -554,14 +554,6 @@ def _run_test_groups(groups, max_containers=100, python_version=""):
     return results
 
 
-def _junit_snapshot():
-    """Return modification signatures for existing Docker JUnit artifacts."""
-    return {
-        path.resolve(): (path.stat().st_mtime_ns, path.stat().st_size)
-        for path in DOCKER_DIR.glob("*-tests/**/artifacts/*-junit.xml")
-    }
-
-
 def _markdown_cell(value):
     """Escape text for use in a Markdown table cell."""
     return str(value).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
@@ -579,31 +571,21 @@ def _parse_junit_datetime(value):
 
 def _write_docker_test_report(
     results,
-    previous_junit,
+    group_results,
     started_at,
     python_version,
     report_name="docker-tests-all",
     invocation=None,
-    expected_junit=None,
 ):
-    """Write a consolidated Markdown report from JUnit files changed this run."""
+    """Write a consolidated Markdown report from this run's container artifacts."""
     report_suites = tuple(suite for suite, _return_code in results)
     report_data = {}
     for suite, return_code in results:
-        service = SUITES[suite]["service"]
-        junit_files = []
-        candidates = (
-            [expected_junit[suite]]
-            if expected_junit and suite in expected_junit
-            else (DOCKER_DIR / service).glob("**/artifacts/*-junit.xml")
-        )
-        for path in candidates:
-            if not path.exists():
-                continue
-            resolved = path.resolve()
-            signature = (path.stat().st_mtime_ns, path.stat().st_size)
-            if previous_junit.get(resolved) != signature:
-                junit_files.append(path)
+        junit_files = [
+            path
+            for name, _group, _status, path in group_results
+            if name == suite and path.is_file()
+        ]
 
         counts = {"passed": 0, "failed": 0, "errors": 0, "skipped": 0}
         duration = 0.0
@@ -760,6 +742,35 @@ def _write_docker_test_report(
             if details:
                 lines += ["", "```text", details.replace("```", "` ` `"), "```"]
 
+    lines += ["", "## Installed Python Packages"]
+    environments = {}
+    for suite, group, _status, junit_file in group_results:
+        package_file = junit_file.with_name("python-packages.json")
+        try:
+            snapshot = json.loads(package_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            lines.append(f"- `{suite}/{group}`: package snapshot unavailable")
+            continue
+        environment = (
+            snapshot["python"],
+            tuple(tuple(package) for package in snapshot["packages"]),
+        )
+        environments.setdefault(environment, []).append((suite, group, package_file))
+    for (python, packages), runs in environments.items():
+        lines += [
+            "",
+            "<details>",
+            f"<summary>Python {escape(python)} · {len(runs)} container(s)</summary>",
+            "",
+        ]
+        lines.extend(
+            f"- `{suite}/{group}` — `{path.relative_to(ROOT).as_posix()}`"
+            for suite, group, path in runs
+        )
+        lines += ["", "```text"]
+        lines.extend(f"{name}=={version}" for name, version in packages)
+        lines += ["```", "", "</details>"]
+
     lines += ["", "## JUnit artifacts"]
     for suite in report_suites:
         files = report_data[suite]["junit_files"]
@@ -841,7 +852,6 @@ def _suite_task(suite, group=None):
         if max_containers < 1:
             raise ValueError("--max-containers must be a positive integer")
         started_at = datetime.now().astimezone()
-        previous_junit = _junit_snapshot()
         marker = marker or (
             SUITES[suite]["containers"][group]
             if group is not None
@@ -851,7 +861,6 @@ def _suite_task(suite, group=None):
                 else SUITES[suite]["containers"].get("base", "")
             )
         )
-        expected_junit = None
         if (
             group is None
             and "base" not in SUITES[suite]["containers"]
@@ -876,15 +885,14 @@ def _suite_task(suite, group=None):
                 keyword=keyword,
                 pytest_args=pytest_args,
             )
-            expected_junit = {suite: junit_file}
+            group_results = [(suite, group or "base", return_code, junit_file)]
         _write_docker_test_report(
             [(suite, return_code)],
-            previous_junit,
+            group_results,
             started_at,
             python_version,
             report_name=f"docker-tests-{suite}"
             + (f"-{group}" if group is not None else ""),
-            expected_junit=expected_junit,
             invocation={
                 "Selector": selector
                 or _suite_test_root(suite).relative_to(ROOT).as_posix(),
@@ -956,7 +964,6 @@ def docker_tests_all(
     if max_containers < 1:
         raise ValueError("--max-containers must be a positive integer")
     started_at = datetime.now().astimezone()
-    previous_junit = _junit_snapshot()
     if build:
         services = [SUITES[suite]["service"] for suite in ALL_SUITES]
         _run(_compose() + ["build", *services], env=_environment(python_version))
@@ -984,7 +991,7 @@ def docker_tests_all(
         print(f"  {suite}: {status}")
     _write_docker_test_report(
         results,
-        previous_junit,
+        group_results,
         started_at,
         python_version,
         invocation={"Max containers": max_containers},

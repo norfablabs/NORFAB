@@ -18,6 +18,7 @@
 
 1. Fixed long error messages and tracebacks stretching NFCLI Nornir task tables. Cell text now wraps at 80 characters per column by default.
 2. Fixed Netbox `design_deploy` updates failing when an existing multi-select custom field was sent back in Netbox's read format. Updates send only the requested custom fields and preserve existing choices when adding new ones.
+3. NFAPI starts broker and worker processes with `spawn` to avoid crashes when starting them from a multithreaded process. Python scripts that start a local fabric must guard startup with `if __name__ == "__main__":`.
 
 # 0.26.10
 

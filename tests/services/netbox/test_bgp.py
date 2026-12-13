@@ -1848,7 +1848,7 @@ class TestCreateBgpPeering:
         )
         addresses = []
         try:
-            for address in ("192.0.2.240/31", "2001:db8:bf::/127"):
+            for address in ("192.168.254.240/31", "2001:db8:bf::/127"):
                 addresses.append(
                     nb.ipam.ip_addresses.create(
                         address=address,
@@ -1856,7 +1856,7 @@ class TestCreateBgpPeering:
                         assigned_object_id=interface.id,
                     )
                 )
-            for family, peer in ((4, "192.0.2.241"), (6, "2001:db8:bf::1")):
+            for family, peer in ((4, "192.168.254.241"), (6, "2001:db8:bf::1")):
                 response = nfclient.run_job(
                     "netbox",
                     "create_bgp_peering",

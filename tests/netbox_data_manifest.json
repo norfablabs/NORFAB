@@ -821,10 +821,10 @@
       "mode": "main_mutating",
       "read_only": "Reads fn-bgp-sp-1 as the parent device and the lab RIR; uses ASNs 64999 and 64998 through the existing BGP creation test lifecycle.",
       "interfaces": ["fn-bgp-sp-1:norfab-bgp-dual-stack"],
-      "ip_addresses": ["192.0.2.240/31", "2001:db8:bf::/127"],
+      "ip_addresses": ["192.168.254.240/31", "2001:db8:bf::/127"],
       "prefixes": ["2001:db8:bf:10::/64 (global)"],
       "sessions": ["fn-bgp-sp-1_test_bulk_prefix_family"],
-      "ownership": "Creates and deletes its own interface and assigned addresses in finally. Static peering requests use dry_run. The bulk range case verifies the session and prefix do not exist before creating them and deletes both in finally."
+      "ownership": "Uses 192.168.254.240/31 from 192.168.254.0/24 for the IPv4 point-to-point pair. Creates and deletes its own interface and assigned addresses in finally. Static peering requests use dry_run. The bulk range case verifies the session and prefix do not exist before creating them and deletes both in finally."
     },
     "test_bgp.py::TestCreateBgpPeering::create_tenant": {
       "mode": "main_mutating",

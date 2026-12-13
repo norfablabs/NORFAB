@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 from importlib.metadata import EntryPoint, entry_points
-from multiprocessing import Event, Process
+from multiprocessing import get_context
 from typing import Union
 
 from dotenv import load_dotenv
@@ -179,9 +179,10 @@ class NorFab:
             0.0,
             float(self.inventory.topology.get("workers_start_interval", 0.5)),
         )
-        self.broker_exit_event = Event()
-        self.workers_exit_event = Event()
-        self.clients_exit_event = Event()
+        self.process_context = get_context("spawn")
+        self.broker_exit_event = self.process_context.Event()
+        self.workers_exit_event = self.process_context.Event()
+        self.clients_exit_event = self.process_context.Event()
 
         # create needed folders to kickstart the logs
         os.makedirs(
@@ -382,9 +383,9 @@ class NorFab:
             Error: If no broker endpoint is defined or if the broker fails to start.
         """
         if self.broker_endpoint:
-            init_done_event = Event()  # for worker to signal if its fully initiated
+            init_done_event = self.process_context.Event()
 
-            self.broker = Process(
+            self.broker = self.process_context.Process(
                 target=start_broker_process,
                 args=(
                     self.broker_endpoint,
@@ -432,7 +433,7 @@ class NorFab:
         if not self.workers_processes.get(worker_name):
             log.debug(f"NFAPI PID {os.getpid()} {worker_name} starting worker process")
             worker_inventory = self.inventory[worker_name]
-            init_done_event = Event()  # for worker to signal if its fully initiated
+            init_done_event = self.process_context.Event()
 
             # check dependent processes
             if worker_data.get("depends_on"):
@@ -459,7 +460,7 @@ class NorFab:
             worker_plugin = self.worker_plugins[worker_inventory["service"]]
 
             self.workers_processes[worker_name] = {
-                "process": Process(
+                "process": self.process_context.Process(
                     target=start_worker_process,
                     args=(
                         worker_plugin,

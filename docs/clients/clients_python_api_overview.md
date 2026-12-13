@@ -2,14 +2,15 @@
 
 The NORFAB Python API provides a programmatic interface to interact with the NORFAB automation fabric. It is designed for developers who want to integrate NORFAB capabilities into their Python applications for advanced network automation and management tasks.
 
-NorFab Python API can be used to interact with automations fabric. To start working with Python API need to import `NorFab` object and instantiate it.
+NFAPI starts local brokers and workers with the multiprocessing `spawn` method. In Python scripts, guard fabric startup so child processes can import the script without starting another fabric.
 
-```
+```python
 from norfab.core.nfapi import NorFab
 
-nf = NorFab(inventory="./inventory.yaml")
-nf.start()
-nf.destroy()
+if __name__ == "__main__":
+    nf = NorFab(inventory="./inventory.yaml")
+    nf.start()
+    nf.destroy()
 ```
 
 Refer to [Getting Started](../tutorials/norfab_getting_started.md) section on 
@@ -50,42 +51,44 @@ All interaction with NorFab happens via client, to create a client need to call 
         This example demonstrates steps to create NorFab instance, create client,
         run job and destroy NorFab instance.
 
-        ```
+        ```python
         import pprint
         from norfab.core.nfapi import NorFab
 
-        nf = NorFab(inventory="./inventory.yaml")
-        nf.start()
+        if __name__ == "__main__":
+            nf = NorFab(inventory="./inventory.yaml")
+            nf.start()
 
-        client = nf.make_client()
+            client = nf.make_client()
 
-        result = nf.client.run_job(
-            service="nornir",
-            task="cli",
-            kwargs={"commands": ["show version", "show clock"]}
-        )
+            result = client.run_job(
+                service="nornir",
+                task="cli",
+                kwargs={"commands": ["show version", "show clock"]},
+            )
 
-        pprint.pprint(result)
+            pprint.pprint(result)
 
-        nf.destroy()
+            nf.destroy()
         ```
 
     === "With Context Manager"
 
         Context manager simplifies code and handles client creation and NorFab cleanup.
 
-        ```
+        ```python
         import pprint
         from norfab.core.nfapi import NorFab
 
-        with NorFab(inventory="./inventory.yaml") as nf:
-            result = nf.client.run_job(
-                service="nornir",
-                task="cli",
-                kwargs={"commands": ["show version", "show clock"]}
-            )
+        if __name__ == "__main__":
+            with NorFab(inventory="./inventory.yaml") as nf:
+                result = nf.client.run_job(
+                    service="nornir",
+                    task="cli",
+                    kwargs={"commands": ["show version", "show clock"]},
+                )
 
-        pprint.pprint(result)
+            pprint.pprint(result)
         ```
 
 Calling `destroy` method will kill all the clients as well.
