@@ -1,6 +1,7 @@
 import fnmatch
 import ipaddress
 import logging
+from collections.abc import Set
 from typing import Any, Union
 
 from norfab.core.worker import Job
@@ -66,6 +67,8 @@ def merge_resolved_custom_fields(
     additions: dict,
     object_fields: list,
     multiobject_fields: list,
+    *,
+    multiselect_fields: Set[str] = frozenset(),
 ) -> tuple[dict, dict]:
     """Resolve custom-field object strings and merge supplied array values.
 
@@ -80,6 +83,7 @@ def merge_resolved_custom_fields(
         additions: Custom-field values supplied to the task.
         object_fields: Object custom-field definitions for this object type.
         multiobject_fields: Multiobject custom-field definitions for this type.
+        multiselect_fields: Choice-list field names to normalize to raw values.
 
     Returns:
         tuple[dict, dict]: Normalized current fields and merged write payload.
@@ -103,6 +107,10 @@ def merge_resolved_custom_fields(
             current[name] = reference_id(value)
         elif name in multiobject_types and isinstance(value, list):
             current[name] = [reference_id(item) for item in value]
+        elif name in multiselect_fields and isinstance(value, list):
+            current[name] = [
+                item["value"] if isinstance(item, dict) else item for item in value
+            ]
         else:
             current[name] = value
 

@@ -4081,6 +4081,51 @@ def create_bgp_peer_groups():
             log.error(traceback.format_exc())
 
 
+DESIGN_ASN_CHOICE_NUMBER = 4200999670
+DESIGN_ASN_CHOICE_FIELD = "norfab_design_asn_source"
+DESIGN_ASN_NOTE_FIELD = "norfab_design_asn_note"
+DESIGN_ASN_CHOICE_SET = "NORFAB DESIGN ASN SOURCE CHOICES"
+DESIGN_ASN_CHOICE_RIR = "NORFAB DESIGN ASN CHOICE RIR"
+DESIGN_ASN_CHOICE_VALUES = ["ABC", "XYZ"]
+
+
+def seed_design_asn_choice_data(
+    api: pynetbox.core.api.Api,
+) -> pynetbox.core.response.Record:
+    """Seed the dedicated ASN and multi-select field used by the design test."""
+    choice_set = api.extras.custom_field_choice_sets.get(
+        name=DESIGN_ASN_CHOICE_SET
+    ) or api.extras.custom_field_choice_sets.create(
+        name=DESIGN_ASN_CHOICE_SET,
+        extra_choices=[[value, value] for value in DESIGN_ASN_CHOICE_VALUES],
+    )
+    if not api.extras.custom_fields.get(name=DESIGN_ASN_CHOICE_FIELD):
+        api.extras.custom_fields.create(
+            name=DESIGN_ASN_CHOICE_FIELD,
+            type="multiselect",
+            object_types=["ipam.asn"],
+            choice_set=choice_set.id,
+        )
+    if not api.extras.custom_fields.get(name=DESIGN_ASN_NOTE_FIELD):
+        api.extras.custom_fields.create(
+            name=DESIGN_ASN_NOTE_FIELD, type="text", object_types=["ipam.asn"]
+        )
+    rir = api.ipam.rirs.get(name=DESIGN_ASN_CHOICE_RIR) or api.ipam.rirs.create(
+        name=DESIGN_ASN_CHOICE_RIR, slug="norfab-design-asn-choice-rir", is_private=True
+    )
+    asn = api.ipam.asns.get(asn=DESIGN_ASN_CHOICE_NUMBER)
+    if asn:
+        if asn.rir.id != rir.id:
+            raise ValueError(f"ASN {DESIGN_ASN_CHOICE_NUMBER} is already in use")
+        return asn
+    return api.ipam.asns.create(
+        asn=DESIGN_ASN_CHOICE_NUMBER,
+        rir=rir.id,
+        description="NORFAB DESIGN ASN CHOICE SEED",
+        custom_fields={DESIGN_ASN_CHOICE_FIELD: DESIGN_ASN_CHOICE_VALUES},
+    )
+
+
 def create_bgp_asn():
     """Create BGP ASNs (Autonomous System Numbers) using netbox_bgp plugin API"""
     log.info("creating BGP ASNs")
@@ -4592,6 +4637,15 @@ def clean_up_netbox():
     delete_custom_fields()
     delete_bgp_peer_groups()
     delete_bgp_asn()
+    for endpoint, name in (
+        (nb.extras.custom_fields, DESIGN_ASN_CHOICE_FIELD),
+        (nb.extras.custom_fields, DESIGN_ASN_NOTE_FIELD),
+        (nb.extras.custom_field_choice_sets, DESIGN_ASN_CHOICE_SET),
+        (nb.ipam.rirs, DESIGN_ASN_CHOICE_RIR),
+    ):
+        record = endpoint.get(name=name)
+        if record:
+            record.delete()
     delete_rir()
     delete_connections()
     delete_circuits()
@@ -4659,6 +4713,7 @@ def populate_netbox():
     create_circuits()
     create_config_templates()
     create_bgp_asn()
+    seed_design_asn_choice_data(nb)
     create_bgp_peer_groups()
     create_bgp_peerings()
 

@@ -1,4 +1,26 @@
+# 0.26.11 (draft)
+
+## FEATURES
+
+1. Added the NorFab State Service to collect device configuration through Nornir gNMI and merge YANG-modeled data into a persistent graph. Use the NFCLI `network-state sync-from` command to synchronize devices.
+2. Added NSS tasks and NFCLI commands to start and stop Ladybug Explorer on the worker host using Docker or npm.
+
+## ENHANCEMENTS
+
+1. Netbox `design_deploy` templates can call `assert(condition, message)` to stop rendering and report the message in the job result when a check fails.
+2. Netbox `design_deploy` templates can use `ip_at(prefix, offset)`, `ip_in_prefix(address, prefix)`, and `slugify(value)` to calculate addresses, check subnet membership, and generate slugs. `ip_at` can also include the prefix length or netmask.
+3. Netbox `design_deploy` templates can use `peer_ip(local_ip)` to find the other address on a point-to-point subnet from a local address with a prefix length.
+4. Netbox `design_deploy` templates can use `ip_host(address)` to extract the host address from an address with a prefix length.
+5. Netbox `design_deploy` templates can call `isis_system_id(address, strategy)` to encode an IPv4 address as an IS-IS system ID.
+5. Netbox `create_prefix` reports the requested VRF or global routing table when it cannot find the parent prefix, including during `design_deploy`.
+
+## BUGS
+
+1. Fixed long error messages and tracebacks stretching NFCLI Nornir task tables. Cell text now wraps at 80 characters per column by default.
+2. Fixed Netbox `design_deploy` updates failing when an existing multi-select custom field was sent back in Netbox's read format. Updates send only the requested custom fields and preserve existing choices when adding new ones.
+
 # 0.26.10
+
 ## BUGS
 
 1. Fixed Netbox `sync_device_interfaces` updates failing when a cabled interface still has its manual `mark_connected` flag set. Sync clears the flag in the same update.

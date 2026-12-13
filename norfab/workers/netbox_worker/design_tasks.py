@@ -8,7 +8,7 @@ import os
 import re
 from copy import deepcopy
 from functools import partial
-from ipaddress import ip_interface, ip_network
+from ipaddress import IPv4Address, ip_interface, ip_network
 from typing import Any, Union
 
 import orjson
@@ -22,6 +22,7 @@ from norfab.core.worker import Job, Task
 from norfab.models import Result
 from norfab.utils.text import slugify
 
+from .bgp_peerings_tasks import get_p2p_peer_ip
 from .netbox_models import (
     DesignDeployInput,
     DesignDeployResult,
@@ -34,6 +35,78 @@ from .netbox_worker_utilities import (
 )
 
 log = logging.getLogger(__name__)
+
+
+# -----------------------------------------------------------------
+# Custom Design Jinja2 Functions
+# -----------------------------------------------------------------
+
+
+def assert_condition(condition: Any, message: str) -> None:
+    """Assert that the condition is truthy, using the message on failure."""
+    assert condition, message
+
+
+def ip_at(
+    prefix: str, offset: int, with_prefixlen: bool = False, with_mask: bool = False
+) -> str:
+    """Return the address at a zero-based offset, optionally with its prefix length or mask."""
+    if with_prefixlen and with_mask:
+        raise ValueError("with_prefixlen and with_mask are mutually exclusive")
+    network = ip_network(prefix)
+    if type(offset) is not int or not 0 <= offset < network.num_addresses:
+        raise ValueError(f"invalid IP offset {offset!r} for prefix {prefix!r}")
+    address = network[offset]
+    if with_prefixlen:
+        return f"{address}/{network.prefixlen}"
+    if with_mask:
+        return f"{address} {network.netmask}"
+    return str(address)
+
+
+def isis_system_id(address: str, strategy: str = "zero_padded") -> str:
+    """Encode a bare IPv4 address as a dotted IS-IS system ID."""
+    octets = IPv4Address(address).packed
+    if strategy == "zero_padded":
+        digits = "".join(f"{octet:03d}" for octet in octets)
+    elif strategy == "binary_encoding":
+        digits = "0200" + octets.hex()
+    else:
+        raise ValueError(f"unsupported IS-IS system ID encoding {strategy!r}")
+    return f"{digits[:4]}.{digits[4:8]}.{digits[8:]}"
+
+
+def ip_host(address: str) -> str:
+    """Return an IPv4 or IPv6 address without its prefix length."""
+    return str(ip_interface(address).ip)
+
+
+def ip_in_prefix(address: str, prefix: str) -> bool:
+    """Check whether an IP address, optionally with a mask, belongs to a prefix."""
+    return ip_interface(address).ip in ip_network(prefix)
+
+
+def peer_ip(local_ip: str) -> str:
+    """Return the other host address on an IPv4 /30 or /31, or IPv6 /127."""
+    if not local_ip.partition("/")[2].isdecimal():
+        raise ValueError(f"local IP {local_ip!r} must include a prefix length")
+    local = ip_interface(local_ip)
+    network = local.network
+    if (
+        network.version == 4
+        and network.prefixlen == 30
+        and local.ip in (network.network_address, network.broadcast_address)
+    ):
+        raise ValueError(f"local IP {local_ip!r} is not a usable host")
+    peer = get_p2p_peer_ip(local_ip)
+    if peer is None:
+        raise ValueError(f"expected an IPv4 /30 or /31, or IPv6 /127, got {local_ip!r}")
+    return peer
+
+
+# -----------------------------------------------------------------
+# Design Preparation and Deployment Helpers
+# -----------------------------------------------------------------
 
 
 def flatten_design(design: dict) -> dict:
@@ -328,16 +401,13 @@ def build_lookup_cache(worker: Any, nb: Any, design: DesignDocument) -> dict:
         "ip_addresses": {},
         "custom_fields": {},
     }
-    # Fetch custom-field definitions to resolve object references, including
-    # multiobject arrays, in design records to NetBox object IDs.
+    # Fetch definitions for custom fields whose read and write formats differ.
     for field in worker.bulk_filter(
-        nb.extras.custom_fields, type=["object", "multiobject"]
+        nb.extras.custom_fields, type=["object", "multiobject", "multiselect"]
     ):
         for object_type in field.object_types:
-            fields = cache["custom_fields"].setdefault(
-                object_type, {"object": [], "multiobject": []}
-            )
-            fields[field.type.value].append(field)
+            fields = cache["custom_fields"].setdefault(object_type, {})
+            fields.setdefault(field.type.value, []).append(field)
     # Site handlers cache sites created by this design later, so fetch only
     # references to sites that must already exist in NetBox.
     site_names = {
@@ -492,6 +562,7 @@ def merge_design_array_fields(
             task. Most processors send IDs; BGP peering updates send policy names.
     """
     definitions = lookup_cache["custom_fields"].get(object_type, {})
+    multiselect_fields = {field.name for field in definitions.get("multiselect", [])}
     for record in created:
         if "tags" in record:
             record["tags"] = merge_array_values([], record["tags"], attribute="name")
@@ -519,14 +590,19 @@ def merge_design_array_fields(
                 current.tags, record["tags"], attribute="name"
             )
         if "custom_fields" in record:
-            _, record["custom_fields"] = merge_resolved_custom_fields(
+            _, merged = merge_resolved_custom_fields(
                 worker,
                 nb,
                 current,
                 record["custom_fields"],
                 definitions.get("object", []),
                 definitions.get("multiobject", []),
+                multiselect_fields=multiselect_fields,
             )
+            # Send only requested fields to avoid echoing unrelated NetBox values.
+            record["custom_fields"] = {
+                name: merged[name] for name in record["custom_fields"]
+            }
         for field in array_fields:
             if field in record:
                 if array_value_attribute == "name":
@@ -537,6 +613,11 @@ def merge_design_array_fields(
                     record[field] = merge_array_values(
                         getattr(current, field), record[field], attribute="id"
                     )
+
+
+# -----------------------------------------------------------------
+# Design Collection Handlers
+# -----------------------------------------------------------------
 
 
 def process_tenants(
@@ -4080,6 +4161,11 @@ def process_config_context(
     }
 
 
+# -----------------------------------------------------------------
+# Collection Deployment Order
+# -----------------------------------------------------------------
+
+
 DESIGN_HANDLERS_ORDER = {
     "tenants": process_tenants,
     "regions": process_regions,
@@ -4119,6 +4205,11 @@ DESIGN_HANDLERS_ORDER = {
     "config_context": process_config_context,
     "local_context_data": process_local_context_data,
 }
+
+
+# -----------------------------------------------------------------
+# Netbox Design Tasks
+# -----------------------------------------------------------------
 
 
 class NetboxDesignTasks:
@@ -4549,8 +4640,17 @@ class NetboxDesignTasks:
                     loader = FileSystemLoader(os.path.dirname(design_path))
                 environment = Environment(loader=loader)
                 environment.filters.update(filters)
+                environment.globals.update(
+                    ip_at=ip_at,
+                    ip_host=ip_host,
+                    isis_system_id=isis_system_id,
+                    ip_in_prefix=ip_in_prefix,
+                    peer_ip=peer_ip,
+                    slugify=slugify,
+                )
                 environment.globals.update(filters)
                 environment.globals["netbox"] = nb
+                environment.globals["assert"] = assert_condition
                 document = environment.from_string(template).render(context=context)
 
             job.check_timeout()

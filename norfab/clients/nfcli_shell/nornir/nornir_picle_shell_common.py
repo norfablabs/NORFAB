@@ -46,6 +46,7 @@ def tabulate_worker_results(
         "headers_exclude": headers_exclude or [],
         "sortby": sortby,
         "reverse": reverse,
+        "maxcolwidths": 80,
     }
 
     if table in ["brief", "terse"]:

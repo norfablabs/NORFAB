@@ -5,7 +5,6 @@
 [![Code style: black][black-badge]][black-link]
 [![uv][uv-badge]][uv-link]
 [![Ruff][ruff-badge]][ruff-link]
-[![Spec Kit][speckit-badge]][speckit-link]
 [![Documentation][docs-badge]][docs-link]
 [![pytest][pytest-badge]][pytest-link]
 [![Docker Hub][docker-badge]][docker-link]
@@ -87,8 +86,6 @@ to surpass its limitations.
 [uv-link]:                    https://docs.astral.sh/uv/
 [ruff-badge]:                 https://img.shields.io/badge/linting-Ruff-D7FF64?logo=ruff
 [ruff-link]:                  https://docs.astral.sh/ruff/
-[speckit-badge]:              https://img.shields.io/badge/spec--driven-Spec%20Kit-blue
-[speckit-link]:               https://github.com/github/spec-kit
 
 [docs-badge]:                 https://img.shields.io/badge/docs-NorFab-blue?logo=readthedocs
 [docs-link]:                  https://docs.norfablabs.com

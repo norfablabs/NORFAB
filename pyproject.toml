@@ -39,6 +39,10 @@ Documentation = "https://docs.norfablabs.com"
 nfcli = "norfab.utils.nfcli:nfcli"
 
 [project.optional-dependencies]
+nssservice = [
+    "yangson==1.7.9",
+    "ladybug==0.23.1",
+]
 nfcli = [
     "picle==0.13.2",
     "rich==15.0.0",
@@ -135,6 +139,8 @@ fakenosservice = [
 # Retained as a compatibility alias; File Sharing dependencies are now core.
 filesharingservice = []
 full = [
+    "yangson==1.7.9",
+    "ladybug==0.23.1",
     "picle==0.13.2",
     "rich==15.0.0",
     "tabulate==0.10.0",
@@ -231,6 +237,7 @@ packages = ["norfab"]
 include = ["/norfab", "/README.md", "/pyproject.toml"]
 
 [project.entry-points."norfab.workers"]
+"nss" = "norfab.workers.nss_worker.nss_worker:NssWorker"
 "nornir" = "norfab.workers.nornir_worker.nornir_worker:NornirWorker"
 "netbox" = "norfab.workers.netbox_worker.netbox_worker:NetboxWorker"
 "fastapi" = "norfab.workers.fastapi_worker.fastapi_worker:FastAPIWorker"

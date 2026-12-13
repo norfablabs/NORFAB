@@ -37,6 +37,7 @@ from .fastmcp import fastmcp_picle_shell
 from .filesharing import filesharing_picle_shell
 from .netbox import netbox_picle_shell
 from .norfab_jobs_shell import NorFabJobsShellCommands
+from .nss import nss_picle_shell
 from .nornir import nornir_picle_shell
 from .workers.workers_picle_shell import (
     NorfabWorkersCommands,
@@ -488,6 +489,9 @@ class NorFabShell(BaseModel):
     show: ShowCommandsModel = Field(None, description="NorFab show commands")
     filesharing: filesharing_picle_shell.FileSharingServiceCommands = Field(
         None, description="File sharing service"
+    )
+    network_state: nss_picle_shell.NetworkStateCommands = Field(
+        None, alias="network-state", description="Network state service"
     )
     nornir: nornir_picle_shell.NornirServiceCommands = Field(
         None, description="Nornir service"

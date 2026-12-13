@@ -4222,7 +4222,13 @@ class TestCreatePrefix:
                 res1["result"]["prefix"] != res2["result"]["prefix"]
             ), "Should have been different prefix"
 
-    def test_create_prefix_non_exist_parent(self, nfclient):
+    @pytest.mark.parametrize(
+        ("vrf", "lookup_scope"),
+        [(None, "the global routing table"), ("VRF1", "VRF 'VRF1'")],
+    )
+    def test_create_prefix_non_exist_parent(
+        self, nfclient: Any, vrf: str | None, lookup_scope: str
+    ) -> None:
         if self.nb_version is None:
             self.nb_version = get_nb_version(nfclient)
 
@@ -4234,7 +4240,8 @@ class TestCreatePrefix:
                 kwargs={
                     "parent": "10.1.123.0/24",
                     "prefixlen": 30,
-                    "description": f"test create prefix {random.randint(1, 100)}",
+                    "vrf": vrf,
+                    "dry_run": True,
                 },
             )
             print("create_1")
@@ -4243,8 +4250,9 @@ class TestCreatePrefix:
             for worker, res1 in create_1.items():
                 assert res1["failed"] == True, "Allocation not failed"
                 assert (
-                    "Unable to source parent prefix from Netbox" in res1["messages"][0]
-                ), "Result has no errors"
+                    f"Unable to source parent prefix from Netbox - 10.1.123.0/24 in {lookup_scope}"
+                    in res1["messages"][0]
+                )
 
     def test_create_prefix_with_vrf(self, nfclient):
         """Should create single prefix and handle deduplication within vrf"""

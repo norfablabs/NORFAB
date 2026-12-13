@@ -1,4 +1,4 @@
-"""NetBox design deployment integration tests."""
+"""NetBox design deployment and Jinja helper tests."""
 
 import time
 from pathlib import Path
@@ -12,18 +12,146 @@ import pytest
 import yaml
 from jinja2 import Environment
 
+from norfab.workers.netbox_worker.design_tasks import (
+    assert_condition,
+    ip_at,
+    ip_host,
+    ip_in_prefix,
+    isis_system_id,
+    peer_ip,
+    slugify,
+)
 from tests.nf_tests_inventory.netbox.designs.acme_site_description import (
     acme_site_description,
 )
 
 try:
-    from tests.netbox_data import NB_API_TOKEN, NB_URL
+    from tests.netbox_data import (
+        DESIGN_ASN_CHOICE_FIELD,
+        DESIGN_ASN_CHOICE_VALUES,
+        DESIGN_ASN_NOTE_FIELD,
+        NB_API_TOKEN,
+        NB_URL,
+        seed_design_asn_choice_data,
+    )
 except ModuleNotFoundError as exc:
     if exc.name not in {"tests", "tests.netbox_data"}:
         raise
-    from netbox_data import NB_API_TOKEN, NB_URL
+    from netbox_data import (
+        DESIGN_ASN_CHOICE_FIELD,
+        DESIGN_ASN_CHOICE_VALUES,
+        DESIGN_ASN_NOTE_FIELD,
+        NB_API_TOKEN,
+        NB_URL,
+        seed_design_asn_choice_data,
+    )
 
 pytestmark = [pytest.mark.netbox, pytest.mark.netbox_design_deploy]
+
+
+class UnitTestsDesignTasks:
+    __test__ = True
+
+    def test_isis_system_id(self) -> None:
+        assert isis_system_id("192.168.1.2") == "1921.6800.1002"
+        assert isis_system_id("10.0.0.1", "zero_padded") == "0100.0000.0001"
+        assert isis_system_id("192.168.1.2", "binary_encoding") == "0200.c0a8.0102"
+
+        for address in ("192.168.1.2/32", "2001:db8::1", "192.168.1.256"):
+            with pytest.raises(ValueError):
+                isis_system_id(address)
+
+        with pytest.raises(ValueError, match="unsupported IS-IS system ID encoding"):
+            isis_system_id("192.168.1.2", "unknown")
+
+    def test_assert_condition(self) -> None:
+        assert assert_condition(True, "missing site") is None
+        with pytest.raises(AssertionError, match="missing site"):
+            assert_condition(False, "missing site")
+
+    @pytest.mark.parametrize(
+        "prefix, offset, options, expected",
+        [
+            ("192.0.2.0/24", 0, {}, "192.0.2.0"),
+            ("192.0.2.0/24", 255, {"with_prefixlen": True}, "192.0.2.255/24"),
+            ("192.0.2.0/24", 2, {"with_mask": True}, "192.0.2.2 255.255.255.0"),
+            ("2001:db8::/64", 2, {"with_prefixlen": True}, "2001:db8::2/64"),
+            (
+                "2001:db8::/64",
+                2,
+                {"with_mask": True},
+                "2001:db8::2 ffff:ffff:ffff:ffff::",
+            ),
+        ],
+    )
+    def test_ip_at(
+        self, prefix: str, offset: int, options: dict, expected: str
+    ) -> None:
+        assert ip_at(prefix, offset, **options) == expected
+
+    @pytest.mark.parametrize("offset", [-1, 256, True, 1.5])
+    def test_ip_at_rejects_invalid_offset(self, offset: Any) -> None:
+        with pytest.raises(ValueError, match="invalid IP offset"):
+            ip_at("192.0.2.0/24", offset)
+
+    def test_ip_at_rejects_conflicting_formats(self) -> None:
+        with pytest.raises(ValueError, match="mutually exclusive"):
+            ip_at("192.0.2.0/24", 2, True, True)
+
+    @pytest.mark.parametrize(
+        "address, expected",
+        [
+            ("192.0.2.3/24", "192.0.2.3"),
+            ("2001:db8::3/64", "2001:db8::3"),
+            ("192.0.2.3", "192.0.2.3"),
+        ],
+    )
+    def test_ip_host(self, address: str, expected: str) -> None:
+        assert ip_host(address) == expected
+
+    def test_ip_host_rejects_invalid_address(self) -> None:
+        with pytest.raises(ValueError, match="not-an-ip"):
+            ip_host("not-an-ip")
+
+    @pytest.mark.parametrize(
+        "address, prefix, expected",
+        [
+            ("192.0.2.3/32", "192.0.2.0/24", True),
+            ("192.0.3.3", "192.0.2.0/24", False),
+            ("2001:db8::3/128", "2001:db8::/64", True),
+            ("2001:db8::3", "192.0.2.0/24", False),
+        ],
+    )
+    def test_ip_in_prefix(self, address: str, prefix: str, expected: bool) -> None:
+        assert ip_in_prefix(address, prefix) is expected
+
+    @pytest.mark.parametrize(
+        "local_ip, expected",
+        [
+            ("192.0.2.1/30", "192.0.2.2"),
+            ("192.0.2.2/30", "192.0.2.1"),
+            ("192.0.2.1/31", "192.0.2.0"),
+            ("2001:db8::/127", "2001:db8::1"),
+        ],
+    )
+    def test_peer_ip(self, local_ip: str, expected: str) -> None:
+        assert peer_ip(local_ip) == expected
+
+    @pytest.mark.parametrize(
+        "local_ip, message",
+        [
+            ("192.0.2.1", "must include a prefix length"),
+            ("192.0.2.1/24", "expected an IPv4 /30 or /31, or IPv6 /127"),
+            ("192.0.2.0/30", "not a usable host"),
+            ("192.0.2.3/30", "not a usable host"),
+        ],
+    )
+    def test_peer_ip_rejects_invalid_input(self, local_ip: str, message: str) -> None:
+        with pytest.raises(ValueError, match=message):
+            peer_ip(local_ip)
+
+    def test_slugify(self) -> None:
+        assert slugify("  Branch -- 42!  ") == "branch-42"
 
 
 class TestDesignDeploy:
@@ -580,8 +708,34 @@ class TestDesignDeploy:
                 {"devices": [{"name": "{{ context.site }}"}]},
                 {"devices": [{"name": "{{ context.site }}"}]},
             ),
+            (
+                "{% set _ = assert(ip_in_prefix('192.0.2.2/32', '192.0.2.0/24'), "
+                "'expected an address inside the prefix') %}"
+                "{% set _ = assert(not ip_in_prefix('192.0.3.2', '192.0.2.0/24'), "
+                "'expected an address outside the prefix') %}"
+                "site: {{ slugify(context.site) }}\n"
+                "ipv4: {{ ip_at('192.0.2.0/24', 2) }}\n"
+                "ipv6: {{ ip_at('2001:db8::/64', 2) }}\n"
+                "cidr: {{ ip_at('192.0.2.0/24', 2, with_prefixlen=true) }}\n"
+                "mask: {{ ip_at('192.168.0.0/24', 2, with_mask=true) }}\n"
+                "ipv6_mask: {{ ip_at('2001:db8::/64', 2, with_mask=true) }}\n"
+                "peer_30: {{ peer_ip('192.0.2.1/30') }}\n"
+                "peer_31: {{ peer_ip('192.0.2.1/31') }}\n"
+                "peer_127: {{ peer_ip('2001:db8::/127') }}\n"
+                "host_4: {{ ip_host('192.0.2.3/24') }}\n"
+                "host_6: {{ ip_host('2001:db8::3/64') }}\n"
+                "bare_host: {{ ip_host('192.0.2.3') }}\n"
+                "isis_net: 49.0001.{{ isis_system_id('192.168.1.2') }}.00\n"
+                "binary_id: {{ isis_system_id('192.168.1.2', 'binary_encoding') }}",
+                "site: render-preview\nipv4: 192.0.2.2\nipv6: 2001:db8::2\n"
+                "cidr: 192.0.2.2/24\nmask: 192.168.0.2 255.255.255.0\n"
+                "ipv6_mask: 2001:db8::2 ffff:ffff:ffff:ffff::\n"
+                "peer_30: 192.0.2.2\npeer_31: 192.0.2.0\npeer_127: 2001:db8::1\n"
+                "host_4: 192.0.2.3\nhost_6: 2001:db8::3\nbare_host: 192.0.2.3\n"
+                "isis_net: 49.0001.1921.6800.1002.00\nbinary_id: 0200.c0a8.0102",
+            ),
         ],
-        ids=["yaml", "invalid-yaml", "dictionary"],
+        ids=["yaml", "invalid-yaml", "dictionary", "template-helpers"],
     )
     def test_dry_run_render(
         self, nfclient: Any, dry_run: bool, design: Any, expected: Any
@@ -603,6 +757,60 @@ class TestDesignDeploy:
             assert not result["failed"], result
             assert result["dry_run"] is True
             assert result["result"] == expected
+
+    @pytest.mark.parametrize(
+        "design, message",
+        [
+            ("{% set _ = assert(false, 'missing site') %}", "missing site"),
+            (
+                "{{ ip_at('192.0.2.0/24', 256) }}",
+                "invalid IP offset 256 for prefix '192.0.2.0/24'",
+            ),
+            (
+                "{{ ip_at('192.0.2.0/24', 2, with_prefixlen=true, with_mask=true) }}",
+                "with_prefixlen and with_mask are mutually exclusive",
+            ),
+            (
+                "{{ peer_ip('192.0.2.0/30') }}",
+                "local IP '192.0.2.0/30' is not a usable host",
+            ),
+            (
+                "{{ peer_ip('192.0.2.1/24') }}",
+                "expected an IPv4 /30 or /31, or IPv6 /127, got '192.0.2.1/24'",
+            ),
+            (
+                "{{ peer_ip('192.0.2.1') }}",
+                "local IP '192.0.2.1' must include a prefix length",
+            ),
+            (
+                "{{ ip_host('not-an-ip') }}",
+                "'not-an-ip' does not appear to be an IPv4 or IPv6 interface",
+            ),
+        ],
+        ids=[
+            "assertion",
+            "invalid-ip-offset",
+            "conflicting-ip-formats",
+            "unusable-peer-host",
+            "unsupported-peer-prefix",
+            "missing-peer-prefix",
+            "invalid-ip-host",
+        ],
+    )
+    def test_dry_run_render_helper_error(
+        self, nfclient: Any, design: str, message: str
+    ) -> None:
+        """Report template helper failures in the job result."""
+        response = nfclient.run_job(
+            "netbox",
+            "design_deploy",
+            workers="any",
+            kwargs={"design": design, "dry_run_render": True},
+        )
+        assert response
+        for result in response.values():
+            assert result["failed"], result
+            assert result["errors"] == [f"failed to prepare netbox design: {message}"]
 
     def test_bulk_function_files(self, nfclient: Any) -> None:
         """Render and execute multiple file-backed functions without NetBox writes."""
@@ -1957,6 +2165,79 @@ class TestDesignDeploy:
                 record = endpoint.get(name=name)
                 if record:
                     record.delete()
+
+    @pytest.mark.parametrize(
+        "custom_fields",
+        [
+            {},
+            {"custom_fields": {}},
+            {"custom_fields": {DESIGN_ASN_NOTE_FIELD: "updated note"}},
+            {"custom_fields": {DESIGN_ASN_CHOICE_FIELD: DESIGN_ASN_CHOICE_VALUES}},
+        ],
+        ids=["omitted", "empty", "unrelated-field", "append-choice"],
+    )
+    def test_asn_update_preserves_unrequested_multi_select(
+        self, nfclient: Any, netbox: Any, custom_fields: dict
+    ) -> None:
+        """Preserve unrequested choices and add requested choices once."""
+        asn = seed_design_asn_choice_data(netbox)
+        original_choices = asn.custom_fields[DESIGN_ASN_CHOICE_FIELD]
+        assert original_choices == [
+            {"value": value, "label": value} for value in DESIGN_ASN_CHOICE_VALUES
+        ]
+        description = f"NORFAB DESIGN ASN CHOICE {uuid4().hex}"
+        requested = custom_fields.get("custom_fields", {})
+        try:
+            if DESIGN_ASN_CHOICE_FIELD in requested:
+                netbox.ipam.asns.update(
+                    [
+                        {
+                            "id": asn.id,
+                            "custom_fields": {DESIGN_ASN_CHOICE_FIELD: ["ABC"]},
+                        }
+                    ]
+                )
+            response = nfclient.run_job(
+                "netbox",
+                "design_deploy",
+                workers="any",
+                kwargs={
+                    "design": {
+                        "asns": [
+                            {
+                                "asn": asn.asn,
+                                "description": description,
+                                **custom_fields,
+                            }
+                        ]
+                    }
+                },
+            )
+            assert response
+            for result in response.values():
+                assert not result["failed"], result["errors"]
+            updated = netbox.ipam.asns.get(asn.id)
+            assert updated.description == description
+            assert updated.custom_fields[DESIGN_ASN_CHOICE_FIELD] == original_choices
+            assert updated.custom_fields[DESIGN_ASN_NOTE_FIELD] == requested.get(
+                DESIGN_ASN_NOTE_FIELD, asn.custom_fields[DESIGN_ASN_NOTE_FIELD]
+            )
+        finally:
+            if requested or netbox.ipam.asns.get(asn.id).description != asn.description:
+                netbox.ipam.asns.update(
+                    [
+                        {
+                            "id": asn.id,
+                            "description": asn.description,
+                            "custom_fields": {
+                                DESIGN_ASN_CHOICE_FIELD: DESIGN_ASN_CHOICE_VALUES,
+                                DESIGN_ASN_NOTE_FIELD: asn.custom_fields[
+                                    DESIGN_ASN_NOTE_FIELD
+                                ],
+                            },
+                        }
+                    ]
+                )
 
     def test_asn_updates_add_sites_tags_and_custom_field_values(
         self, nfclient: Any
