@@ -18,6 +18,18 @@ client:
         model: openrouter/free
         timeout: 30
         max_retries: 0
+    knowledge_base:
+      rag:
+        enabled: true
+        top_k: 1
+        embeddings:
+          provider: openrouter
+          model: nvidia/nemotron-3.5-embed-1b:free
+          base_url: https://openrouter.ai/api/v1
+          api_key: '{{ env.get("OPENROUTER_API_KEY") }}'
+          check_embedding_ctx_length: false
+          timeout: 30
+          max_retries: 0
     interfaces_check_agent:
       from_yaml_file: ./agents/client_agent_interface_health_checker.yaml
     sample_echo_yaml:

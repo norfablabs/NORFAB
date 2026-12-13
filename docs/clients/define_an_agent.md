@@ -387,7 +387,7 @@ State which evidence could not be collected.
 
 Use the same skill name in the mapping, directory, and skill frontmatter. The agent reads the skill when it is relevant.
 
-## Search Local Runbooks
+## Configure The Agent Knowledge Base
 
 Enable `rag` to give the agent a semantic search tool for reference material. Use UTF-8 text or Markdown sources on the machine running the agent. Relative paths resolve from the inventory directory. Each agent name gets its own index.
 
@@ -397,7 +397,9 @@ Enable `rag` to give the agent a semantic search tool for reference material. Us
     rag:
       enabled: true
       sources: [./runbooks]
-      embed_model: sentence-transformers/all-MiniLM-L6-v2
+      embeddings:
+        provider: openai
+        model: text-embedding-3-small
       collection: norfab
       persist_dir: ./agent-indexes
       top_k: 4
@@ -410,14 +412,48 @@ Enable `rag` to give the agent a semantic search tool for reference material. Us
     rag:
       enabled: true
       sources: [./runbooks]
-      embed_model: sentence-transformers/all-MiniLM-L6-v2
+      embeddings:
+        provider: openai
+        model: text-embedding-3-small
       collection: norfab
       persist_dir: ./agent-indexes
       top_k: 4
     ---
     ```
 
-RAG is disabled by default. The example shows the default embedding model, collection, and result count. Omit `persist_dir` to use the client or worker's default index directory. Use this option with inline or discovered tools.
+RAG is disabled by default. When enabled, set `rag.embeddings.provider` to
+a [LangChain embedding provider](https://reference.langchain.com/python/langchain/embeddings/base/init_embeddings)
+with its integration installed, or use `openrouter`. Specify the embedding
+`model` and set `base_url` for a custom endpoint. For OpenRouter embeddings, specify the
+endpoint and its API key. The OpenAI example reads `OPENAI_API_KEY` from the
+environment. For a custom credential in inventory, set `api_key` with an
+environment reference such as `'{{ env.get("EMBEDDINGS_API_KEY") }}'`.
+OpenAI-compatible endpoints that accept text input can use
+`check_embedding_ctx_length: false` to send text directly.
+
+For OpenRouter, set `OPENROUTER_API_KEY` in the environment and add these
+settings to the agent profile in inventory.
+
+```yaml
+rag:
+  enabled: true
+  sources: [./runbooks]
+  embeddings:
+    provider: openrouter
+    model: nvidia/nemotron-3.5-embed-1b:free
+    base_url: https://openrouter.ai/api/v1
+    api_key: '{{ env.get("OPENROUTER_API_KEY") }}'
+    check_embedding_ctx_length: false
+```
+
+The same embedding model indexes sources and searches the collection. Results
+include source citations and are limited by `top_k`. Omit `persist_dir` to
+use the client or worker's default index directory.
+
+To replace a FastEmbed index or switch embedding models, remove the old
+`embed_model` setting, configure `embeddings`, and choose a new `collection`
+name or an empty `persist_dir`. Keep `sources` configured and load the agent
+to build a fresh collection from those documents.
 
 ## Save Conversations
 

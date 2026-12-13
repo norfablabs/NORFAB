@@ -20,6 +20,10 @@
 2. Fixed Netbox `design_deploy` updates failing when an existing multi-select custom field was sent back in Netbox's read format. Updates send only the requested custom fields and preserve existing choices when adding new ones.
 3. NFAPI starts broker and worker processes with `spawn` to avoid crashes when starting them from a multithreaded process. Python scripts that start a local fabric must guard startup with `if __name__ == "__main__":`.
 
+## CHANGES
+
+1. Agent knowledge bases replace FastEmbed with LangChain embeddings configured under `rag.embeddings`, with support for OpenRouter. Rebuild existing Qdrant indexes from source documents.
+
 # 0.26.10
 
 ## BUGS

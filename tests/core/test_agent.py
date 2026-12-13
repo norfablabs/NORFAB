@@ -1,15 +1,11 @@
 import os
 import uuid
-from contextlib import closing
-from hashlib import sha256
 from pathlib import Path
 from typing import Iterator
 
 import pytest
 import yaml
 from langchain_core.messages import ToolMessage
-from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
 
 from norfab.core.agent import AgentProgress, NFAgent
 from norfab.core.client import NFPClient
@@ -17,8 +13,11 @@ from norfab.core.client import NFPClient
 pytestmark = pytest.mark.core
 
 
+@pytest.mark.skipif(
+    not os.environ.get("OPENROUTER_API_KEY"), reason="OpenRouter API key required"
+)
 class TestKnowledgeBase:
-    def test_rebuilds_legacy_collection_and_reopens_by_profile(
+    def test_retrieves_citations_and_reopens_by_profile(
         self, nfclient: NFPClient, tmp_path: Path
     ) -> None:
         runbooks = tmp_path / "runbooks"
@@ -28,37 +27,30 @@ class TestKnowledgeBase:
         (runbooks / "console.md").write_text(
             "The console access window opens at noon.", encoding="utf-8"
         )
-        storage = str(tmp_path / "rag")
-        agent_key = sha256(f"{storage}:network".encode()).hexdigest()
-        # Seed the old vector layout to exercise replacement on the first open.
-        with closing(QdrantClient(path=str(Path(storage, agent_key)))) as qdrant:
-            qdrant.create_collection(
-                "norfab", VectorParams(size=2, distance=Distance.COSINE)
-            )
-            qdrant.upsert(
-                "norfab",
-                [PointStruct(id=0, vector=[1.0, 0.0], payload={"text": "legacy"})],
-            )
-
-        config = {
-            "llm": {"provider": "ollama", "model": "unused"},
-            "rag": {"enabled": True, "sources": [str(runbooks)], "top_k": 1},
-        }
-        for profile in ("network", "network", "other"):
-            agent = NFAgent(nfclient, config, profile=profile, rag_storage_dir=storage)
-            try:
-                tool = next(t for t in agent.tools if t.name == "norfab_knowledge_base")
-                result = tool.invoke({"query": "What is the uplink recovery code?"})
-                if profile == "network":
-                    assert f"[Source: {source}]" in result
-                    assert "blue-heron" in result
-                    assert result.count("[Source:") == 1
-                else:
-                    assert result == "No relevant information found."
-            finally:
-                agent.close()
-            # Reopen without sources so the test depends on the stored index.
-            config["rag"].pop("sources", None)
+        config = nfclient.inventory.client["agent_profiles"]["knowledge_base"]
+        rag = config["rag"]
+        rag.update(sources=[str(runbooks)], persist_dir=str(tmp_path / "rag"))
+        try:
+            for name in ("network", "network", "other"):
+                agent = nfclient.get_agent(agent_profile="knowledge_base", name=name)
+                try:
+                    tool = next(
+                        t for t in agent.tools if t.name == "norfab_knowledge_base"
+                    )
+                    result = tool.invoke({"query": "What is the uplink recovery code?"})
+                    if name == "network":
+                        assert f"[Source: {source}]" in result
+                        assert "blue-heron" in result
+                        assert result.count("[Source:") == 1
+                    else:
+                        assert result == "No relevant information found."
+                finally:
+                    nfclient.agents.pop(name).close()
+                # Reopen without sources so the test depends on the stored index.
+                rag.pop("sources", None)
+        finally:
+            rag.pop("sources", None)
+            del rag["persist_dir"]
 
 
 @pytest.fixture

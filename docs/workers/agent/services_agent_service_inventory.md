@@ -34,8 +34,7 @@ Choose a model that supports tool calls:
 
 === "OpenAI"
 
-    Install `langchain-openai` on the worker host and set `OPENAI_API_KEY` in
-    the worker's environment.
+    Set `OPENAI_API_KEY` in the worker's environment.
 
     ```yaml title="agents/common.yaml"
     service: agent
@@ -54,8 +53,8 @@ agents that omit `llm`. See the
 Enable `rag` in a definition to search local runbooks on the worker. Relative
 source paths resolve from the worker's inventory directory. The worker stores
 each profile's Qdrant database separately under its runtime `rag/` directory.
-On first use after upgrading, the worker replaces the profile's legacy collection
-and rebuilds it from its configured sources.
+See [Configure The Agent Knowledge Base](../../clients/define_an_agent.md#configure-the-agent-knowledge-base)
+for embedding settings and steps to build a fresh collection.
 Set a distinct `name` in each definition to select its profile. Profile names
 must contain only ASCII letters, digits, hyphens, and underscores. Definitions
 loaded directly require a name in the call or in their contents.

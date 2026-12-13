@@ -46,8 +46,8 @@ except ImportError:
     BaseCallbackHandler = object
 
 try:
+    from langchain.embeddings import init_embeddings
     from langchain_community.document_loaders import DirectoryLoader, TextLoader
-    from langchain_community.embeddings import FastEmbedEmbeddings
     from langchain_qdrant import QdrantVectorStore
     from langchain_text_splitters import RecursiveCharacterTextSplitter
     from qdrant_client import QdrantClient
@@ -92,8 +92,7 @@ class AgentProgress(BaseCallbackHandler):
 # ------------------------------------------------------------------------------------------
 
 
-# Maps provider name → (module, class).  OpenRouter reuses ChatOpenAI with a
-# custom base_url, so no extra package is needed beyond langchain-openai.
+# Maps provider name to (module, class).
 _PROVIDER_MAP = {
     "openai": ("langchain_openai", "ChatOpenAI"),
     "anthropic": ("langchain_anthropic", "ChatAnthropic"),
@@ -524,15 +523,23 @@ def make_rag_tool(
         A tool that retrieves relevant passages with source labels.
 
     Raises:
-        ImportError: Optional RAG dependencies are unavailable.
+        ImportError: Optional RAG or embedding provider dependencies are unavailable.
+        ValueError: Embedding settings are missing or the provider is unsupported.
     """
     if not HAS_RAG_LIBS:
         raise ImportError(DEPENDENCY_ERROR)
     rag = AgentRAGConfig.model_validate(rag_cfg)
+    if rag.embeddings is None:
+        raise ValueError("rag.embeddings is required when RAG is enabled")
+    options = rag.embeddings.model_dump(exclude_unset=True)
+    provider = options.pop("provider").lower()
+    if provider == "openrouter":
+        provider = "openai"
+    embeddings = init_embeddings(provider=provider, **options)
+
     agent_key = sha256(f"{storage_dir}:{profile}".encode()).hexdigest()
     persist_dir = os.path.join(base_dir, rag.persist_dir or storage_dir, agent_key)
     collection = rag.collection
-    embeddings = FastEmbedEmbeddings(model_name=rag.embed_model)
     documents = []
     for source in rag.sources or []:
         path = Path(base_dir, source)
@@ -558,12 +565,6 @@ def make_rag_tool(
     os.makedirs(persist_dir, exist_ok=True)
     # Local Qdrant allows only one open client per database directory.
     with _rag_lock, closing(QdrantClient(path=persist_dir)) as qdrant:
-        if qdrant.collection_exists(collection) and isinstance(
-            qdrant.get_collection(collection).config.params.vectors,
-            VectorParams,
-        ):
-            # Legacy NorFab collections used unnamed vectors and flat payloads.
-            qdrant.delete_collection(collection)
         if not qdrant.collection_exists(collection):
             qdrant.create_collection(
                 collection,

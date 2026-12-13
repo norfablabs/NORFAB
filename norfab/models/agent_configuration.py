@@ -81,13 +81,21 @@ class AgentMCPConfig(BaseModel, extra="allow"):
     )
 
 
-class AgentRAGConfig(BaseModel, extra="allow"):
+class AgentEmbeddingsConfig(BaseModel, extra="allow"):
+    """Embedding provider settings independent of the chat model."""
+
+    provider: StrictStr = Field(description="Embedding provider")
+    model: StrictStr = Field(description="Embedding model name")
+    api_key: StrictStr = Field(None, description="Provider API key")
+    base_url: StrictStr = Field(None, description="Provider API base URL")
+
+
+class AgentRAGConfig(BaseModel, extra="forbid"):
     """RAG knowledge base configuration for an agent profile."""
 
     enabled: StrictBool = Field(False, description="Enable RAG knowledge base tool")
-    embed_model: StrictStr = Field(
-        "sentence-transformers/all-MiniLM-L6-v2",
-        description="fastembed-compatible embeddings model name",
+    embeddings: AgentEmbeddingsConfig = Field(
+        None, description="Embedding settings required when RAG is enabled"
     )
     collection: StrictStr = Field("norfab", description="Vector collection name")
     persist_dir: StrictStr = Field(
