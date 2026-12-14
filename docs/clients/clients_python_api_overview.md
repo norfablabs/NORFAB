@@ -2,7 +2,7 @@
 
 The NORFAB Python API provides a programmatic interface to interact with the NORFAB automation fabric. It is designed for developers who want to integrate NORFAB capabilities into their Python applications for advanced network automation and management tasks.
 
-NFAPI starts local brokers and workers with the multiprocessing `spawn` method. In Python scripts, guard fabric startup so child processes can import the script without starting another fabric.
+NFAPI uses the application's multiprocessing start method for local brokers and workers. If the application hasn't selected one, Python uses its platform default. When using `spawn` or `forkserver`, guard startup as shown below so child processes can import the script without starting another fabric.
 
 ```python
 from norfab.core.nfapi import NorFab

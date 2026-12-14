@@ -1,3 +1,9 @@
+# 0.26.12 (draft)
+
+## BUGS
+
+1. Fixed a startup regression in 0.26.11 that could cause broker timeouts in workflow runners. NFAPI again uses the application's multiprocessing start method for brokers and workers.
+
 # 0.26.11
 
 ## FEATURES
