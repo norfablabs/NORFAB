@@ -674,7 +674,7 @@ class NFPJobFuture:
 
     def __init__(
         self,
-        client: object,
+        client: "NFPClient",
         uuid: str,
         service: str,
         task: str,
@@ -690,6 +690,7 @@ class NFPJobFuture:
         self.timeout = timeout
         self.kwargs = kwargs or {}
         self.events_buffer = queue.Queue(maxsize=0)
+        self._done_lock = threading.Lock()
         self.done_event = threading.Event()
         self.final_job_snapshot = None
         self.input_request_ids = set()
@@ -708,8 +709,13 @@ class NFPJobFuture:
         return True
 
     def mark_done(self, job: dict | None = None) -> None:
-        self.final_job_snapshot = job
-        if not self.done_event.is_set():
+        with self._done_lock:
+            if self.done_event.is_set():
+                return
+            self.final_job_snapshot = job
+            # Callers keep their results and events; only active jobs need routing.
+            if self.client.job_futures.get(self.uuid) is self:
+                self.client.job_futures.pop(self.uuid, None)
             self.done_event.set()
             self.events_buffer.put(self.terminal_marker)
 
@@ -1250,13 +1256,14 @@ def dispatch_new_jobs(client) -> None:
         [JobStatus.NEW], limit=client.dispatch_batch_size
     ):
         juuid = job["uuid"]
-        if juuid not in client.job_futures:
+        future = client.job_futures.get(juuid)
+        if future is None:
             continue
 
         # Do not dispatch queued jobs whose deadline has already passed.
         if time.time() >= job["deadline"]:
             job = client.job_db.expire_job(juuid)
-            client.job_futures[juuid].mark_done(job)
+            future.mark_done(job)
             continue
 
         try:
@@ -1292,9 +1299,7 @@ def dispatch_new_jobs(client) -> None:
                 errors=[msg],
                 completed_ts=time.ctime(),
             )
-            future = client.job_futures.get(juuid)
-            if future:
-                future.mark_done(client.job_db.get_job(juuid))
+            future.mark_done(client.job_db.get_job(juuid))
 
 
 def poll_active_jobs(client) -> None:
@@ -1398,13 +1403,9 @@ def dispatcher(client) -> None:
             client.handle_file_request()
         except Exception as e:
             log.error(f"{client.name} - dispatcher error: {e}", exc_info=True)
-        has_active_jobs = any(
-            not future.done_event.is_set()
-            for future in list(client.job_futures.values())
-        )
         if not client.put_queue.empty():
             continue
-        client.dispatcher_event.wait(timeout=0.1 if has_active_jobs else 1)
+        client.dispatcher_event.wait(timeout=0.1 if client.job_futures else 1)
         client.dispatcher_event.clear()
 
     # An external exit event must also release the socket thread's blocking poll.
@@ -2574,7 +2575,7 @@ class NFPClient(object):
             self.wakeup_writer.send(b"\x00")
         except BlockingIOError:
             pass  # A pending notification will wake the socket thread.
-        for future in self.job_futures.values():
+        for future in list(self.job_futures.values()):
             future.mark_done(self.job_db.get_job(future.uuid))
         # Wait for background threads to exit before destroying the ZMQ context.
         # Without this, the dispatcher/receiver threads may still be executing

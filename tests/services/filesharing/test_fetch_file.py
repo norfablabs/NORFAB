@@ -170,11 +170,10 @@ class TestFetchFileBatch:
             cached.write_text(str(index), encoding="utf-8")
             urls.append(f"{prefix}/{name}")
         requested = urls + urls[:2]
-        before = set(nfclient.job_futures)
+        before = nfclient.job_db.jobs_stats()["total_jobs"]
         results = nfclient.fetch_file(requested, read=True)
-        jobs = [
-            nfclient.job_db.get_job(uuid) for uuid in set(nfclient.job_futures) - before
-        ]
+        created = nfclient.job_db.jobs_stats()["total_jobs"] - before
+        jobs = nfclient.job_db.fetch_jobs(last=created)
 
         assert [entry["content"] for entry in results] == [
             str(i) for i in range(101)
@@ -235,12 +234,12 @@ class TestFetchFileBatch:
         assert all(entry["error"] for index, entry in enumerate(results) if index != 1)
 
     def test_empty_and_invalid_inputs_submit_no_jobs(self, nfclient: NFPClient) -> None:
-        before = set(nfclient.job_futures)
+        before = nfclient.job_db.jobs_stats()["total_jobs"]
         assert nfclient.fetch_file([]) == []
         for invalid in [None, 1, ("nf://file.txt",), ["nf://file.txt", None]]:
             with pytest.raises(TypeError):
                 nfclient.fetch_file(invalid)
-        assert set(nfclient.job_futures) == before
+        assert nfclient.job_db.jobs_stats()["total_jobs"] == before
 
     def test_batch_raises_on_local_write_failure(
         self, nfclient: NFPClient, published_files: tuple[Path, str]
@@ -274,14 +273,11 @@ class TestFetchFileBatch:
         ]:
             for name in names:
                 (directory / name).write_text(name, encoding="utf-8")
-        before = set(nfclient.job_futures)
+        before = nfclient.job_db.jobs_stats()["total_jobs"]
         names = ["second", "first", "shared1", "shared2", "missing"]
         results = nfclient.fetch_file([f"{prefix}/{name}" for name in names], read=True)
-        jobs = [
-            nfclient.job_db.get_job(uuid)
-            for uuid in nfclient.job_futures
-            if uuid not in before
-        ]
+        created = nfclient.job_db.jobs_stats()["total_jobs"] - before
+        jobs = nfclient.job_db.fetch_jobs(last=created)[::-1]
         assert [entry["content"] for entry in results] == names[:-1] + [None]
         assert [entry["status"] for entry in results] == ["200"] * 4 + ["404"]
         assert sorted(jobs[0]["workers_dispatched"]) == [

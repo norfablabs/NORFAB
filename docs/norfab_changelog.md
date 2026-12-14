@@ -1,4 +1,10 @@
-# 0.26.12 (draft)
+# 0.26.13 (draft)
+
+## BUGS
+
+1. Fixed growing memory use in long-running clients that kept completed jobs and their events in memory. Job history remains available in the client database.
+
+# 0.26.12
 
 ## BUGS
 
