@@ -136,17 +136,21 @@ class TestRestconfOwnedMutation:
 
 class TestRestconfInlineRendering:
     def test_inline_rendering(self, nfclient: object) -> None:
-        result = nfclient.run_job(
-            "nornir",
-            "restconf_get",
-            workers="nornir-worker-1",
-            kwargs={
-                "FL": ["ceos-spine-1"],
-                "on_failed": True,
-                "url": "openconfig-interfaces:interfaces/interface=Loopback988",
-            },
-        )["nornir-worker-1"]
-        assert result["failed"] is True, "test requires an absent owned loopback"
+        for name in ("Loopback988", "Loopback991"):
+            url = f"openconfig-interfaces:interfaces/interface={name}"
+            result = nfclient.run_job(
+                "nornir",
+                "restconf_get",
+                workers="nornir-worker-1",
+                kwargs={"FL": ["ceos-spine-1"], "on_failed": True, "url": url},
+            )["nornir-worker-1"]
+            if result["failed"]:
+                assert (
+                    "404 Client Error" in result["result"]["ceos-spine-1"]["get"]
+                ), result
+                break
+        else:
+            pytest.fail("both reserved inline rendering loopbacks already exist")
         try:
             result = nfclient.run_job(
                 "nornir",
@@ -155,8 +159,9 @@ class TestRestconfInlineRendering:
                 kwargs={
                     "FL": ["ceos-spine-1"],
                     "on_failed": True,
-                    "url": "openconfig-interfaces:interfaces/interface=Loopback988/config",
-                    "data": '{"openconfig-interfaces:name": "Loopback988", "openconfig-interfaces:type": "iana-if-type:softwareLoopback", "openconfig-interfaces:description": "{{ host.name }}"}',
+                    "url": f"{url}/config",
+                    "data": '{"openconfig-interfaces:name": "%s", "openconfig-interfaces:type": "iana-if-type:softwareLoopback", "openconfig-interfaces:description": "{{ host.name }}"}'
+                    % name,
                 },
             )["nornir-worker-1"]
             assert result["failed"] is False, result
@@ -167,7 +172,7 @@ class TestRestconfInlineRendering:
                 kwargs={
                     "FL": ["ceos-spine-1"],
                     "on_failed": True,
-                    "url": "openconfig-interfaces:interfaces/interface=Loopback988/config/description",
+                    "url": f"{url}/config/description",
                 },
             )["nornir-worker-1"]
             assert result["failed"] is False, result
@@ -182,7 +187,7 @@ class TestRestconfInlineRendering:
                 kwargs={
                     "FL": ["ceos-spine-1"],
                     "on_failed": True,
-                    "url": "openconfig-interfaces:interfaces/interface=Loopback988",
+                    "url": url,
                 },
             )["nornir-worker-1"]
             assert result["failed"] is False, result

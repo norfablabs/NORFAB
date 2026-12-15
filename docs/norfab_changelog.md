@@ -3,6 +3,45 @@
 ## ENHANCEMENTS
 
 1. Netbox `design_deploy` templates can use `ip_offset(address, offset)` to shift an IPv4 or IPv6 address by a signed offset and optionally format the result with the input prefix length or netmask.
+2. Updated core, service, and client dependencies while retaining Python 3.11-3.14 support.
+
+    - `datamodel-code-generator 0.85.0 -> 0.112.0`
+    - `deepagents 0.7.30 -> 0.7.53`
+    - `deepdiff 9.1.0 -> 9.3.0`
+    - `diskcache 5.6.3 -> 5.6.4`
+    - `dnspython 2.8.0 -> 2.9.2`
+    - `fastapi 0.143.3 -> 0.168.1`
+    - `httpx 0.28.1 -> 0.29.0`
+    - `langchain 1.4.6 -> 1.7.0`
+    - `langchain-anthropic 1.7.6 -> 1.9.1`
+    - `langchain-core 1.6.12 -> 1.9.5`
+    - `langchain-ollama 1.1.0 -> 1.2.0`
+    - `langchain-openai 1.7.2 -> 1.8.10`
+    - `langchain-text-splitters 1.1.3 -> 1.2.0`
+    - `langgraph 1.2.16 -> 1.3.3`
+    - `langgraph-checkpoint-sqlite 3.1.2 -> 3.2.0`
+    - `lxml 6.1.3 -> 6.2.1`
+    - `markdown-it-py 4.2.0 -> 4.3.0`
+    - `mdutils 1.8.1 -> 1.9.0`
+    - `ncclient 0.7.0 -> 0.7.2`
+    - `nornir 3.6.0 -> 3.6.1`
+    - `nornir-netmiko 1.0.1 -> 1.1.0`
+    - `nornir-scrapli 2026.10.13 -> 2026.11.7`
+    - `ntc-templates 9.3.0 -> 9.4.1`
+    - `ollama 0.6.3 -> 0.6.5`
+    - `puresnmp 2.0.1 -> 2.0.2`
+    - `pydantic 2.14.1 -> 2.14.4`
+    - `pynetbox 7.8.0 -> 7.8.0, 7.9.0` (7.8.0 on Python 3.11, 7.9.0 on Python 3.12 and newer)
+    - `python-multipart 0.0.32 -> 0.0.34`
+    - `pyyaml 6.0.3 -> 6.0.5`
+    - `pyzmq 27.2.0 -> 27.3.0`
+    - `qdrant-client 1.19.1 -> 1.20.1`
+    - `robotframework 7.5 -> 7.5.1`
+    - `textfsm 2.1.0 -> 2.1.2`
+    - `tornado 6.5.10 -> 6.6.2`
+    - `ttp-templates 0.6.22 -> 0.6.24`
+    - `uvicorn 0.54.0 -> 0.57.0`
+    - `xmltodict 1.0.4 -> 1.1.1`
 
 ## BUGS
 
