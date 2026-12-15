@@ -17,6 +17,7 @@ from norfab.workers.netbox_worker.design_tasks import (
     ip_at,
     ip_host,
     ip_in_prefix,
+    ip_offset,
     isis_system_id,
     peer_ip,
     slugify,
@@ -97,6 +98,47 @@ class UnitTestsDesignTasks:
     def test_ip_at_rejects_conflicting_formats(self) -> None:
         with pytest.raises(ValueError, match="mutually exclusive"):
             ip_at("192.0.2.0/24", 2, True, True)
+
+    @pytest.mark.parametrize(
+        "address, offset, options, expected",
+        [
+            ("192.168.0.1", 100, {}, "192.168.0.101"),
+            ("192.168.0.1/24", 100, {}, "192.168.0.101"),
+            ("192.168.0.1", 256, {}, "192.168.1.1"),
+            ("192.168.0.1/24", 256, {"with_prefixlen": True}, "192.168.1.1/24"),
+            ("192.168.0.250/24", 10, {"with_prefixlen": True}, "192.168.1.4/24"),
+            (
+                "192.168.0.101/24",
+                -100,
+                {"with_mask": True},
+                "192.168.0.1 255.255.255.0",
+            ),
+            ("2001:db8::3/64", -2, {"with_prefixlen": True}, "2001:db8::1/64"),
+            ("2001:db8::3", 0, {}, "2001:db8::3"),
+        ],
+    )
+    def test_ip_offset(
+        self, address: str, offset: int, options: dict, expected: str
+    ) -> None:
+        assert ip_offset(address, offset, **options) == expected
+
+    @pytest.mark.parametrize(
+        "address, offset, options",
+        [
+            ("0.0.0.0", -1, {}),
+            ("255.255.255.255", 1, {}),
+            ("192.0.2.1", True, {}),
+            ("192.0.2.1", 1.5, {}),
+            ("192.0.2.1", 1, {"with_prefixlen": True}),
+            ("192.0.2.1", 1, {"with_mask": True}),
+            ("192.0.2.1/24", 1, {"with_prefixlen": True, "with_mask": True}),
+        ],
+    )
+    def test_ip_offset_rejects_invalid_input(
+        self, address: str, offset: Any, options: dict
+    ) -> None:
+        with pytest.raises(ValueError):
+            ip_offset(address, offset, **options)
 
     @pytest.mark.parametrize(
         "address, expected",
@@ -719,6 +761,7 @@ class TestDesignDeploy:
                 "cidr: {{ ip_at('192.0.2.0/24', 2, with_prefixlen=true) }}\n"
                 "mask: {{ ip_at('192.168.0.0/24', 2, with_mask=true) }}\n"
                 "ipv6_mask: {{ ip_at('2001:db8::/64', 2, with_mask=true) }}\n"
+                "shifted: {{ ip_offset('192.0.2.102/24', -100, with_prefixlen=true) }}\n"
                 "peer_30: {{ peer_ip('192.0.2.1/30') }}\n"
                 "peer_31: {{ peer_ip('192.0.2.1/31') }}\n"
                 "peer_127: {{ peer_ip('2001:db8::/127') }}\n"
@@ -730,6 +773,7 @@ class TestDesignDeploy:
                 "site: render-preview\nipv4: 192.0.2.2\nipv6: 2001:db8::2\n"
                 "cidr: 192.0.2.2/24\nmask: 192.168.0.2 255.255.255.0\n"
                 "ipv6_mask: 2001:db8::2 ffff:ffff:ffff:ffff::\n"
+                "shifted: 192.0.2.2/24\n"
                 "peer_30: 192.0.2.2\npeer_31: 192.0.2.0\npeer_127: 2001:db8::1\n"
                 "host_4: 192.0.2.3\nhost_6: 2001:db8::3\nbare_host: 192.0.2.3\n"
                 "isis_net: 49.0001.1921.6800.1002.00\nbinary_id: 0200.c0a8.0102",

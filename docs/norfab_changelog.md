@@ -1,4 +1,14 @@
-# 0.26.12 (draft)
+# 0.26.13 (draft)
+
+## ENHANCEMENTS
+
+1. Netbox `design_deploy` templates can use `ip_offset(address, offset)` to shift an IPv4 or IPv6 address by a signed offset and optionally format the result with the input prefix length or netmask.
+
+## BUGS
+
+1. NetBox VRF sync no longer adds devices to `resources_failed` when an interface is missing from NetBox. The missing interface is still reported as an error.
+
+# 0.26.12
 
 ## BUGS
 

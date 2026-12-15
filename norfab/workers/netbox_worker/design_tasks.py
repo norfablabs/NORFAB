@@ -64,6 +64,35 @@ def ip_at(
     return str(address)
 
 
+def ip_offset(
+    address: str, offset: int, with_prefixlen: bool = False, with_mask: bool = False
+) -> str:
+    """Shift an IPv4 or IPv6 address by a signed offset.
+
+    Args:
+        address: Starting address, optionally with a prefix length.
+        offset: Positive or negative integer to add to the address.
+        with_prefixlen: Append the input prefix length.
+        with_mask: Append the input netmask after a space.
+
+    Returns:
+        The shifted address in the requested format.
+    """
+    if with_prefixlen and with_mask:
+        raise ValueError("with_prefixlen and with_mask are mutually exclusive")
+    if type(offset) is not int:
+        raise ValueError(f"invalid IP offset {offset!r}")
+    if (with_prefixlen or with_mask) and not address.partition("/")[2].isdecimal():
+        raise ValueError("IP address formatting requires an explicit prefix length")
+    interface = ip_interface(address)
+    shifted = interface.ip + offset
+    if with_prefixlen:
+        return f"{shifted}/{interface.network.prefixlen}"
+    if with_mask:
+        return f"{shifted} {interface.netmask}"
+    return str(shifted)
+
+
 def isis_system_id(address: str, strategy: str = "zero_padded") -> str:
     """Encode a bare IPv4 address as a dotted IS-IS system ID."""
     octets = IPv4Address(address).packed
@@ -4644,6 +4673,7 @@ class NetboxDesignTasks:
                 environment.filters.update(filters)
                 environment.globals.update(
                     ip_at=ip_at,
+                    ip_offset=ip_offset,
                     ip_host=ip_host,
                     isis_system_id=isis_system_id,
                     ip_in_prefix=ip_in_prefix,

@@ -387,7 +387,6 @@ class NetboxVrfsTasks:
         for (device, interface), name in live_interfaces.items():
             current = interface_objects.get((device, interface))
             if current is None:
-                ret.resources_failed.append(device)
                 ret.errors.append(
                     f"interface '{device}:{interface}' not found in NetBox"
                 )
