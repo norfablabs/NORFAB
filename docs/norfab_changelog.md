@@ -1,4 +1,4 @@
-# 0.26.13 (draft)
+# 0.26.13
 
 ## ENHANCEMENTS
 
