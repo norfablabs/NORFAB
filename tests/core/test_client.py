@@ -373,7 +373,10 @@ class TestClientCompletionEvents:
             )
             result = future.result(timeout=15)
             job = nfclient.job_db.get_job(future.uuid)
+            assert job is not None
             assert job["status"] == JobStatus.COMPLETED
+            assert future.uuid not in nfclient.job_futures
+            assert future.result(timeout=1) == result == job["result_data"]
             assert result["dummy-worker-1"]["failed"] == (
                 task == "input_request_timeout_task"
             )
@@ -469,7 +472,12 @@ class TestClientCompletionEvents:
                 client.job_db.get_job(future.uuid)["created_at"]
                 == original["created_at"]
             )
-            result = client.job_futures[future.uuid].result(timeout=10)
+            # Recovery may finish before the client constructor returns.
+            recovered = client.job_futures.get(future.uuid)
+            if recovered is not None:
+                result = recovered.result(timeout=10)
+            else:
+                result = client.job_db.get_job(future.uuid)["result_data"]
             assert result["dummy-worker-1"]["failed"] is True
             assert "Client input timed out" in result["dummy-worker-1"]["messages"][0]
         finally:
@@ -1606,11 +1614,11 @@ class TestClientFileTransfer:
             thread.start()
             try:
                 url = f"http://127.0.0.1:{server.server_port}/config.txt"
-                before = set(client.job_futures)
+                before = client.job_db.jobs_stats()["total_jobs"]
                 results = client.fetch_file([f" {url} ", url + ".missing", url], read=True)
                 assert [r["status"] for r in results] == ["200", "500", "200"]
                 assert [r["content"] for r in results] == ["café", None, "café"]
-                assert set(client.job_futures) == before
+                assert client.job_db.jobs_stats()["total_jobs"] == before
                 reply = client.run_job(
                     "workflow",
                     "receive_file",
@@ -1859,14 +1867,13 @@ class TestClientFileTransfer:
         (root / "native-published.txt").write_text(
             "published chunks" * 20, encoding="utf-8"
         )
-        before = set(client.job_futures)
+        before = client.job_db.jobs_stats()["total_jobs"]
         result = client.fetch_file(
             "nf://native-published.txt", chunk_size=7, pipeline=3, read=True
         )
         assert result["content"] == "published chunks" * 20
-        jobs = [
-            client.job_db.get_job(uuid) for uuid in set(client.job_futures) - before
-        ]
+        created = client.job_db.jobs_stats()["total_jobs"] - before
+        jobs = client.job_db.fetch_jobs(last=created)
         assert sorted(job["task"] for job in jobs) == ["file_stat", "serve_file"]
         assert client.file_transfers == {}
 
@@ -1877,16 +1884,15 @@ class TestClientFileTransfer:
         (root / "mixed-published.txt").write_text("published", encoding="utf-8")
         source = tmp_path / "mixed-native.txt"
         source.write_text("native", encoding="utf-8")
-        before = set(client.job_futures)
+        before = client.job_db.jobs_stats()["total_jobs"]
         result = client.fetch_file(
             ["nf://mixed-published.txt", source.as_uri()],
             worker="filesharing-worker-1",
             read=True,
         )
         assert [entry["content"] for entry in result] == ["published", "native"]
-        jobs = [
-            client.job_db.get_job(uuid) for uuid in set(client.job_futures) - before
-        ]
+        created = client.job_db.jobs_stats()["total_jobs"] - before
+        jobs = client.job_db.fetch_jobs(last=created)
         assert sorted(job["task"] for job in jobs) == [
             "file_stat",
             "serve_file",
@@ -1999,11 +2005,11 @@ class TestClientFileTransfer:
             "size_bytes": len(content),
             "md5hash": hashlib.md5(content).hexdigest(),
         }
-        before = set(client.job_futures)
+        before = client.job_db.jobs_stats()["total_jobs"]
         assert client.file_stat(str(source)) == expected
         assert client.file_stat(source.as_uri()) == expected
         assert client.safe_path(source.as_uri()) == str(source)
-        assert set(client.job_futures) == before
+        assert client.job_db.jobs_stats()["total_jobs"] == before
         with pytest.raises(OSError):
             client.file_stat(str(tmp_path / "missing"))
         for url in ("nf://published.txt", "git://assets/file.txt", ""):

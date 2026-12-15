@@ -7,6 +7,7 @@
 ## BUGS
 
 1. NetBox VRF sync no longer adds devices to `resources_failed` when an interface is missing from NetBox. The missing interface is still reported as an error.
+2. Fixed growing memory use in long-running clients that retained completed jobs. Job history remains available in the client database.
 
 # 0.26.12
 

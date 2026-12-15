@@ -354,11 +354,10 @@ class TestResolveGitUrlBatch:
             f"git://{name}/b.txt",
             f"git://{name}-unknown/file",
         ]
-        before = set(nfclient.job_futures)
+        before = nfclient.job_db.jobs_stats()["total_jobs"]
         results = nfclient.fetch_file(urls, read=True)
-        jobs = [
-            nfclient.job_db.get_job(uuid) for uuid in set(nfclient.job_futures) - before
-        ]
+        created = nfclient.job_db.jobs_stats()["total_jobs"] - before
+        jobs = nfclient.job_db.fetch_jobs(last=created)
 
         assert [entry["content"] for entry in results] == [
             "first Git file",
@@ -459,15 +458,12 @@ class TestResolveGitUrlBatch:
         )[worker]
         assert response["failed"] is False, response
         try:
-            before = set(nfclient.job_futures)
+            before = nfclient.job_db.jobs_stats()["total_jobs"]
             results = nfclient.fetch_file(
                 [f"git://{name}/a.txt", f"git://{name}/b.txt"], read=True
             )
-            jobs = [
-                nfclient.job_db.get_job(uuid)
-                for uuid in nfclient.job_futures
-                if uuid not in before
-            ]
+            created = nfclient.job_db.jobs_stats()["total_jobs"] - before
+            jobs = nfclient.job_db.fetch_jobs(last=created)[::-1]
             transfers = [job for job in jobs if job["task"] == "serve_file"]
             assert [entry["content"] for entry in results] == [
                 "first Git file",
