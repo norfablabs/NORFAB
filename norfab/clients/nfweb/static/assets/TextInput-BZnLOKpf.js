@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-iVoFAvQ_.js";import{h as t,x as n}from"./api-BCB6NJeG.js";import{u as r}from"./get-option-by-label-aoEOlkQ6.js";var i=e(),a=t(e=>(0,i.jsx)(r,{component:`input`,...n([`Input`,`InputWrapper`,`TextInput`],null,e),__staticSelector:`TextInput`}));a.classes=r.classes,a.displayName=`@mantine/core/TextInput`;export{a as t};

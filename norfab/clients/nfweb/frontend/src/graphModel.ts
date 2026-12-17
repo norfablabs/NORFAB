@@ -1,5 +1,8 @@
 import type { ForceGraphMethods } from "react-force-graph-3d";
-import type { Health, TopologyLink, TopologyNode } from "./types";
+import type { Health, StatsMode, TopologyLink, TopologyNode, TopologyOrigin, TopologySnapshot } from "./types";
+
+export type NodeSizeMode = "fixed" | "connections" | "traffic";
+export type NodeCoordinates = { x: number; y: number; z: number };
 
 export const LAYER_LABELS: Record<string, string> = {
   topology: "Topology",
@@ -363,4 +366,114 @@ export function addParallelCurves(links: TopologyLink[]): RenderedTopologyLink[]
       rotation: peers.length === 1 ? 0 : (Math.PI * 2 * index) / peers.length,
     };
   });
+}
+
+interface GraphOptions {
+  topologySources: ReadonlySet<TopologyOrigin | "circuits">;
+  protocols: ReadonlySet<string>;
+  activeSearch: string;
+  health: Health | "all";
+  layoutRunning: boolean;
+  nodeSizeMode: NodeSizeMode;
+  statsMode: StatsMode;
+  positions: ReadonlyMap<string, NodeCoordinates>;
+}
+
+export function buildGraphData(
+  snapshot: TopologySnapshot | null,
+  options: GraphOptions,
+): { nodes: GraphNode[]; links: RenderedTopologyLink[] } {
+  const {
+    topologySources, protocols, activeSearch, health,
+    layoutRunning, nodeSizeMode, statsMode, positions,
+  } = options;
+  if (!snapshot) return { nodes: [], links: [] };
+  const query = activeSearch.trim().toLowerCase();
+  const allowedNodeIds = new Set(
+    snapshot.nodes.filter((node) => health === "all" || node.health === health).map((node) => node.id),
+  );
+  const links = snapshot.links.filter((link) => {
+    const isCircuit = Boolean(
+      link.attributes.cid ?? link.attributes.circuit_id ?? link.attributes.circuit_type,
+    );
+    const sourceVisible = link.origin.some((origin) => topologySources.has(origin));
+    const linkVisible =
+      link.layer === "bgp"
+        ? protocols.has("bgp")
+        : link.layer === "topology" &&
+          (sourceVisible || (isCircuit && topologySources.has("circuits")));
+    return (
+      linkVisible &&
+      allowedNodeIds.has(endpointId(link.source)) &&
+      allowedNodeIds.has(endpointId(link.target)) &&
+      (health === "all" || link.health === health)
+    );
+  });
+  const nodeStats = new Map<string, { connections: number; traffic: number }>();
+  links.forEach((link) => {
+    (["source", "target"] as const).forEach((side) => {
+      const nodeId = endpointId(link[side]);
+      const current = nodeStats.get(nodeId) ?? { connections: 0, traffic: 0 };
+      current.connections += 1;
+      current.traffic += trafficMetric(link, side) || numericMetric(link) * 1_000_000;
+      nodeStats.set(nodeId, current);
+    });
+  });
+  const nodes = snapshot.nodes
+    .filter((node) => allowedNodeIds.has(node.id))
+    .filter(
+      (node) =>
+        nodeStats.has(node.id) ||
+        (node.layers.includes("topology") &&
+          node.origin.some((origin) => topologySources.has(origin))) ||
+        (node.layers.includes("bgp") && protocols.has("bgp")),
+    )
+    .map((node) => {
+      const coordinates = positions.get(node.id);
+      const stats = nodeStats.get(node.id) ?? { connections: 0, traffic: 0 };
+      const displaySize =
+        nodeSizeMode === "connections"
+          ? 3 + Math.min(stats.connections, 15) * 1.5
+          : nodeSizeMode === "traffic"
+            ? 3 + Math.min(18, Math.log10(stats.traffic + 1) * 2)
+            : 5;
+      return {
+        ...node,
+        ...(coordinates ?? {}),
+        ...(!layoutRunning && coordinates
+          ? {
+              fx: coordinates.x,
+              fy: coordinates.y,
+              fz: coordinates.z,
+            }
+          : {}),
+        displaySize,
+        searchMatch: Boolean(query) && nodeMatchesSearch(node, query),
+      };
+    });
+  const renderedLinks: RenderedTopologyLink[] = addParallelCurves(links).map((link) => ({
+    ...link,
+    searchMatch: Boolean(query) && link.memberLinks.some((member) => linkMatchesSearch(member, query)),
+  }));
+  if (statsMode === "traffic") return { nodes, links: addTrafficLanes(renderedLinks) };
+  if (statsMode === "errors" || statsMode === "flaps") {
+    const metricNames =
+      statsMode === "errors" ? ["errors_in", "errors_out", "crc_errors"] : ["transitions"];
+    for (const link of renderedLinks) {
+      let maximum = -Infinity;
+      for (const member of link.memberLinks) {
+        for (const [key, value] of Object.entries(member.metrics)) {
+          if (!metricNames.some((name) => key.endsWith(name))) continue;
+          const number = Number(value);
+          if (Number.isFinite(number)) maximum = Math.max(maximum, number);
+        }
+      }
+      if (maximum === -Infinity) link.statsColor = "#475569";
+      else if (statsMode === "errors") link.statsColor = maximum > 0 ? "#ef4444" : "#22c55e";
+      else if (maximum > 100) link.statsColor = "#ef4444";
+      else if (maximum > 10) link.statsColor = "#facc15";
+      else link.statsColor = "#22c55e";
+    }
+  }
+  return { nodes, links: renderedLinks };
 }

@@ -131,13 +131,7 @@ class TopologyHistoryStore:
             if snapshot.devices != devices:
                 continue
             entries.extend(
-                TopologyLogEntry(
-                    id=f"{snapshot.snapshot_id}:event:{index}",
-                    snapshot_id=snapshot.snapshot_id,
-                    collected_at=snapshot.collected_at,
-                    kind="event",
-                    **event.model_dump(),
-                )
+                TopologyLogEntry.from_event(snapshot, index, event)
                 for index, event in enumerate(snapshot.events)
             )
             entries.extend(

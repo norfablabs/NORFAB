@@ -10,12 +10,9 @@ from norfab.clients.nfweb.runtime import _ShutdownSignals, _access_url, serve
 
 
 class TestNFWebRuntime:
-    def test_wildcard_bind_uses_local_ip_in_access_url(self) -> None:
-        with patch(
-            "norfab.clients.nfweb.runtime._local_ip_address",
-            return_value="192.168.10.25",
-        ):
-            assert _access_url("0.0.0.0", 9005) == "http://192.168.10.25:9005"
+    def test_wildcard_bind_opens_cli_compatible_loopback_url(self) -> None:
+        assert _access_url("0.0.0.0", 9005) == "http://127.0.0.1:9005"
+        assert _access_url("::", 9100) == "http://[::1]:9100"
 
     def test_specific_ipv6_bind_is_formatted_for_browser_url(self) -> None:
         assert _access_url("2001:db8::10", 9005) == "http://[2001:db8::10]:9005"
@@ -64,10 +61,6 @@ class TestNFWebRuntime:
             patch(
                 "norfab.clients.nfweb.runtime._ShutdownSignals",
                 return_value=shutdown_signals,
-            ),
-            patch(
-                "norfab.clients.nfweb.runtime._local_ip_address",
-                return_value="192.168.10.25",
             ),
         ):
             asyncio.run(serve("inventory.yaml"))

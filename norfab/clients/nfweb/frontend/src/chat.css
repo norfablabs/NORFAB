@@ -1,0 +1,86 @@
+.chat-thread {
+  height: 100%;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(100%, 920px);
+  margin-inline: auto;
+  padding: clamp(10px, 2vw, 24px);
+  gap: 16px;
+}
+
+.chat-log {
+  overflow: auto;
+  border-block: 1px solid var(--line-soft);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-empty {
+  justify-content: center;
+  min-height: 100%;
+  text-align: center;
+}
+
+.chat-empty svg {
+  color: var(--accent);
+}
+
+.chat-entry {
+  margin-bottom: 20px;
+}
+
+.chat-plain {
+  white-space: pre-wrap;
+}
+
+.chat-thread .chat-scroll {
+  position: absolute;
+  grid-row: 2;
+  bottom: 8px;
+  justify-self: center;
+}
+
+.chat-scroll:disabled {
+  display: none;
+}
+
+.chat-markdown {
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+.chat-markdown > :first-child {
+  margin-top: 0;
+}
+
+.chat-markdown a {
+  color: var(--accent);
+}
+
+.chat-markdown table {
+  border-collapse: collapse;
+}
+
+.chat-markdown :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+}
+
+.chat-markdown th,
+.chat-code-header {
+  background: var(--panel);
+}
+
+.chat-code-header {
+  padding: 4px 12px;
+}
+
+.chat-markdown pre {
+  margin-top: 0;
+  background: var(--mantine-color-dark-9);
+  padding: 12px;
+  overflow: auto;
+}

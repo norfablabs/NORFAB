@@ -1,0 +1,46 @@
+.dashboard {
+  padding: clamp(12px, 2vw, 28px);
+  font-size: 14px;
+}
+
+
+.widget-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+
+.widget-grid > section {
+  min-width: 0;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-dark-6);
+  padding: 16px;
+}
+
+.widget-grid h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.widget-grid h2 a {
+  margin-inline-start: auto;
+  font-size: 13px;
+}
+
+.widget-grid dl,
+.widget-grid dd {
+  margin: 0;
+}
+
+.widget-grid dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-block: 6px;
+}

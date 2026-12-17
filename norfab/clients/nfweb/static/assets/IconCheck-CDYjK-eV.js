@@ -1,0 +1,1 @@
+import{m as e}from"./index-CzLwogqB.js";function t(){return`development`}var n=e(`outline`,`check`,`Check`,[[`path`,{d:`M5 12l5 5l10 -10`,key:`svg-0`}]]);export{t as n,n as t};

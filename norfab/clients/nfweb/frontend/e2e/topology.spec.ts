@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route, type WebSocketRoute } from "@playwright/test";
+import { chromium, expect, test, type Page, type Route, type WebSocketRoute } from "@playwright/test";
 import type { Mesh, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from "three";
 
 type GraphTestWindow = Window & {
@@ -182,7 +182,7 @@ async function openMockedTopology(page: Page) {
       socket.send(JSON.stringify({ type: "snapshot", data: snapshot }));
     }, 25);
   });
-  await page.goto("/");
+  await page.goto("/#topology");
   await expect(page.getByText("2 nodes / 1 link", { exact: true })).toBeVisible();
 }
 
@@ -201,13 +201,13 @@ test("renders the topology shell, header history, and configured footer", async 
       fullPage: true,
     });
   }
-  const dashboards = page.getByRole("button", { name: "Dashboards" });
+  const network = page.getByRole("button", { name: "Network" });
   const topologyLink = page.getByRole("link", { name: "Topology" });
-  await expect(dashboards).toBeVisible();
+  await expect(network).toBeVisible();
   await expect(topologyLink).toBeVisible();
-  await dashboards.click();
+  await network.click();
   await expect(topologyLink).toBeHidden();
-  await dashboards.click();
+  await network.click();
   await expect(topologyLink).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Topology history controls" }),
@@ -526,11 +526,18 @@ test("selects a topology snapshot from the history dropdown", async ({ page }) =
 
   await page.getByRole("combobox", { name: "Topology snapshot" }).click();
   await page
-    .getByRole("option", { name: historyLabel(olderSnapshot.collected_at) })
+    .getByRole("option", { name: await page.evaluate(historyLabel, olderSnapshot.collected_at) })
     .click();
 
   await expect(page.getByText("1 node / 0 links", { exact: true })).toBeVisible();
   await expect(page.getByText("Historical", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Fabric Monitoring", exact: true }).click();
+  await expect(page).toHaveTitle("NORFAB NFWeb - Fabric Monitoring");
+  await page.getByRole("link", { name: "Topology", exact: true }).click();
+  await expect(page.getByText("Historical", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Return to live topology" }).click();
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 nodes / 1 link", { exact: true })).toBeVisible();
 });
 
 
@@ -612,5 +619,23 @@ test("frames disconnected groups and isolated nodes while preserving user zoom",
       await expect(page.getByRole("button", { name: "Recalculate layout" })).toBeVisible({ timeout: 15_000 });
     }
     await expect.poll(visibleNodes).toEqual({ count: 36, outside: [] });
+  }
+});
+
+
+test("keeps devices and links inspectable without WebGL", async ({ baseURL }) => {
+  const browser = await chromium.launch({ args: ["--disable-webgl"] });
+  try {
+    const page = await browser.newPage({ baseURL });
+    await openMockedTopology(page);
+    const list = page.locator(".topology-list");
+    await list.getByRole("button", { name: /^leaf-01 .*healthy/ }).click();
+    await expect(page.getByText("node details", { exact: true })).toBeVisible();
+    await list.getByRole("button", { name: /leaf-01 .*spine-01/ }).click();
+    await expect(page.getByText("link details", { exact: true })).toBeVisible();
+    await list.getByRole("button", { name: "Retry 3D" }).click();
+    await expect(list.getByText("Devices", { exact: true })).toBeVisible();
+  } finally {
+    await browser.close();
   }
 });

@@ -11,8 +11,6 @@ from pydantic import (
     StrictStr,
 )
 
-from norfab.core.agent import AgentProgress
-
 from ..common import ClientRunJobArgs
 
 log = logging.getLogger(__name__)
@@ -158,6 +156,8 @@ class AgentChat(BaseModel):
 
     @staticmethod
     def run(message: str, chat: ChatSession, **kwargs: object) -> str:
+        from norfab.core.agent import AgentProgress
+
         agent = current_agent.get()
         chat.set_footer(f"profile: {agent.profile} | thread: {agent.thread_id}")
         return agent.invoke(

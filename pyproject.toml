@@ -45,6 +45,8 @@ nssservice = [
 ]
 nfcli = [
     "picle==0.13.2",
+    "pywinpty==3.1.2; sys_platform == 'win32'",
+    "ptyprocess==0.7.0; sys_platform != 'win32'",
     "rich==15.0.0",
     "tabulate==0.10.0",
     "prompt_toolkit==3.0.53",
@@ -142,6 +144,8 @@ full = [
     "yangson==1.7.9",
     "ladybug==0.23.1",
     "picle==0.13.2",
+    "pywinpty==3.1.2; sys_platform == 'win32'",
+    "ptyprocess==0.7.0; sys_platform != 'win32'",
     "rich==15.0.0",
     "tabulate==0.10.0",
     "prompt_toolkit==3.0.53",

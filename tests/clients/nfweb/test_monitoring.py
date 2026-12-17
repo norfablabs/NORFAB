@@ -20,6 +20,7 @@ def make_client() -> Mock:
         process={
             "cpu_percent": 4.5,
             "memory_rss_mbyte": 96.0,
+            "threads": 4,
             "uptime_seconds": 120,
         },
         messaging={"sent": 12, "received": 18},
@@ -47,6 +48,7 @@ def make_client() -> Mock:
             "process": {
                 "cpu_percent": 8.5,
                 "memory_rss_mbyte": 48.0,
+                "threads": 4,
                 "uptime_seconds": 3600,
             },
             "messaging": {"sent": 30, "received": 25},
@@ -81,6 +83,7 @@ def make_client() -> Mock:
                 "process": {
                     "cpu_percent": 23.0,
                     "memory_rss_mbyte": 128.0,
+                    "threads": 4,
                     "uptime_seconds": 300,
                 },
                 "messaging": {"sent": 20, "received": 15},

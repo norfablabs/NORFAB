@@ -6,7 +6,7 @@ tags:
 
 # NORFAB Features
 
-*Last updated: 31 October 2026*
+*Last updated: 17 December 2026*
 
 NORFAB is a distributed automation fabric for operating network devices, network
 sources of truth, virtual labs, workflows, and AI-assisted tools through a common
@@ -27,7 +27,7 @@ NORFAB service tasks use the same brokered job model across these interfaces:
 | Interface | Support | Best suited to |
 |-----------|---------|----------------|
 | **NFCLI** | Interactive commands for supported service tasks, inventory, workers, jobs, and results | Operators, troubleshooting, and ad-hoc changes |
-| **NFWeb** | Generic browser client with runtime monitoring and live/historical 3D topology using native NORFAB access | Visual operations, observability, troubleshooting, reporting, and future web-based tools |
+| **NFWeb** | Browser client with runtime monitoring, live/historical 3D topology and optional NFCLI sessions | Visual operations, observability, troubleshooting, reporting, and future web-based tools |
 | **Python API** | Direct task submission, synchronous results, futures, events, and worker input | Applications, scripts, and custom integrations |
 | **REST API** | FastAPI-generated endpoints for tasks that declare REST exposure | OSS/BSS integration, portals, and language-neutral automation |
 | **MCP** | FastMCP-generated tools and task-authored prompts for tasks that declare MCP exposure | AI assistants and agentic automation |
@@ -49,6 +49,16 @@ packaged frontend, browser boundary, and application-specific services without
 requiring a FastAPI worker or a central web deployment. It is intended to grow into
 a collection of focused web applications for visual operations, observability,
 troubleshooting, reporting, and guided workflows.
+
+The **CLI** opens a token-protected Python NFCLI session on the active broker
+with the installed command tree and plugins. It requires loopback transport.
+
+[**AI Chat**](clients/clients_nfweb_overview.md#ai-chat) supports multi-turn conversations
+with all configured client agent profiles and displays tool activity. It requires loopback access.
+
+The **Dashboard** summarizes broker resources, workers by service and local job outcomes.
+The **Fabric tree** shows the local client, connected broker and workers.
+Selecting a worker opens its runtime metrics and recent job summary.
 
 The **runtime monitoring dashboard** uses the shared, versioned Pydantic monitoring
 schema and in-memory counters for broker, client, and worker health; CPU and
@@ -101,8 +111,8 @@ searchable, sortable inspector tables.
 The local runtime supports graceful Ctrl+C
 shutdown with a second-interrupt forced-exit fallback. **Topology use cases:**
 weather-map dashboards, topology exploration, current-state windows, incident
-timelines, and intended-versus-observed context. **Current limitations:** NFWeb has
-no authentication, request-origin validation, or TLS, and both applications are polling-based.
+timelines, and intended-versus-observed context. **Current limitations:** CLI authentication does not
+cover the dashboard, Monitoring or Topology. NFWeb has no built-in TLS.
 Restrict remote access to trusted administrative networks. Unknown telemetry is
 not inferred and monitoring does not capture message payloads.
 [NFWeb client details](clients/clients_nfweb_overview.md) ·

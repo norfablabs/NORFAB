@@ -1,86 +1,49 @@
-import { NavLink, ScrollArea, Stack, Text } from "@mantine/core";
-import {
-  IconHeartbeat,
-  IconLayoutDashboard,
-  IconTopologyStar3,
-} from "@tabler/icons-react";
+import { NavLink, Stack } from "@mantine/core";
+import { IconMessage, IconListDetails, IconHeartbeat, IconTerminal2, IconTopologyStar3 } from "@tabler/icons-react";
 
-const NAVIGATION = [
-  {
-    id: "dashboards",
-    label: "Dashboards",
-    icon: IconLayoutDashboard,
-    items: [
-      {
-        id: "monitoring",
-        label: "Monitoring",
-        href: "#monitoring",
-        icon: IconHeartbeat,
-      },
-      {
-        id: "topology",
-        label: "Topology",
-        href: "#topology",
-        icon: IconTopologyStar3,
-      },
-    ],
-  },
-] as const;
-
-export type NavigationSection = (typeof NAVIGATION)[number]["id"];
-export type ApplicationView = "monitoring" | "topology";
-
-interface ApplicationNavigationProps {
-  open: NavigationSection | null;
-  active: ApplicationView;
-  onToggle: (section: NavigationSection | null) => void;
-}
+export const pages = [
+  { id: "chat", label: "Agents", icon: IconMessage, group: "AI" },
+  { id: "topology", label: "Topology", icon: IconTopologyStar3, group: "Network" },
+  { id: "monitoring", label: "Fabric Monitoring", icon: IconHeartbeat, group: "NorFab" },
+  { id: "jobs", label: "Jobs", icon: IconListDetails, group: "NorFab" },
+  { id: "cli", label: "NFCLI", icon: IconTerminal2, group: "NorFab" },
+];
 
 export default function ApplicationNavigation({
-  open,
   active,
-  onToggle,
-}: ApplicationNavigationProps) {
+  onNavigate,
+}: {
+  active: string;
+  onNavigate: () => void;
+}) {
   return (
     <aside id="application-navigation" className="control-panel" aria-label="NFWeb applications">
-      <ScrollArea h="100%" type="auto" scrollbarSize={6}>
-        <Text className="navigation-heading" fw={600} size="sm" mb="sm" px="sm">
-          Applications
-        </Text>
-        <Stack className="sidebar-navigation" gap={4}>
-          {NAVIGATION.map((section) => {
-            const SectionIcon = section.icon;
-            return (
-              <NavLink
-                className="navigation-link"
-                component="button"
-                key={section.id}
-                label={section.label}
-                leftSection={<SectionIcon size={18} />}
-                opened={open === section.id}
-                onChange={(opened) => onToggle(opened ? section.id : null)}
-                variant="light"
-              >
-                {section.items.map((item) => {
-                  const ItemIcon = item.icon;
-                  return (
-                    <NavLink
-                      className="navigation-child-link"
-                      component="a"
-                      href={item.href}
-                      key={item.href}
-                      label={item.label}
-                      leftSection={<ItemIcon size={16} />}
-                      active={active === item.id}
-                      variant="light"
-                    />
-                  );
-                })}
-              </NavLink>
-            );
-          })}
-        </Stack>
-      </ScrollArea>
+      <Stack gap="sm">
+        {["AI", "Network", "NorFab"].map((group) => (
+          <NavLink
+            key={group}
+            component="button"
+            label={group}
+            defaultOpened
+            className="navigation-link"
+          >
+            {pages
+              .filter((page) => page.group === group)
+              .map(({ id, label, icon: Icon }) => (
+                <NavLink
+                  key={id}
+                  href={`#${id}`}
+                  label={label}
+                  leftSection={<Icon size={17} />}
+                  active={id === active}
+                  aria-current={id === active ? "page" : undefined}
+                  onClick={onNavigate}
+                  variant="light"
+                />
+              ))}
+          </NavLink>
+        ))}
+      </Stack>
     </aside>
   );
 }

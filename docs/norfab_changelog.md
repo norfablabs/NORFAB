@@ -1,3 +1,21 @@
+# 0.26.14
+
+## FEATURES
+
+1. NFWeb adds a dashboard for broker resources, workers and local job statistics.
+2. NFWeb adds [NFCLI](clients/clients_nfweb_overview.md#nfcli) with a separate client per tab.
+3. NFWeb adds a [Jobs page](clients/clients_nfweb_overview.md#jobs) to filter worker jobs and inspect JSON results.
+4. NFWeb adds [AI Chat](clients/clients_nfweb_overview.md#ai-chat) with all configured client agent profiles, live tool activity, Markdown tables and copyable code blocks.
+
+## ENHANCEMENTS
+
+1. Network Topology adds a collapsible inspector and a device and link list when 3D rendering is unavailable.
+2. NFCLI starts faster by loading client agent dependencies when agent chat is used.
+
+## CHANGES
+
+1. NFWeb groups Fabric Monitoring, Jobs and NFCLI under NorFab and opens a loopback URL by default.
+
 # 0.26.13
 
 ## ENHANCEMENTS
@@ -42,6 +60,7 @@
     - `ttp-templates 0.6.22 -> 0.6.24`
     - `uvicorn 0.54.0 -> 0.57.0`
     - `xmltodict 1.0.4 -> 1.1.1`
+
 
 ## BUGS
 

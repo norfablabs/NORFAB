@@ -1,6 +1,17 @@
 name: NFWEB_SCALE_057
 initial_prompt: nornir@{base_prompt}>
 commands:
+  show configuration | display inheritance | display set | match "protocols bgp group":
+    output: |-
+      set protocols bgp group AGG-RR local-as 65057
+      set protocols bgp group TRANSIT-1 local-as 65057
+      set protocols bgp group TRANSIT-2 local-as 65057
+      set protocols bgp group TRANSIT-3 local-as 65057
+      set protocols bgp group TRANSIT-4 local-as 65057
+      set protocols bgp group TRANSIT-5 local-as 65057
+      set protocols bgp group TRANSIT-6 local-as 65057
+      set protocols bgp group TRANSIT-7 local-as 65057
+      set protocols bgp group TRANSIT-8 local-as 65057
   show lldp neighbors detail | display json:
     output: |-
       {

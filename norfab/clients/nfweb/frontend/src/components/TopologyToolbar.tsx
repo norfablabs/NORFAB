@@ -27,7 +27,7 @@ import {
   IconTopologyStar3,
   IconX,
 } from "@tabler/icons-react";
-import { HEALTH_COLORS } from "../graphModel";
+import { HEALTH_COLORS, type NodeSizeMode } from "../graphModel";
 import type {
   DeviceOption,
   Health,
@@ -36,7 +36,7 @@ import type {
 } from "../types";
 import Timeline from "./Timeline";
 
-export type NodeSizeMode = "fixed" | "connections" | "traffic";
+export type { NodeSizeMode } from "../graphModel";
 
 const TOPOLOGY_OPTIONS = [
   { value: "netbox", label: "NetBox" },

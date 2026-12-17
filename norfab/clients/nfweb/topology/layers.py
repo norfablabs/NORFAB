@@ -280,6 +280,18 @@ def _string(value: Any) -> str:
     return "" if value is None else str(value)
 
 
+def _inventory_records(records: Any) -> Iterable[tuple[str | None, Mapping[str, Any]]]:
+    items = (
+        records.items()
+        if isinstance(records, Mapping)
+        else ((None, item) for item in records or [])
+    )
+    for key, value in items:
+        record = _as_dict(value)
+        if isinstance(record, Mapping):
+            yield key, record
+
+
 class InventoryLayer:
     """Seed topology from the selected hosts' running Nornir inventory."""
 
@@ -306,14 +318,13 @@ class InventoryLayer:
         payloads, errors = _worker_payloads(result, self.name)
         patch.errors.extend(errors)
 
-        inventories: list[Mapping[str, Any]] = []
+        inventory_hosts: list[tuple[str, Mapping[str, Any]]] = []
         for payload in payloads:
             if not isinstance(payload, Mapping):
                 continue
             hosts = payload.get("hosts") or {}
             if not isinstance(hosts, Mapping):
                 continue
-            inventories.append(hosts)
             for raw_name, raw_host in hosts.items():
                 host = _as_dict(raw_host)
                 if not isinstance(host, Mapping):
@@ -321,6 +332,7 @@ class InventoryLayer:
                 name = _known_device(str(raw_name), context.devices)
                 data = _as_dict(host.get("data"))
                 data = data if isinstance(data, Mapping) else {}
+                inventory_hosts.append((name, data))
                 attributes = {
                     key: host[key]
                     for key in ("hostname", "platform", "groups")
@@ -377,229 +389,142 @@ class InventoryLayer:
                         set(known_addresses)
                     )
 
-        for hosts in inventories:
-            for raw_name, raw_host in hosts.items():
-                host = _as_dict(raw_host)
-                if not isinstance(host, Mapping):
-                    continue
-                name = _known_device(str(raw_name), context.devices)
-                data = _as_dict(host.get("data"))
-                data = data if isinstance(data, Mapping) else {}
-                connections = (
-                    data.get("connections") or []
-                    if context.config.layers.topology
-                    else []
-                )
-                connection_items = (
-                    connections.items()
-                    if isinstance(connections, Mapping)
-                    else ((None, item) for item in connections)
-                )
-                for local_interface, raw_link in connection_items:
-                    link = _as_dict(raw_link)
-                    if not isinstance(link, Mapping):
-                        continue
-                    source = _known_device(
-                        _string(link.get("source") or name), context.devices
-                    )
-                    target = _known_device(
-                        _string(
-                            link.get("target")
-                            or link.get("remote_device")
-                            or link.get("provider")
-                        ),
-                        context.devices,
-                    )
-                    if not source or not target:
-                        continue
-                    source_interface = _string(
-                        link.get("source_interface")
-                        or link.get("src_iface")
-                        or local_interface
-                    )
-                    target_interface = _string(
-                        link.get("target_interface")
-                        or link.get("dst_iface")
-                        or link.get("remote_interface")
-                    )
-                    cable = _as_dict(link.get("cable"))
-                    cable = cable if isinstance(cable, Mapping) else {}
-                    patch.links.append(
-                        TopologyLink(
-                            id=_link_id(
-                                self.name,
-                                source,
-                                target,
-                                source_interface,
-                                target_interface,
-                            ),
-                            source=source,
-                            target=target,
-                            layer=self.name,
-                            health=_health_from_state(
-                                link.get("status") or cable.get("status")
-                            ),
-                            origin=["nornir"],
-                            attributes={
-                                key: value
-                                for key, value in link.items()
-                                if key
-                                not in {
-                                    "source",
-                                    "target",
-                                    "source_interface",
-                                    "target_interface",
-                                    "src_iface",
-                                    "dst_iface",
-                                }
-                            }
-                            | {
-                                "source_interface": source_interface,
-                                "target_interface": target_interface,
-                            },
+        # Resolve peers after indexing addresses from every worker.
+        for name, data in inventory_hosts:
+            if context.config.layers.topology:
+                for field in ("connections", "circuits"):
+                    for key, record in _inventory_records(data.get(field)):
+                        link = self._physical_link(
+                            name, field, key, record, context.devices
                         )
-                    )
-                circuits = (
-                    data.get("circuits") or [] if context.config.layers.topology else []
-                )
-                circuit_items = (
-                    circuits.items()
-                    if isinstance(circuits, Mapping)
-                    else ((None, item) for item in circuits)
-                )
-                for circuit_id, raw_circuit in circuit_items:
-                    circuit = _as_dict(raw_circuit)
-                    if not isinstance(circuit, Mapping):
-                        continue
-                    source = _known_device(
-                        _string(circuit.get("source") or name), context.devices
-                    )
-                    target = _known_device(
-                        _string(
-                            circuit.get("target")
-                            or circuit.get("remote_device")
-                            or circuit.get("provider_network")
-                            or circuit.get("provider")
-                        ),
-                        context.devices,
-                    )
-                    if not source or not target:
-                        continue
-                    source_interface = _string(
-                        circuit.get("source_interface")
-                        or circuit.get("src_iface")
-                        or circuit.get("interface")
-                    )
-                    target_interface = _string(
-                        circuit.get("target_interface")
-                        or circuit.get("dst_iface")
-                        or circuit.get("remote_interface")
-                    )
-                    patch.links.append(
-                        TopologyLink(
-                            id=_link_id(
-                                self.name,
-                                source,
-                                target,
-                                source_interface,
-                                target_interface,
-                            ),
-                            source=source,
-                            target=target,
-                            layer=self.name,
-                            health=_health_from_state(circuit.get("status")),
-                            origin=["nornir"],
-                            attributes={
-                                key: value
-                                for key, value in circuit.items()
-                                if key
-                                not in {
-                                    "source",
-                                    "target",
-                                    "source_interface",
-                                    "target_interface",
-                                    "src_iface",
-                                    "dst_iface",
-                                }
-                            }
-                            | {
-                                "cid": circuit.get("cid") or circuit_id,
-                                "source_interface": source_interface,
-                                "target_interface": target_interface,
-                            },
-                        )
-                    )
-                if not context.config.layers.bgp:
-                    continue
-                peerings = data.get("bgp_peerings") or []
-                peering_items = (
-                    peerings.items()
-                    if isinstance(peerings, Mapping)
-                    else ((None, item) for item in peerings)
-                )
-                for peering_name, raw_peer in peering_items:
-                    peer = _as_dict(raw_peer)
-                    if not isinstance(peer, Mapping):
-                        continue
-                    local_address = _as_dict(peer.get("local_address"))
-                    if isinstance(local_address, Mapping):
-                        local_address = local_address.get("address")
-                    remote_address = _as_dict(peer.get("remote_address"))
-                    if isinstance(remote_address, Mapping):
-                        remote_address = remote_address.get("address")
-                    local_ip = _string(local_address).split("/", 1)[0]
-                    remote_ip = _string(remote_address).split("/", 1)[0]
-                    if not remote_ip:
-                        continue
-                    remote = context.ip_to_device.get(remote_ip, remote_ip)
-                    peer_group = _as_dict(peer.get("peer_group"))
-                    if isinstance(peer_group, Mapping):
-                        peer_group = peer_group.get("name") or peer_group.get("display")
-                    label = (
-                        remote
-                        if remote != remote_ip
-                        else (
-                            f"{peer_group} ({remote_ip})" if peer_group else remote_ip
-                        )
-                    )
-                    health = _health_from_state(peer.get("state"))
-                    patch.nodes.append(
-                        TopologyNode(
-                            id=remote,
-                            label=label,
-                            health=health,
-                            layers=["bgp"],
-                            origin=["nornir"],
-                            attributes={"ip": remote_ip},
-                        )
-                    )
-                    patch.links.append(
-                        TopologyLink(
-                            id=_link_id("bgp", local_ip or name, remote_ip),
-                            source=name,
-                            target=remote,
-                            layer="bgp",
-                            health=health,
-                            origin=["nornir"],
-                            attributes={
-                                key: peer[key]
-                                for key in (
-                                    "description",
-                                    "local_as",
-                                    "remote_as",
-                                    "state",
-                                )
-                                if peer.get(key) is not None
-                            }
-                            | {
-                                "name": peer.get("name") or peering_name,
-                                "peer_group": peer_group,
-                                "local_address": local_ip,
-                                "remote_address": remote_ip,
-                            },
-                        )
-                    )
+                        if link:
+                            patch.links.append(link)
+            if context.config.layers.bgp:
+                self._add_peerings(name, data, context, patch)
         return patch
+
+    def _physical_link(
+        self,
+        name: str,
+        field: str,
+        key: str | None,
+        record: Mapping[str, Any],
+        devices: list[str],
+    ) -> TopologyLink | None:
+        source = _known_device(_string(record.get("source") or name), devices)
+        remote = record.get("target") or record.get("remote_device")
+        status = record.get("status")
+        attributes = {
+            key: value
+            for key, value in record.items()
+            if key
+            not in {
+                "source",
+                "target",
+                "source_interface",
+                "target_interface",
+                "src_iface",
+                "dst_iface",
+            }
+        }
+        if field == "circuits":
+            remote = remote or record.get("provider_network")
+            local_interface = record.get("interface")
+            attributes["cid"] = record.get("cid") or key
+        else:
+            local_interface = key
+            cable = _as_dict(record.get("cable"))
+            if isinstance(cable, Mapping):
+                status = status or cable.get("status")
+
+        target = _known_device(_string(remote or record.get("provider")), devices)
+        if not source or not target:
+            return None
+        source_interface = _string(
+            record.get("source_interface") or record.get("src_iface") or local_interface
+        )
+        target_interface = _string(
+            record.get("target_interface")
+            or record.get("dst_iface")
+            or record.get("remote_interface")
+        )
+        attributes.update(
+            source_interface=source_interface, target_interface=target_interface
+        )
+        return TopologyLink(
+            id=_link_id(self.name, source, target, source_interface, target_interface),
+            source=source,
+            target=target,
+            layer=self.name,
+            health=_health_from_state(status),
+            origin=["nornir"],
+            attributes=attributes,
+        )
+
+    @staticmethod
+    def _add_peerings(
+        name: str,
+        data: Mapping[str, Any],
+        context: CollectionContext,
+        patch: LayerPatch,
+    ) -> None:
+        for peering_name, peer in _inventory_records(data.get("bgp_peerings")):
+            local_address = _as_dict(peer.get("local_address"))
+            if isinstance(local_address, Mapping):
+                local_address = local_address.get("address")
+            remote_address = _as_dict(peer.get("remote_address"))
+            if isinstance(remote_address, Mapping):
+                remote_address = remote_address.get("address")
+            local_ip = _string(local_address).split("/", 1)[0]
+            remote_ip = _string(remote_address).split("/", 1)[0]
+            if not remote_ip:
+                continue
+            remote = context.ip_to_device.get(remote_ip, remote_ip)
+            peer_group = _as_dict(peer.get("peer_group"))
+            if isinstance(peer_group, Mapping):
+                peer_group = peer_group.get("name") or peer_group.get("display")
+            label = (
+                remote
+                if remote != remote_ip
+                else (f"{peer_group} ({remote_ip})" if peer_group else remote_ip)
+            )
+            health = _health_from_state(peer.get("state"))
+            patch.nodes.append(
+                TopologyNode(
+                    id=remote,
+                    label=label,
+                    health=health,
+                    layers=["bgp"],
+                    origin=["nornir"],
+                    attributes={"ip": remote_ip},
+                )
+            )
+            patch.links.append(
+                TopologyLink(
+                    id=_link_id("bgp", local_ip or name, remote_ip),
+                    source=name,
+                    target=remote,
+                    layer="bgp",
+                    health=health,
+                    origin=["nornir"],
+                    attributes={
+                        key: peer[key]
+                        for key in (
+                            "description",
+                            "local_as",
+                            "remote_as",
+                            "state",
+                        )
+                        if peer.get(key) is not None
+                    }
+                    | {
+                        "name": peer.get("name") or peering_name,
+                        "peer_group": peer_group,
+                        "local_address": local_ip,
+                        "remote_address": remote_ip,
+                    },
+                )
+            )
 
 
 class NetBoxTopologyLayer:

@@ -51,10 +51,11 @@ topology application around a Nornir-first source model.
   2D/3D selector is provided.
 - The browser API exposes focused topology operations, never a generic NORFAB
   service/task passthrough.
-- NFWeb retains its current remotely reachable listener and permissive origin
-  policy. Deployments must restrict access to trusted networks or use a secured
-  reverse proxy because NFWeb has no built-in authentication, authorization, or
-  TLS.
+- Monitoring and Topology retain their remotely reachable listener and permissive
+  origin policy. The [optional CLI](adr_nfweb_browser_terminal_application.md)
+  requires a token, matching origin and loopback transport. Limit dashboard access
+  to trusted networks or use a secured reverse proxy. The dashboard has no
+  built-in authentication or TLS.
 
 Topology is one NFWeb application, not the boundary of the web client. Future
 applications own their configuration, routes, state, collection, persistence, and

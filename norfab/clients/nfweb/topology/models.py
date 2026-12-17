@@ -96,6 +96,18 @@ class TopologyLogEntry(BaseModel):
     timestamp: str | None = None
     resource: str | list[str] | None = None
 
+    @classmethod
+    def from_event(
+        cls, snapshot: "TopologySnapshot", index: int, event: TopologyCollectionEvent
+    ) -> "TopologyLogEntry":
+        return cls(
+            id=f"{snapshot.snapshot_id}:event:{index}",
+            snapshot_id=snapshot.snapshot_id,
+            collected_at=snapshot.collected_at,
+            kind="event",
+            **event.model_dump(),
+        )
+
 
 class TopologyHistoryEntry(BaseModel):
     """One retained topology snapshot listed in the browser timeline."""

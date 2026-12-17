@@ -4,6 +4,7 @@ import {
   attractNodesToCenter,
   addParallelCurves,
   addTrafficLanes,
+  buildGraphData,
   directionalTraffic,
   endpointId,
   HEALTH_COLORS,
@@ -32,6 +33,43 @@ function link(
 }
 
 describe("topology graph helpers", () => {
+  it.each([
+    ["errors", {}, "#475569"],
+    ["errors", { target_errors_in: 0 }, "#22c55e"],
+    ["errors", { source_crc_errors: 1 }, "#ef4444"],
+    ["flaps", { target_transitions: 10 }, "#22c55e"],
+    ["flaps", { target_transitions: 11 }, "#facc15"],
+    ["flaps", { source_transitions: 100 }, "#facc15"],
+    ["flaps", { source_transitions: 101 }, "#ef4444"],
+  ] as const)("colors bundled %s metrics %j", (statsMode, metrics, color) => {
+    const graph = buildGraphData({
+      snapshot_id: "sample",
+      collected_at: "2026-08-31T10:00:00Z",
+      duration_ms: 1,
+      status: "complete",
+      devices: ["a", "b"],
+      layers: ["topology"],
+      nodes: ["a", "b"].map((id) => ({
+        id, label: id, layers: ["topology"], origin: ["live-lldp"],
+        health: "healthy", attributes: {},
+      })),
+      links: [link("one", "a", "b", metrics), link("two", "b", "a", { source_transitions: 0 })],
+      errors: [],
+      events: [],
+    }, {
+      topologySources: new Set(["live-lldp"]),
+      protocols: new Set(),
+      activeSearch: "",
+      health: "all",
+      layoutRunning: false,
+      nodeSizeMode: "fixed",
+      statsMode,
+      positions: new Map(),
+    });
+
+    expect(graph.links).toMatchObject([{ memberCount: 2, statsColor: color }]);
+  });
+
   it("gently pulls disconnected nodes toward the center in all three dimensions", () => {
     const nodes = [
       { id: "a", label: "A", health: "healthy" as const, layers: [], origin: [], attributes: {}, x: 1000, y: -500, z: 250, vx: 1, vy: 2, vz: 3 },
@@ -205,5 +243,43 @@ describe("topology graph helpers", () => {
     expect(addTrafficLanes([bgp])).toEqual([
       { ...bgp, statsColor: "#475569" },
     ]);
+  });
+
+  it("keeps a topology link neutral when it has no traffic metrics", () => {
+    const [topologyLink] = addParallelCurves([
+      link("lldp:1", "spine-1", "spine-2", { source_errors_in: 12 }),
+    ]);
+
+    expect(addTrafficLanes([topologyLink])).toEqual([
+      { ...topologyLink, statsColor: "#475569" },
+    ]);
+  });
+
+  it.each([
+    [49, "#38d9c4"],
+    [50, "#f6c453"],
+    [79, "#f6c453"],
+    [80, "#ff5c7a"],
+  ])("uses the traffic color for %i percent utilization", (utilization, color) => {
+    const [topologyLink] = addParallelCurves([
+      link("lldp:1", "spine-1", "spine-2", {
+        source_output_utilization: utilization,
+      }),
+    ]);
+
+    const [forward, reverse] = addTrafficLanes([topologyLink]);
+    expect(forward).toMatchObject({
+      trafficLane: "forward",
+      trafficRateBps: 0,
+      trafficUtilization: utilization,
+      trafficColor: color,
+    });
+    expect(reverse).toMatchObject({
+      trafficLane: "reverse",
+      trafficUtilization: 0,
+      visualOnly: true,
+    });
+    expect(forward.selectionLink).toBe(topologyLink);
+    expect(reverse.selectionLink).toBe(topologyLink);
   });
 });

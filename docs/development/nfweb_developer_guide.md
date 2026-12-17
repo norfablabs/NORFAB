@@ -25,8 +25,7 @@ For a new development session:
 2. Read the
    [NFWeb architecture decision](adr/adr_web_ui_topology_architecture.md) for accepted
    product and security boundaries. When planning terminal work, also read the
-   proposed
-   [browser-native terminal decision](adr/adr_nfweb_browser_terminal_application.md).
+   [terminal design record](adr/adr_nfweb_browser_terminal_application.md).
 3. Read the user-facing [NFWeb overview](../clients/clients_nfweb_overview.md),
    [monitoring dashboard guide](../clients/clients_nfweb_monitoring.md), and
    [topology application guide](../clients/clients_nfweb_topology.md).
@@ -52,8 +51,9 @@ explicitly replaces them:
 - The browser API exposes focused application operations. It must not expose a
   generic `service`, `task`, and `kwargs` job-execution endpoint.
 - The listener binds to `0.0.0.0` by default and accepts reachable remote clients.
-  It has no built-in authentication, authorization, or TLS.
-- Browser HTTP routes and WebSocket upgrades currently accept every origin.
+  Monitoring and Topology accept all origins without authentication.
+- Chat and CLI sessions require a matching browser origin and a loopback
+  connection. Never forward browser input to a system command interpreter.
 - Production requires Python only. Node.js is a frontend development and release
   build tool.
 - Frontend dependencies are pinned and bundled. Do not add runtime CDN assets.
@@ -101,7 +101,7 @@ norfab/clients/nfweb/
 |   |-- vite.config.ts        Development proxy and static build destination
 |   `-- src/
 |       |-- main.tsx          React entry point
-|       |-- App.tsx           Shared shell, view selection, topology composition
+|       |-- App.tsx           Shared shell and hash navigation
 |       |-- TopologyGraph.tsx Lazy-loaded Vasturiano/Three.js graph
 |       |-- api.ts            Typed HTTP and WebSocket client
 |       |-- graphModel.ts     Graph identities, styling, and curve helpers
@@ -407,12 +407,46 @@ Current routes are:
 | `GET` | `/api/v1/topology/snapshots/{id}` | One stored snapshot |
 | `GET` | `/api/v1/topology/logs` | Up to 300 retained terminal entries |
 | WebSocket | `/api/v1/topology/stream` | Latest and newly completed snapshots |
+| WebSocket | `/api/v1/terminal/session` | One NFCLI process per connection |
+| WebSocket | `/api/v1/ai/session` | One local chat conversation per connection |
 
-POST routes and WebSocket upgrades do not validate the browser origin. Static
+Monitoring and Topology routes do not validate the browser origin. Static
 assets receive a restrictive content security policy.
 
 Add new endpoints under an application namespace. Add the Python handler, route,
 frontend method, TypeScript response type, and server test in one change.
+
+## Worker jobs
+
+`jobs.py` serves three loopback-only GET endpoints. `/api/v1/jobs/services`
+lists distinct services from broker `show_workers`. `/api/v1/jobs` calls
+`job_list(last=100)` once for all services or once per selected service.
+It merges returned windows by parsed `received_timestamp` and sends at most
+100 rows. `/api/v1/jobs/detail` calls `job_details` on the specified worker
+with results enabled and events disabled.
+
+The live Jobs browser test uses a disposable NFWeb server. Register two
+DummyService workers named `dummy-a` and `dummy-b`, broadcast `get_version`
+51 times to both and set `NFWEB_TEST_JOBS_PORT` to the local HTTP port.
+Run `npm run test:e2e -- jobs.spec.ts` from the frontend directory.
+
+## Terminal sessions
+
+`CliView.tsx` keeps one mounted xterm.js terminal and WebSocket per tab.
+Use Mantine's `display-none` mode so hidden tabs keep their connections.
+Closing a tab releases its session. Leaving CLI releases every tab.
+
+To run the live CLI test, set `NFWEB_TEST_CLI_PORT`
+for a disposable local NFWeb instance with two free sessions. Run
+`npm run test:e2e -- cli.spec.ts` in the frontend directory. The test is
+skipped without these settings.
+
+`terminal.py` accepts an initial JSON message with rows and columns. Subsequent text
+frames carry keyboard input and binary frames carry JSON resize messages. Output
+is terminal text, including ANSI controls. The fixed Python entry point
+`shell.py` mounts the existing NFCLI models and plugins. Only the server supplies
+the inventory, base directory and active broker endpoint. Keep process-global
+NFCLI state out of Tornado. See the [CLI setup](../clients/clients_nfweb_overview.md#nfcli).
 
 ## Understand the Current Frontend
 
@@ -422,10 +456,15 @@ The current frontend has one shared component system:
   and behind a fatal error boundary.
 - `api.ts` owns JSON requests and WebSocket reconnection.
 - `types.ts` mirrors the Pydantic browser contracts.
-- `App.tsx` owns the shared shell and hash-selected application view, and composes
-  the existing Topology state, graph, inspector, timeline, and toolbar.
-- `monitoring/MonitoringView.tsx` owns Monitoring history, component selection,
-  refresh state, and direct `ReactECharts` chart options.
+- `App.tsx` owns the shared shell and hash navigation. The page list in
+  `components/ApplicationNavigation.tsx` supplies navigation and titles.
+- `TopologyView.tsx` owns the graph, inspector, timeline and toolbar. After the
+  first visit it preserves filters and replay state while the graph unmounts.
+  A graph-local error boundary keeps snapshot inspection available when the
+  renderer fails. Test the actual renderer with WebGL enabled and disabled.
+- `monitoring/DashboardView.tsx` shares `useMonitoring.ts` with Dashboard and Monitoring.
+  `monitoring/Dashboard.tsx` renders the latest sample without additional requests.
+  The lazy-loaded `MonitoringView.tsx` owns charts and the selected worker job summary.
 - `TopologyGraph.tsx` isolates the imperative Vasturiano/Three.js integration and
   is loaded only when the topology view is rendered.
 - `graphModel.ts` contains renderer-independent graph identities and calculations.
@@ -462,8 +501,8 @@ Node.js or a CDN. The topology renderer and Monitoring view are lazy-loaded so
 their visualization libraries remain outside the initial application bundle.
 
 The left navigation follows Mantine UI's nested-navbar pattern for generic NFWeb
-applications and remains a fixed-width shell column. Topology remains the default;
-the URL hash selects Monitoring. Topology controls, including
+applications and remains a fixed-width shell column. The header brand links to the default dashboard.
+The URL hash selects a page. Topology controls, including
 the snapshot selector, return-to-live action, and trailing stream-status badge,
 belong in one non-wrapping, horizontally scrollable application toolbar, not the
 navigation panel. Search stays pinned at the header’s right edge next to the inspector. Link controls use compact Mantine menus. **Topology** is a union
@@ -601,9 +640,8 @@ traffic colors. Do not communicate status through color alone.
   while enabled and disposes it when disabled. Keep it optional and measure GPU
   cost before claiming a rendering improvement.
 
-The current sidebar, Dashboards hierarchy, toolbar, and topology/inspector split
-remain the implemented layout. Header navigation, a collapsible inspector,
-an independent Events panel, and regrouped Filters/Display controls are deferred
+The current sidebar, Network and NorFab groups, toolbar, and topology/inspector split
+remain the implemented layout. Header navigation, an independent Events panel, and regrouped Filters/Display controls are deferred
 design proposals. Revisit them as deliberate changes with browser coverage;
 collection events must remain accessible with no object selected.
 
@@ -653,8 +691,8 @@ Start those processes separately, then run from the repository root:
 uv run nfcli --inventory tests/nf_tests_inventory/inventory.yaml --web-ui
 ```
 
-NFWeb binds to `0.0.0.0:9005` by default and normally opens a URL containing the
-machine's preferred LAN IP. Use `open_browser: false` while restarting the backend
+NFWeb binds to `0.0.0.0:9005` by default and opens the loopback URL
+`http://127.0.0.1:9005` for local CLI access. Use `open_browser: false` while restarting the backend
 frequently, or set `host: 127.0.0.1` for loopback-only development.
 
 For frontend dependencies and a production-style build:
@@ -806,6 +844,23 @@ application responsibilities.
 Do not introduce broker instrumentation, payload capture, a telemetry journal, or
 a database merely to add a dashboard metric. Such work requires a separate design
 decision because it changes the deliberately lightweight monitoring boundary.
+
+### AI Chat
+
+`ai.py` restricts the session to same-origin HTTP on loopback. Chat lists all
+keys in `client.agent_profiles` and rejects unknown names. Local users share
+the client's privileges, including access to tools that can make changes.
+
+`ChatView.tsx` lazy-loads assistant-ui and uses `useExternalStoreRuntime`
+to display the current WebSocket conversation. Only the new prompt and profile
+go to the server. Render replies with GitHub-flavored Markdown, suppress HTML
+and images, and keep prompts and errors as plain text.
+
+Chat opens a socket on first visit and replaces it for each new conversation.
+Pass the server-generated thread ID to every native invocation.
+The client caches agents by name, so changing the default thread would affect
+other tabs. Keep agent work off Tornado's event loop and wait for active turns
+before destroying the client.
 
 ### Add Another NFWeb Application
 

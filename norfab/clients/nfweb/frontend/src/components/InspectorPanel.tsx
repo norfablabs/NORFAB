@@ -108,6 +108,7 @@ const CONNECTION_COLUMNS = [
 ];
 
 interface InspectorPanelProps {
+  open?: boolean;
   selected: SelectedItem;
   tab: InspectorTab;
   relatedConnections: TopologyLink[];
@@ -117,6 +118,7 @@ interface InspectorPanelProps {
 }
 
 export default function InspectorPanel({
+  open,
   selected,
   tab,
   relatedConnections,
@@ -240,7 +242,7 @@ export default function InspectorPanel({
     : [];
 
   return (
-    <aside className={`detail-panel ${selected ? "open" : ""}`}>
+    <aside className={`detail-panel ${open === false ? "collapsed" : selected || open ? "open" : ""}`}>
       <Group className="detail-header" justify="space-between" wrap="nowrap">
         <Stack gap={1} className="detail-title">
           <Text c="dimmed" size="xs">
@@ -250,7 +252,7 @@ export default function InspectorPanel({
             {title}
           </Text>
         </Stack>
-        {selected && (
+        {(selected || open) && (
           <ActionIcon
             variant="subtle"
             color="gray"

@@ -9,7 +9,7 @@ import type {
   TopologySnapshot,
 } from "./types";
 
-async function request<T>(
+export async function request<T>(
   path: string,
   method = "GET",
   body?: unknown,

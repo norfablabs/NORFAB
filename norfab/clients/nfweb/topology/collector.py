@@ -132,12 +132,8 @@ class TopologyCollector:
         async def publish_event(event: TopologyCollectionEvent) -> None:
             if self.on_log is not None:
                 result = self.on_log(
-                    TopologyLogEntry(
-                        id=f"{snapshot.snapshot_id}:event:{len(context.events) - 1}",
-                        snapshot_id=snapshot.snapshot_id,
-                        collected_at=snapshot.collected_at,
-                        kind="event",
-                        **event.model_dump(),
+                    TopologyLogEntry.from_event(
+                        snapshot, len(context.events) - 1, event
                     )
                 )
                 if result is not None:

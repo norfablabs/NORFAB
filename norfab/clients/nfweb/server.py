@@ -81,7 +81,7 @@ class NFWebStaticHandler(tornado.web.StaticFileHandler):
             "script-src 'self'; "
             "style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data:; "
-            f"connect-src 'self' {websocket_source}; "
+            f"connect-src 'self' {websocket_source} wss://{self.request.host}; "
             "font-src 'self'; "
             "object-src 'none'; "
             "base-uri 'none'; "

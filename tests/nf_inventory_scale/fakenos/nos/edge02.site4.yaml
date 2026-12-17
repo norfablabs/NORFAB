@@ -1,6 +1,8 @@
 name: NFWEB_SCALE_046
 initial_prompt: '{base_prompt}>'
 commands:
+  show ipv6 bgp peers vrf all | json:
+    output: '{"vrfs": {"default": {"peerList": []}}}'
   show lldp neighbors detail | json:
     output: |-
       {

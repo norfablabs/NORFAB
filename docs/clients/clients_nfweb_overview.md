@@ -11,10 +11,9 @@ operator's computer. It connects directly to an existing NORFAB broker through t
 native Python client and presents focused browser applications to browsers on the
 operator's network.
 
-The application sidebar uses Mantine's nested-navbar pattern. Its Dashboards
-section contains runtime Monitoring and 3D Topology; on small screens, the
-applications button opens and closes the sidebar. Dashboard-specific controls belong to the center application header
-rather than the application sidebar.
+Select the **NORFAB** logo or name in the upper left to return to the dashboard.
+Open **AI** for Agents, **Network** for Topology or **NorFab** for Fabric Monitoring, Jobs and NFCLI.
+On small screens, use the applications button to open the sidebar.
 
 NFWeb uses Mantine's maintained React components and Tabler icons for its common
 interface controls. Selects, buttons, filters, accordions, sliders, tabs, badges,
@@ -49,7 +48,7 @@ NFWeb client
     |-- applications
         |-- monitoring (live runtime state and in-memory history)
         |-- topology (live and historical 3D network view)
-        |-- future focused applications
+        |-- CLI (optional interactive NFCLI sessions)
     |
     v
 Existing NORFAB broker and service workers
@@ -62,6 +61,91 @@ arbitrary NORFAB jobs while allowing new capabilities to use the full native
 client inside the trusted local Python process.
 
 ## Built-in Applications
+
+### AI Chat
+
+Open **AI → Agents** on localhost over HTTP to ask a [client agent](clients_agent.md)
+questions and see tool activity. Install `norfab[clientagent]` alongside NFWeb.
+Chat automatically lists all profiles in `client.agent_profiles`.
+Anyone with local access can use these agents and their tools. Review the
+permissions of each profile and which data your model provider receives.
+Do not proxy Chat to remote users.
+
+Select a profile and press Enter to send or Shift+Enter for a new line.
+Replies support Markdown tables and code blocks. Use the copy icon beside a
+message to copy its original text, or copy a single code block from its header.
+When reading earlier messages, use the down arrow to return to the latest reply.
+
+One request can run per profile at a time. Switching NFWeb pages keeps the chat
+open. **New chat**, changing profiles or reloading starts a separate conversation.
+This does not erase native agent memory. Disconnecting does not cancel a running tool.
+
+### Dashboard
+
+The landing page shows broker status and resource usage, worker counts by
+service, and job statistics from this NFWeb client. The 24-hour count covers
+recent jobs. Status bars cover all retained jobs. A dash means the value
+is unavailable. Select **Fabric Monitoring** to review trends and worker statistics.
+
+### Jobs
+
+Open **NorFab > Jobs** on [localhost](http://127.0.0.1:9005/#jobs).
+Each worker returns up to 100 matching records. The table shows up to 100
+of those records ordered by worker receipt time, newest first.
+
+Open **Filters**, select services and statuses, enter an exact task name if
+needed and select **Submit**. An empty service selection includes all services.
+A **Job UUID** lookup takes precedence over task and status. **Refresh** repeats
+the last submitted query.
+
+Select a UUID to inspect that worker's complete JSON result. A job sent to
+several workers has a row for each. Completed includes failed jobs in the
+list. The detail page shows the stored status. Use **Copy JSON** to copy the
+result without line numbers or **Back to jobs** to return to the table.
+
+### NFCLI
+
+**NorFab > NFCLI** opens the Python NFCLI shell against the same broker as NFWeb.
+Each connection has its own client, prompt, installed commands and in-memory
+history. Use Tab for completion, `?` for help and `exit` to leave the root prompt.
+
+Local HTTP sessions use the host's loopback connection for access. Anyone
+with access to that connection can use NFCLI, including installed plugins.
+PICLE's host `shell` command is disabled.
+
+Install the `nfcli` or `full` extra and start NFWeb.
+
+```powershell
+nfcli --inventory inventory.yaml --web-ui
+```
+
+On the NFWeb host, open [the local CLI](http://localhost:9005/#cli) and select
+**Connect**. HTTP works with `localhost`, `127.0.0.1` or `[::1]` when NFWeb
+listens on that address. Adjust the port if needed.
+Try a read-only command.
+
+```bash
+nf# show norfab broker version
+```
+
+For another computer, start an SSH tunnel from the computer running the browser.
+
+```bash
+ssh -N -L 19005:127.0.0.1:9005 operator@nfweb-host
+```
+
+Open [the forwarded CLI](http://127.0.0.1:19005/#cli). Direct remote HTTP
+access to the CLI is disabled. Keep NFWeb bound to loopback for tunnel
+deployments.
+
+Select **New tab** to start a separate client on the same broker. Switching tabs
+preserves each prompt, history and output. **Close tab** ends only the selected
+session. Leaving CLI ends all your tabs.
+
+The server supports four simultaneous sessions across all browsers. Each session
+expires after 30 minutes without input. Jobs already submitted may continue.
+A new session gets a separate client database. The server retains client data
+under `__norfab__/files/client/nfweb-cli-*`.
 
 ### Runtime Monitoring
 
@@ -130,7 +214,7 @@ nfcli --inventory inventory.yaml --web-ui
 ```
 
 By default, NFWeb binds to `0.0.0.0:9005`, accepts connections through every IPv4
-interface, and prints a browser URL containing the machine's preferred LAN IP.
+interface, and opens `http://127.0.0.1:9005` so the local CLI works over HTTP.
 Configure `host`, `port`, and `open_browser` under `client.nfweb`; set `host` to
 `127.0.0.1` to restore local-only access. NFWeb has no separate executable or
 command-specific configuration overrides.
@@ -139,9 +223,8 @@ Press Ctrl+C once to stop accepting connections and release application storage
 and the native NORFAB client. If cleanup becomes stuck, press Ctrl+C a second time
 to force the NFWeb process to exit with status 130.
 
-The current release opens Topology by default. The dashboard navigation switches
-between Monitoring and Topology without changing the broker connection or
-production runtime.
+Bookmark `#dashboard`, `#jobs`, `#monitoring` or `#topology` to open a dashboard directly.
+The dashboard and topology share a native client. CLI sessions connect separately.
 
 ## Adding Future Applications
 
@@ -163,13 +246,9 @@ topology use case.
 
 ## Security Boundary
 
-NFWeb binds to every IPv4 interface by default and accepts connections from any
-source IP that can reach its port. HTTP routes and WebSocket upgrades do not
-restrict the browser origin. The current browser API contains only monitoring- and
-topology-specific routes and cannot submit arbitrary NORFAB service or task names.
-
-NFWeb does not currently provide authentication, authorization, origin filtering,
-or TLS. Any website reachable by an operator's browser can attempt requests to an
+NFWeb binds to every IPv4 interface by default. Chat, Jobs and NFCLI require
+loopback access. Anyone with local access can view job results and use NFCLI. NFWeb has no built-in TLS or per-user authorization.
+Any website reachable by an operator's browser can attempt requests to an
 accessible NFWeb instance. Expose it only on a trusted administrative network and
 use host firewall rules to restrict reachability where appropriate. Set
 `host: 127.0.0.1` when remote access is not required. A deployment on an untrusted

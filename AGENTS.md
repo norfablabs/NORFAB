@@ -2,6 +2,7 @@
 
 ## Working Rules
 
+- Never commit or push changes without the user's explicit permission for that action. Permission to commit does not include permission to push. A request to create a branch does not authorize either action.
 - Read the relevant guides below before changing code, tests, or documentation; follow existing patterns.
 - Keep implementations simple and direct. Avoid unnecessary abstractions, compatibility paths, and helpers used only once or twice.
 - Avoid overly defensive programming and excessive try except block, use them sparringly following existing patterns in repository

@@ -77,6 +77,14 @@ body,
   display: none;
 }
 
+.brand-home {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
 .brand-logo {
   flex-shrink: 0;
   object-fit: contain;
@@ -505,6 +513,12 @@ body,
   background: var(--bg);
 }
 
+.topology-list {
+  height: 100%;
+  overflow: auto;
+  padding: 60px 16px;
+}
+
 .graph-stage canvas {
   outline: none;
 }
@@ -537,6 +551,23 @@ body,
   left: 50%;
   width: min(620px, calc(100% - 28px));
   transform: translateX(-50%);
+}
+
+.events-toggle {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  z-index: 4;
+}
+
+@media (min-width: 981px) {
+  .app-shell:has(.detail-panel.collapsed) {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+
+  .detail-panel.collapsed {
+    display: none;
+  }
 }
 
 .graph-help {
@@ -831,4 +862,56 @@ body,
     justify-items: end;
     padding: 0 10px 0 112px;
   }
+}
+
+.cli-view,
+.cli-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cli-view {
+  padding: 16px;
+}
+
+.cli-terminal {
+  height: 100%;
+}
+
+.cli-tabs,
+.cli-panel {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.jobs {
+  padding: 16px;
+}
+
+.jobs table {
+  white-space: nowrap;
+}
+
+.job-json {
+  display: flex;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  background: var(--mantine-color-dark-8);
+  font: 14px/1.6 Consolas, monospace;
+}
+
+.job-json code {
+  font: inherit;
+}
+
+.job-json span {
+  user-select: none;
+  text-align: right;
+  padding-right: 16px;
+  margin-right: 16px;
+  border-right: 1px solid var(--mantine-color-dark-4);
+  color: var(--mantine-color-dimmed);
 }

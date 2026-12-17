@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
     else if (path === "/api/v1/topology/history" || path === "/api/v1/topology/logs") body = [];
     else if (path === "/api/v1/monitoring/history") body = history;
     else if (path === "/api/v1/monitoring/snapshot" || path === "/api/v1/monitoring/refresh") body = snapshot;
-    else if (path.endsWith("/database")) body = { worker: "nornir-worker-1", service: "nornir", returned_jobs: 5, window_limit: 1000, potentially_truncated: false, oldest_job_ts: null, newest_job_ts: null, jobs_by_status: { COMPLETED: 5 }, jobs_by_task: { cli: 5 } };
+    else if (path.endsWith("/database")) body = { worker: path.split("/").at(-2), service: "nornir", returned_jobs: 5, window_limit: 1000, potentially_truncated: false, oldest_job_ts: null, newest_job_ts: null, jobs_by_status: { COMPLETED: 5 }, jobs_by_task: { cli: 5 } };
     else throw new Error(`Unexpected browser request: ${path}`);
     await route.fulfill({ json: body });
   });
@@ -57,7 +57,7 @@ test("keeps all monitoring charts readable and reachable at desktop and mobile s
     await page.setViewportSize({ width, height });
     await page.goto("/#monitoring");
     await expect(page.locator(".echarts-for-react canvas")).toHaveCount(7);
-    await expect(page).toHaveTitle("NORFAB NFWeb - Monitoring");
+    await expect(page).toHaveTitle("NORFAB NFWeb - Fabric Monitoring");
     const sizes = await page.evaluate(() => {
       const dashboard = document.querySelector(".monitoring-dashboard")!;
       return {
@@ -87,37 +87,74 @@ test("keeps all monitoring charts readable and reachable at desktop and mobile s
   expect(errors).toEqual([]);
 });
 
-test("refreshes the selected worker database without changing selection", async ({ page }) => {
-  await page.goto("/#monitoring");
+test("opens Fabric Monitoring from the dashboard and preserves selection on refresh", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("NORFAB NFWeb - Dashboard");
+  const dashboard = page.getByRole("region", { name: "NorFab dashboard" });
+  await expect(dashboard.getByRole("row", { name: "nornir 12 12" })).toBeVisible();
+  await expect(dashboard.getByText("Last 24 hours").locator("..")).toContainText("12");
+  await expect(dashboard.getByText("FAILED").locator("..")).toContainText("5");
+  await expect(page.getByRole("link", { name: "Fabric", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "NFCLI", exact: true })).toHaveAttribute("href", "#cli");
+  await dashboard.getByRole("link", { name: "Fabric Monitoring" }).click();
+  await expect(page).toHaveTitle("NORFAB NFWeb - Fabric Monitoring");
+  const worker = page.getByRole("combobox", { name: "Select monitored worker" });
+  await worker.click();
+  await page.getByRole("option", { name: "nornir-worker-7", exact: true }).click();
   const jobs = page.locator(".monitoring-worker-db-metric").filter({ hasText: "jobs returned" });
   await expect(jobs.locator("b")).toHaveText("5");
   await page.route("**/api/v1/monitoring/workers/*/database", (route) => route.fulfill({ json: {
-    worker: "nornir-worker-1", service: "nornir", returned_jobs: 9,
+    worker: "nornir-worker-7", service: "nornir", returned_jobs: 9,
     window_limit: 1000, potentially_truncated: false,
     oldest_job_ts: null, newest_job_ts: null,
     jobs_by_status: { COMPLETED: 9 }, jobs_by_task: { cli: 9 },
   } }));
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await expect(jobs.locator("b")).toHaveText("9");
+  await expect(page.getByRole("combobox", { name: "Select monitored worker" })).toHaveValue("nornir-worker-7");
   await expect(page.getByText(/Recent worker jobs · updated/)).toBeVisible();
+
+  await page.getByRole("link", { name: "NorFab dashboard" }).click();
+  await expect(dashboard).toBeVisible();
+  await dashboard.getByRole("link", { name: "Fabric Monitoring" }).click();
+  await expect(worker).toHaveValue("nornir-worker-7");
+  await expect(jobs.locator("b")).toHaveText("9");
 });
 
 test("switches applications through the mobile sidebar button", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#monitoring");
+  await page.goto("/");
+  const home = page.getByRole("region", { name: "NorFab dashboard" });
+  await expect(home.getByText("Registered workers")).toBeVisible();
+  expect(await home.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.route("**/api/v1/monitoring/refresh", (route) => route.fulfill({ json: {
+    ...snapshot, collected_at: new Date(Date.parse(snapshot.collected_at) + 10000).toISOString(),
+    status: "failed", errors: ["Broker unavailable"], workers: [],
+    broker: { ...snapshot.broker, status: "unreachable", worker_count: null, service_count: null },
+  } }));
+  await home.getByRole("button", { name: "Refresh" }).click();
+  await expect(home.getByText("Worker registrations unavailable")).toBeVisible();
+  await expect(home.getByText("Registered workers").locator("..")).toContainText("—");
+  await home.getByRole("link", { name: "Fabric Monitoring" }).click();
   const navigation = page.getByRole("complementary", { name: "NFWeb applications" });
   const toggle = page.getByRole("button", { name: "Toggle applications" });
   await expect(navigation).toBeHidden();
   await toggle.click();
   await expect(navigation).toBeVisible();
+  await expect(navigation.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("link", { name: "Topology", exact: true }).click();
   await expect(page).toHaveTitle("NORFAB NFWeb - Topology");
   await expect(navigation).toBeHidden();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  const brand = page.getByRole("link", { name: "NorFab dashboard" });
+  await brand.locator("img").click();
+  await expect(home).toBeVisible();
   await toggle.focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("link", { name: "Monitoring", exact: true }).click();
+  await navigation.getByRole("link", { name: "Fabric Monitoring", exact: true }).click();
   await expect(page.locator(".echarts-for-react canvas")).toHaveCount(7);
   await expect(navigation).toBeHidden();
+  await brand.getByText("NORFAB", { exact: true }).click();
+  await expect(home).toBeVisible();
 });

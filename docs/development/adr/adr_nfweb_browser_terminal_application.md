@@ -1,8 +1,24 @@
 # ADR: NFWeb Browser Terminal
 
-- **Status:** Proposed
+- **Status:** Original proposal superseded by the implementation below
 - **Date:** 5 September 2026
 - **Scope:** Browser-native NFCLI experience in NFWeb
+
+## Implemented approach, 16 December 2026
+
+The operator requested the existing Python NFCLI experience. NFWeb uses
+xterm.js over a same-origin WebSocket to a fixed Python entry point in a
+dedicated pseudoterminal. The server launches only NFCLI and disables the
+PICLE host shell. Each process owns its native client, command tree, plugins,
+prompt and history. Reusing Python avoids duplicating PICLE in TypeScript.
+
+The terminal accepts same-origin HTTP connections over loopback.
+An SSH tunnel supports remote use. This grants broad
+administrative authority and does not provide command-level authorization.
+See [CLI access](../../clients/clients_nfweb_overview.md#cli) and the
+[session protocol](../nfweb_developer_guide.md#terminal-sessions).
+
+The remaining sections preserve the original proposal for reference.
 
 ## Context
 

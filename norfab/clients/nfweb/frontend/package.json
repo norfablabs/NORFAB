@@ -12,14 +12,19 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.e2e.json"
   },
   "dependencies": {
+    "@assistant-ui/react": "0.15.40",
+    "@assistant-ui/react-markdown": "0.14.27",
     "@mantine/core": "9.5.2",
     "@mantine/hooks": "9.5.2",
     "@tabler/icons-react": "3.46.0",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
     "echarts": "6.1.0",
     "echarts-for-react": "3.0.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-force-graph-3d": "1.29.1",
+    "remark-gfm": "4.0.1",
     "three": "0.185.1"
   },
   "devDependencies": {

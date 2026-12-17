@@ -10,6 +10,7 @@ from tornado.web import Application
 from tornado.websocket import websocket_connect
 
 from norfab.clients.nfweb.config import NFWebFooterConfig
+from norfab.clients.nfweb.jobs import JobsApplication
 from norfab.clients.nfweb.monitoring.application import MonitoringApplication
 from norfab.clients.nfweb.monitoring.models import (
     MonitoringComponent,
@@ -376,6 +377,154 @@ class TestNFWebApplication(AsyncHTTPTestCase):
             in response.headers["Content-Security-Policy"]
         )
         assert " ws:;" not in response.headers["Content-Security-Policy"]
+
+
+class JobReplies:
+    def __init__(self) -> None:
+        self.registry = {
+            "status": "200",
+            "results": [
+                {"name": "nornir-a", "service": "nornir"},
+                {"name": "dummy-a", "service": "dummy"},
+                {"name": "dummy-b", "service": "dummy"},
+                {"name": "", "service": ""},
+            ],
+        }
+        self.discovery_calls: list[tuple[str, str, dict[str, Any]]] = []
+        self.job_calls: list[dict[str, Any]] = []
+        self.replies: dict[str, Any] = {}
+
+    def mmi(self, service: str, task: str, **options: Any) -> dict[str, Any]:
+        self.discovery_calls.append((service, task, options))
+        return self.registry
+
+    def run_job(self, **request: Any) -> dict[str, Any]:
+        self.job_calls.append(request)
+        return self.replies[request["service"]]
+
+
+class TestNFWebJobs(AsyncHTTPTestCase):
+    def get_app(self) -> Application:
+        self.client = JobReplies()
+        return make_nfweb_application([JobsApplication(self.client, timeout=7)])
+
+    def test_services_lists_unique_discovered_services_without_worker_jobs(
+        self,
+    ) -> None:
+        response = self.fetch("/api/v1/jobs/services")
+
+        assert response.code == 200
+        assert json.loads(response.body) == ["dummy", "nornir"]
+        assert self.client.discovery_calls == [
+            (
+                "mmi.service.broker",
+                "show_workers",
+                {"kwargs": {"service": "all"}, "timeout": 7},
+            )
+        ]
+        assert self.client.job_calls == []
+
+    def test_list_orders_and_bounds_rows_across_services_with_a_missing_worker(
+        self,
+    ) -> None:
+        older_rows = [
+            {"uuid": f"older-{index}", "received_timestamp": "Mon Nov 30 23:59:59 2026"}
+            for index in range(100)
+        ]
+        newest = {"uuid": "newest", "received_timestamp": "Tue Dec  1 00:00:00 2026"}
+        self.client.replies = {
+            "dummy": {"dummy-a": {"result": older_rows}},
+            "nornir": {"nornir-a": {"result": [newest]}},
+        }
+
+        response = self.fetch(
+            "/api/v1/jobs?service=nornir&service=dummy&status=Pending&task=cli"
+        )
+
+        assert response.code == 200
+        results = json.loads(response.body)
+        assert results["missing"] == ["dummy-b"]
+        assert len(results["rows"]) == 100
+        assert results["rows"][0] == newest
+        assert {row["uuid"] for row in results["rows"][1:]} <= {
+            row["uuid"] for row in older_rows
+        }
+        assert self.client.job_calls == [
+            {
+                "service": service,
+                "workers": "all",
+                "task": "job_list",
+                "kwargs": {
+                    "last": 100,
+                    "pending": True,
+                    "completed": False,
+                    "task": "cli",
+                },
+                "timeout": 7,
+            }
+            for service in ("dummy", "nornir")
+        ]
+
+    def test_uuid_lookup_takes_precedence_over_task_and_status(self) -> None:
+        self.client.replies["all"] = {
+            worker: {"result": []} for worker in ("dummy-a", "dummy-b", "nornir-a")
+        }
+
+        response = self.fetch("/api/v1/jobs?uuid=job-1&status=Invalid&task=cli")
+
+        assert response.code == 200
+        assert json.loads(response.body) == {"rows": [], "missing": []}
+        assert self.client.job_calls == [
+            {
+                "service": "all",
+                "workers": "all",
+                "task": "job_list",
+                "kwargs": {"last": 100, "uuid": "job-1"},
+                "timeout": 7,
+            }
+        ]
+
+    def test_detail_targets_one_worker_and_preserves_its_stored_result(self) -> None:
+        detail = {
+            "uuid": "job-1",
+            "task": "cli",
+            "status": "FAILED",
+            "client_address": "test-client",
+            "received_timestamp": "Tue Dec  1 00:00:00 2026",
+            "started_timestamp": "Tue Dec  1 00:00:00 2026",
+            "completed_timestamp": "Tue Dec  1 00:00:01 2026",
+            "result_data": {"values": [False, 0, None]},
+        }
+        self.client.replies["dummy"] = {
+            "dummy-a": {"result": {"uuid": "job-1", "result_data": "other worker"}},
+            "dummy-b": {"result": {**detail, "args": ["internal"], "job_events": []}},
+        }
+
+        response = self.fetch(
+            "/api/v1/jobs/detail?service=dummy&worker=dummy-b&uuid=job-1"
+        )
+
+        assert response.code == 200
+        assert json.loads(response.body) == detail
+        assert self.client.discovery_calls == []
+        assert self.client.job_calls == [
+            {
+                "service": "dummy",
+                "workers": ["dummy-b"],
+                "task": "job_details",
+                "kwargs": {"uuid": "job-1", "result": True, "events": False},
+                "timeout": 7,
+            }
+        ]
+
+    def test_jobs_requires_a_loopback_host_header(self) -> None:
+        for path in ("/api/v1/jobs", "/api/v1/jobs/services", "/api/v1/jobs/detail"):
+            with self.subTest(path=path):
+                response = self.fetch(path, headers={"Host": "nfweb.example"})
+                assert response.code == 403
+                assert json.loads(response.body) == {"error": "Open Jobs on localhost."}
+        assert self.client.discovery_calls == []
+        assert self.client.job_calls == []
 
 
 class TestNFWebServerRuntime:

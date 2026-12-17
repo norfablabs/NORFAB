@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type useMonitoring from "./useMonitoring";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActionIcon, Badge, Button, Card, Group, Loader, Select, SimpleGrid, Stack, Text, ThemeIcon, useMantineTheme } from "@mantine/core";
 import { IconActivityHeartbeat, IconAlertCircle, IconBriefcase, IconCpu, IconDatabase, IconRefresh, IconServer, IconX } from "@tabler/icons-react";
 import type { EChartsOption } from "echarts";
@@ -7,14 +8,12 @@ import * as echarts from "echarts/core";
 import { BarChart, LineChart } from "echarts/charts";
 import { AriaComponent, DataZoomComponent, GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-import { api, openMonitoringStream } from "../api";
-import type { MonitoringSnapshot, MonitoringWorkerDatabaseStats } from "../types";
+import { api } from "../api";
+import type { MonitoringWorkerDatabaseStats } from "../types";
 import {
   componentResourceSeries,
   fabricComponentsInHistory,
   jobStatusActivity,
-  mergeMonitoringHistory,
-  newerMonitoringSnapshot,
   rankWorkersByUtilization,
   trackedJobStatuses,
 } from "./monitoringModel";
@@ -34,48 +33,55 @@ function compactNumber(value: number) {
   return new Intl.NumberFormat(undefined, { notation: "compact" }).format(value);
 }
 
-export default function MonitoringView() {
-  const theme = useMantineTheme();
-  const [history, setHistory] = useState<MonitoringSnapshot[]>([]);
-  const [latest, setLatest] = useState<MonitoringSnapshot | null>(null);
-  const [selectedId, setSelectedId] = useState("");
-  const [connection, setConnection] = useState<"connecting" | "connected" | "disconnected">("connecting");
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [refreshInterval, setRefreshInterval] = useState(5);
-  const [error, setError] = useState<string | null>(null);
-  const [workerDatabase, setWorkerDatabase] = useState<MonitoringWorkerDatabaseStats | null>(null);
-  const [workerDatabaseError, setWorkerDatabaseError] = useState<string | null>(null);
-  const [workerDatabaseVersion, setWorkerDatabaseVersion] = useState(0);
-  const [workerDatabaseUpdatedAt, setWorkerDatabaseUpdatedAt] = useState<string | null>(null);
-  const [workerDatabaseLoading, setWorkerDatabaseLoading] = useState(false);
-  const [workerWindowStart, setWorkerWindowStart] = useState(0);
-  const [fabricZoom, setFabricZoom] = useState({ start: 0, end: 100 });
-  const refreshInFlight = useRef(false);
+type Monitoring = ReturnType<typeof useMonitoring>;
 
-  const acceptSnapshot = useCallback((snapshot: MonitoringSnapshot) => {
-    setLatest((current) => newerMonitoringSnapshot(current, snapshot));
-    setHistory((current) => mergeMonitoringHistory(current, [snapshot]));
-    setError(null);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    api.monitoringHistory().then((samples) => {
-      if (cancelled) return;
-      setHistory((current) => mergeMonitoringHistory(current, samples));
-      setLatest((current) => newerMonitoringSnapshot(current, samples.at(-1) ?? null));
-    }).catch((reason: Error) => {
-      if (!cancelled) setError(reason.message);
-    }).finally(() => {
-      if (!cancelled) setLoading(false);
-    });
-    const closeStream = openMonitoringStream(acceptSnapshot, setConnection);
-    return () => { cancelled = true; closeStream(); };
-  }, [acceptSnapshot]);
-
-  const selected = latest?.workers.find((worker) => worker.id === selectedId) ?? latest?.workers[0] ?? null;
+export default function MonitoringView({
+  history, latest, selectedId, setSelectedId, connection, loading, refreshing,
+  refreshInterval, setRefreshInterval, error, setError, refresh,
+  workerDatabaseVersion,
+}: Monitoring) {
   const aliveWorkers = latest?.workers.filter((worker) => worker.status === "alive").length ?? 0;
+  if (loading && !latest) return <Stack className="monitoring-loading" align="center"><Loader size="sm" /><Text size="sm">Collecting fabric status</Text></Stack>;
+
+  const database = latest?.database;
+  const warningMessage = error ?? (latest?.errors.length ? latest.errors.join("; ") : null);
+  const warningSeverity = error ? "error" : "warning";
+
+  return (
+    <div className="monitoring-dashboard">
+      <Stack className="monitoring-dashboard-content" gap="xs">
+        <Group className="monitoring-dashboard-toolbar" justify="space-between" wrap="nowrap">
+          <Group gap="sm" wrap="nowrap"><Text c="orange" fw={700} size="xs" tt="uppercase">Fabric observability</Text><Text c="dimmed" size="xs">{latest ? `${latest.duration_ms} ms · ${new Date(latest.collected_at).toLocaleTimeString()}` : "Waiting for data"}</Text></Group>
+          <div className="monitoring-toolbar-message" data-severity={warningSeverity} role="status" aria-live="polite">
+            {warningMessage ? <><IconAlertCircle size={13} /><Text size="xs" title={warningMessage}>{warningMessage}</Text>{error ? <ActionIcon aria-label="Dismiss monitoring warning" color="red" onClick={() => setError(null)} size="xs" variant="subtle"><IconX size={11} /></ActionIcon> : null}</> : null}
+          </div>
+          <Group gap="xs" wrap="nowrap"><Select aria-label="Monitoring refresh interval" data={refreshIntervals} value={String(refreshInterval)} onChange={(value) => value && setRefreshInterval(Number(value))} allowDeselect={false} size="xs" w={116} /><Badge color={connection === "connected" ? "fabric" : connection === "connecting" ? "yellow" : "red"} variant="light">{connection}</Badge><Button leftSection={<IconRefresh size={14} />} loading={refreshing} onClick={() => void refresh()} size="compact-sm" variant="light">Refresh</Button></Group>
+        </Group>
+
+        <div className="monitoring-summary-grid">
+          <Card className="monitoring-summary-card" padding="sm" radius="sm" withBorder><Group justify="space-between" wrap="nowrap"><Group gap="xs" wrap="nowrap"><ThemeIcon color="gray" size="md" variant="light"><IconServer size={16} /></ThemeIcon><div><Text c="dimmed" size="xs" fw={700}>BROKER</Text><Badge color={statusColor[latest?.broker.status ?? "unknown"]} size="xs" variant="light">{latest?.broker.status ?? "unknown"}</Badge></div></Group><div className="monitoring-inline-metrics"><span>CPU <b>{metric(latest?.broker.cpu_percent, "%")}</b></span><span>MEM <b>{metric(latest?.broker.memory_mbyte, " MiB")}</b></span><span>WORKERS <b>{latest?.broker.worker_count ?? 0}</b></span></div></Group></Card>
+          <Card className="monitoring-summary-card" padding="sm" radius="sm" withBorder><Group justify="space-between" wrap="nowrap"><Group gap="xs" wrap="nowrap"><ThemeIcon color="gray" size="md" variant="light"><IconCpu size={16} /></ThemeIcon><div><Text c="dimmed" size="xs" fw={700}>NFWEB CLIENT</Text><Badge color={statusColor[latest?.client.status ?? "unknown"]} size="xs" variant="light">{latest?.client.status ?? "unknown"}</Badge></div></Group><div className="monitoring-inline-metrics"><span>CPU <b>{metric(latest?.client.cpu_percent, "%")}</b></span><span>MEM <b>{metric(latest?.client.memory_mbyte, " MiB")}</b></span><span>QUEUE <b>{latest?.client.queue_depth ?? 0}</b></span></div></Group></Card>
+          <Card className="monitoring-summary-card" padding="sm" radius="sm" withBorder><Group justify="space-between" wrap="nowrap"><Group gap="xs" wrap="nowrap"><ThemeIcon color="gray" size="md" variant="light"><IconActivityHeartbeat size={16} /></ThemeIcon><div><Text c="dimmed" size="xs" fw={700}>WORKERS ONLINE</Text><Text fw={800} size="lg">{aliveWorkers} / {latest?.workers.length ?? 0}</Text></div></Group><Text c="dimmed" size="xs">{latest?.broker.service_count ?? 0} services</Text></Group></Card>
+          <Card className="monitoring-summary-card" padding="sm" radius="sm" withBorder><Group justify="space-between" wrap="nowrap"><Group gap="xs" wrap="nowrap"><ThemeIcon color="gray" size="md" variant="light"><IconDatabase size={16} /></ThemeIcon><div><Text c="dimmed" size="xs" fw={700}>CLIENT JOB DB</Text><Text fw={800} size="lg">{compactNumber(database?.total_jobs ?? 0)} jobs</Text></div></Group><div className="monitoring-compact-stat"><b>{compactNumber(database?.jobs_last_24h ?? 0)}</b><span>24h</span></div><div className="monitoring-compact-stat"><b>{compactNumber(database?.total_events ?? 0)}</b><span>events</span></div></Group></Card>
+        </div>
+
+        <WorkerComparison latest={latest} />
+        <FabricTrends latest={latest} history={history} />
+        <WorkerDetails
+          latest={latest}
+          history={history}
+          selectedId={selectedId}
+          setSelectedId={setSelectedId}
+          workerDatabaseVersion={workerDatabaseVersion}
+        />
+      </Stack>
+    </div>
+  );
+}
+
+function WorkerComparison({ latest }: Pick<Monitoring, "latest">) {
+  const theme = useMantineTheme();
+  const [workerWindowStart, setWorkerWindowStart] = useState(0);
   const rankedWorkers = useMemo(
     () => rankWorkersByUtilization(latest?.workers ?? []),
     [latest],
@@ -85,49 +91,11 @@ export default function MonitoringView() {
     workerWindowStart + 9,
     Math.max(rankedWorkers.length - 1, 0),
   );
-  const currentFabricComponents = useMemo(
-    () => latest ? [latest.broker, ...latest.workers] : [],
-    [latest],
-  );
-  const historicalFabricComponents = useMemo(
-    () => fabricComponentsInHistory(history),
-    [history],
-  );
-  const fabricMemoryTotal = currentFabricComponents.reduce((total, component) => total + (component.memory_mbyte ?? 0), 0);
-  const fabricCpuTotal = currentFabricComponents.reduce((total, component) => total + (component.cpu_percent ?? 0), 0);
+  const chartHeight = Math.max(138, Math.min(218, rankedWorkers.length * 18 + 38));
 
   useEffect(() => {
     setWorkerWindowStart(0);
   }, [latest?.collected_at]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!selected?.name) {
-      setWorkerDatabase(null);
-      setWorkerDatabaseError(null);
-      setWorkerDatabaseUpdatedAt(null);
-      setWorkerDatabaseLoading(false);
-      return;
-    }
-    setWorkerDatabase(null);
-    setWorkerDatabaseUpdatedAt(null);
-    setWorkerDatabaseError(null);
-    setWorkerDatabaseLoading(true);
-    api.workerDatabaseStats(selected.name)
-      .then((statistics) => {
-        if (!cancelled) {
-          setWorkerDatabase(statistics);
-          setWorkerDatabaseUpdatedAt(new Date().toLocaleTimeString());
-        }
-      })
-      .catch((reason: Error) => {
-        if (!cancelled) setWorkerDatabaseError(reason.message);
-      })
-      .finally(() => {
-        if (!cancelled) setWorkerDatabaseLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [selected?.name, workerDatabaseVersion]);
 
   const comparisonOption = useCallback((field: "memory_mbyte" | "cpu_percent", unit: string, color: string): EChartsOption => ({
     backgroundColor: "transparent",
@@ -162,6 +130,28 @@ export default function MonitoringView() {
 
   const workerMemoryOption = useMemo(() => comparisonOption("memory_mbyte", "MiB", "#4bbbad"), [comparisonOption]);
   const workerCpuOption = useMemo(() => comparisonOption("cpu_percent", "%", "#6ea8fe"), [comparisonOption]);
+
+  return (
+    <SimpleGrid className="monitoring-comparison-grid" cols={{ base: 1, md: 2 }} spacing="xs">
+      <Card className="monitoring-chart-card" padding="xs" radius="sm" withBorder><Group justify="space-between" px={4}><div><Text fw={700} size="sm">Worker memory</Text><Text c="dimmed" size="xs">Ranked by CPU + relative memory · top 10 shown</Text></div><IconDatabase color="#4bbbad" size={17} /></Group><ReactECharts echarts={echarts} option={workerMemoryOption} style={{ height: chartHeight }} onEvents={workerChartEvents} notMerge /></Card>
+      <Card className="monitoring-chart-card" padding="xs" radius="sm" withBorder><Group justify="space-between" px={4}><div><Text fw={700} size="sm">Worker CPU</Text><Text c="dimmed" size="xs">Ranked by CPU + relative memory · top 10 shown</Text></div><IconCpu color="#6ea8fe" size={17} /></Group><ReactECharts echarts={echarts} option={workerCpuOption} style={{ height: chartHeight }} onEvents={workerChartEvents} notMerge /></Card>
+    </SimpleGrid>
+  );
+}
+
+function FabricTrends({ latest, history }: Pick<Monitoring, "latest" | "history">) {
+  const theme = useMantineTheme();
+  const [fabricZoom, setFabricZoom] = useState({ start: 0, end: 100 });
+  const currentFabricComponents = useMemo(
+    () => latest ? [latest.broker, ...latest.workers] : [],
+    [latest],
+  );
+  const historicalFabricComponents = useMemo(
+    () => fabricComponentsInHistory(history),
+    [history],
+  );
+  const fabricMemoryTotal = currentFabricComponents.reduce((total, component) => total + (component.memory_mbyte ?? 0), 0);
+  const fabricCpuTotal = currentFabricComponents.reduce((total, component) => total + (component.cpu_percent ?? 0), 0);
 
   const fabricConsumptionOption = useCallback((field: "memory_mbyte" | "cpu_percent", unit: string): EChartsOption => ({
     backgroundColor: "transparent",
@@ -204,6 +194,47 @@ export default function MonitoringView() {
   const fabricMemoryOption = useMemo(() => fabricConsumptionOption("memory_mbyte", "MiB"), [fabricConsumptionOption]);
   const fabricCpuOption = useMemo(() => fabricConsumptionOption("cpu_percent", "%"), [fabricConsumptionOption]);
 
+  return (
+    <SimpleGrid className="monitoring-fabric-grid" cols={{ base: 1, md: 2 }} spacing="xs">
+      <Card className="monitoring-chart-card monitoring-fabric-chart-card" padding="xs" radius="sm" withBorder><Group justify="space-between" px={4}><div><Text fw={700} size="sm">Total fabric memory</Text><Text c="dimmed" size="xs">Broker + all workers · stacked by process</Text></div><Text c="fabric" fw={800} size="sm">{metric(fabricMemoryTotal, " MiB")}</Text></Group><ReactECharts echarts={echarts} option={fabricMemoryOption} style={{ height: 134 }} onEvents={fabricChartEvents} notMerge /></Card>
+      <Card className="monitoring-chart-card monitoring-fabric-chart-card" padding="xs" radius="sm" withBorder><Group justify="space-between" px={4}><div><Text fw={700} size="sm">Total fabric CPU</Text><Text c="dimmed" size="xs">Broker + all workers · stacked by process</Text></div><Text c="blue" fw={800} size="sm">{metric(fabricCpuTotal, "%")}</Text></Group><ReactECharts echarts={echarts} option={fabricCpuOption} style={{ height: 134 }} onEvents={fabricChartEvents} notMerge /></Card>
+    </SimpleGrid>
+  );
+}
+
+type WorkerDatabaseState = {
+  loading?: boolean;
+  error?: string;
+  data?: MonitoringWorkerDatabaseStats;
+  updatedAt?: string;
+};
+
+function WorkerDetails({
+  latest, history, selectedId, setSelectedId, workerDatabaseVersion,
+}: Pick<Monitoring, "latest" | "history" | "selectedId" | "setSelectedId" | "workerDatabaseVersion">) {
+  const theme = useMantineTheme();
+  const selected = latest?.workers.find((worker) => worker.id === selectedId) ?? latest?.workers[0] ?? null;
+  const database = latest?.database;
+  const [jobs, setJobs] = useState<WorkerDatabaseState>({});
+  const workerDatabase = jobs.data;
+
+  useEffect(() => {
+    if (!selected?.name) {
+      setJobs({});
+      return;
+    }
+    let cancelled = false;
+    setJobs({ loading: true });
+    api.workerDatabaseStats(selected.name)
+      .then((data) => {
+        if (!cancelled) setJobs({ data, updatedAt: new Date().toLocaleTimeString() });
+      })
+      .catch((error: Error) => {
+        if (!cancelled) setJobs({ error: error.message });
+      });
+    return () => { cancelled = true; };
+  }, [selected?.name, workerDatabaseVersion]);
+
   const selectedTrendOption = useCallback((field: "memory_mbyte" | "cpu_percent", unit: string, color: string): EChartsOption => ({
     backgroundColor: "transparent",
     aria: { enabled: true },
@@ -243,104 +274,36 @@ export default function MonitoringView() {
     };
   }, [history, theme]);
 
-  const refresh = useCallback(async () => {
-    if (refreshInFlight.current) return;
-    refreshInFlight.current = true;
-    setRefreshing(true);
-    setError(null);
-    try {
-      acceptSnapshot(await api.refreshMonitoring());
-      setWorkerDatabaseVersion((version) => version + 1);
-    }
-    catch (reason) { setError((reason as Error).message); }
-    finally {
-      refreshInFlight.current = false;
-      setRefreshing(false);
-    }
-  }, [acceptSnapshot]);
-
-  const readLatestSnapshot = useCallback(async () => {
-    if (refreshInFlight.current) return;
-    refreshInFlight.current = true;
-    try {
-      acceptSnapshot(await api.monitoringSnapshot());
-      setError(null);
-    } catch (reason) {
-      setError((reason as Error).message);
-    } finally {
-      refreshInFlight.current = false;
-    }
-  }, [acceptSnapshot]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => void readLatestSnapshot(), refreshInterval * 1000);
-    return () => window.clearInterval(timer);
-  }, [readLatestSnapshot, refreshInterval]);
-
-  if (loading && !latest) return <Stack className="monitoring-loading" align="center"><Loader size="sm" /><Text size="sm">Collecting fabric status</Text></Stack>;
-
-  const chartHeight = Math.max(138, Math.min(218, rankedWorkers.length * 18 + 38));
-  const database = latest?.database;
-  const warningMessage = error ?? (latest?.errors.length ? latest.errors.join("; ") : null);
-  const warningSeverity = error ? "error" : "warning";
-
   return (
-    <div className="monitoring-dashboard">
-      <Stack className="monitoring-dashboard-content" gap="xs">
-        <Group className="monitoring-dashboard-toolbar" justify="space-between" wrap="nowrap">
-          <Group gap="sm" wrap="nowrap"><Text c="orange" fw={700} size="xs" tt="uppercase">Fabric observability</Text><Text c="dimmed" size="xs">{latest ? `${latest.duration_ms} ms · ${new Date(latest.collected_at).toLocaleTimeString()}` : "Waiting for data"}</Text></Group>
-          <div className="monitoring-toolbar-message" data-severity={warningSeverity} role="status" aria-live="polite">
-            {warningMessage ? <><IconAlertCircle size={13} /><Text size="xs" title={warningMessage}>{warningMessage}</Text>{error ? <ActionIcon aria-label="Dismiss monitoring warning" color="red" onClick={() => setError(null)} size="xs" variant="subtle"><IconX size={11} /></ActionIcon> : null}</> : null}
-          </div>
-          <Group gap="xs" wrap="nowrap"><Select aria-label="Monitoring refresh interval" data={refreshIntervals} value={String(refreshInterval)} onChange={(value) => value && setRefreshInterval(Number(value))} allowDeselect={false} size="xs" w={116} /><Badge color={connection === "connected" ? "fabric" : connection === "connecting" ? "yellow" : "red"} variant="light">{connection}</Badge><Button leftSection={<IconRefresh size={14} />} loading={refreshing} onClick={() => void refresh()} size="compact-sm" variant="light">Refresh</Button></Group>
+    <>
+      <Card className="monitoring-detail-card" padding="xs" radius="sm" withBorder>
+        <Group className="monitoring-detail-toolbar" justify="space-between" wrap="nowrap" px={4}>
+          <Group gap="sm" wrap="nowrap"><Select aria-label="Select monitored worker" data={latest?.workers.map((worker) => ({ value: worker.id, label: worker.name })) ?? []} value={selected?.id ?? null} onChange={(value) => value && setSelectedId(value)} placeholder="Select worker" searchable size="xs" w={230} /><Badge color={statusColor[selected?.status ?? "unknown"]} size="sm" variant="light">{selected?.status ?? "unknown"}</Badge><Text c="dimmed" size="xs">{selected?.service ?? "No service"}</Text></Group>
+          <Group gap="md" wrap="nowrap"><Text c="dimmed" size="xs">CPU <b>{metric(selected?.cpu_percent, "%")}</b></Text><Text c="dimmed" size="xs">Memory <b>{metric(selected?.memory_mbyte, " MiB")}</b></Text><Text c="dimmed" size="xs">Worker jobs <b>{jobs.loading ? "…" : workerDatabase ? compactNumber(workerDatabase.returned_jobs) : "Unknown"}</b></Text></Group>
         </Group>
-
-        <div className="monitoring-summary-grid">
-          <Card className="monitoring-summary-card" padding="sm" radius="sm" withBorder><Group justify="space-between" wrap="nowrap"><Group gap="xs" wrap="nowrap"><ThemeIcon color="gray" size="md" variant="light"><IconServer size={16} /></ThemeIcon><div><Text c="dimmed" size="xs" fw={700}>BROKER</Text><Badge color={statusColor[latest?.broker.status ?? "unknown"]} size="xs" variant="light">{latest?.broker.status ?? "unknown"}</Badge></div></Group><div className="monitoring-inline-metrics"><span>CPU <b>{metric(latest?.broker.cpu_percent, "%")}</b></span><span>MEM <b>{metric(latest?.broker.memory_mbyte, " MiB")}</b></span><span>WORKERS <b>{latest?.broker.worker_count ?? 0}</b></span></div></Group></Card>
-          <Card className="monitoring-summary-card" padding="sm" radius="sm" withBorder><Group justify="space-between" wrap="nowrap"><Group gap="xs" wrap="nowrap"><ThemeIcon color="gray" size="md" variant="light"><IconCpu size={16} /></ThemeIcon><div><Text c="dimmed" size="xs" fw={700}>NFWEB CLIENT</Text><Badge color={statusColor[latest?.client.status ?? "unknown"]} size="xs" variant="light">{latest?.client.status ?? "unknown"}</Badge></div></Group><div className="monitoring-inline-metrics"><span>CPU <b>{metric(latest?.client.cpu_percent, "%")}</b></span><span>MEM <b>{metric(latest?.client.memory_mbyte, " MiB")}</b></span><span>QUEUE <b>{latest?.client.queue_depth ?? 0}</b></span></div></Group></Card>
-          <Card className="monitoring-summary-card" padding="sm" radius="sm" withBorder><Group justify="space-between" wrap="nowrap"><Group gap="xs" wrap="nowrap"><ThemeIcon color="gray" size="md" variant="light"><IconActivityHeartbeat size={16} /></ThemeIcon><div><Text c="dimmed" size="xs" fw={700}>WORKERS ONLINE</Text><Text fw={800} size="lg">{aliveWorkers} / {latest?.workers.length ?? 0}</Text></div></Group><Text c="dimmed" size="xs">{latest?.broker.service_count ?? 0} services</Text></Group></Card>
-          <Card className="monitoring-summary-card" padding="sm" radius="sm" withBorder><Group justify="space-between" wrap="nowrap"><Group gap="xs" wrap="nowrap"><ThemeIcon color="gray" size="md" variant="light"><IconDatabase size={16} /></ThemeIcon><div><Text c="dimmed" size="xs" fw={700}>CLIENT JOB DB</Text><Text fw={800} size="lg">{compactNumber(database?.total_jobs ?? 0)} jobs</Text></div></Group><div className="monitoring-compact-stat"><b>{compactNumber(database?.jobs_last_24h ?? 0)}</b><span>24h</span></div><div className="monitoring-compact-stat"><b>{compactNumber(database?.total_events ?? 0)}</b><span>events</span></div></Group></Card>
-        </div>
-
-        <SimpleGrid className="monitoring-comparison-grid" cols={{ base: 1, md: 2 }} spacing="xs">
-          <Card className="monitoring-chart-card" padding="xs" radius="sm" withBorder><Group justify="space-between" px={4}><div><Text fw={700} size="sm">Worker memory</Text><Text c="dimmed" size="xs">Ranked by CPU + relative memory · top 10 shown</Text></div><IconDatabase color="#4bbbad" size={17} /></Group><ReactECharts echarts={echarts} option={workerMemoryOption} style={{ height: chartHeight }} onEvents={workerChartEvents} notMerge /></Card>
-          <Card className="monitoring-chart-card" padding="xs" radius="sm" withBorder><Group justify="space-between" px={4}><div><Text fw={700} size="sm">Worker CPU</Text><Text c="dimmed" size="xs">Ranked by CPU + relative memory · top 10 shown</Text></div><IconCpu color="#6ea8fe" size={17} /></Group><ReactECharts echarts={echarts} option={workerCpuOption} style={{ height: chartHeight }} onEvents={workerChartEvents} notMerge /></Card>
+        <SimpleGrid className="monitoring-detail-grid" cols={{ base: 1, md: 3 }} spacing="xs">
+          <div className="monitoring-mini-chart"><Group className="monitoring-mini-chart-header" gap={5}><IconDatabase color="#4bbbad" size={14} /><Text fw={700} size="xs">Memory trend</Text></Group><ReactECharts echarts={echarts} option={selectedMemoryOption} style={{ height: 154 }} notMerge lazyUpdate /></div>
+          <div className="monitoring-mini-chart"><Group className="monitoring-mini-chart-header" gap={5}><IconCpu color="#6ea8fe" size={14} /><Text fw={700} size="xs">CPU trend</Text></Group><ReactECharts echarts={echarts} option={selectedCpuOption} style={{ height: 154 }} notMerge lazyUpdate /></div>
+          <div className="monitoring-mini-chart"><Group className="monitoring-mini-chart-header" justify="space-between"><Group gap={5}><IconBriefcase color="#d07cf2" size={14} /><div><Text fw={700} size="xs">Fabric job activity</Text><Text c="dimmed" size="xs">Positive changes per interval</Text></div></Group><Text c="dimmed" size="xs">Avg {metric(database?.avg_completion_seconds, " s")}</Text></Group><ReactECharts echarts={echarts} option={jobsOption} style={{ height: 154 }} notMerge lazyUpdate /></div>
         </SimpleGrid>
+      </Card>
 
-        <SimpleGrid className="monitoring-fabric-grid" cols={{ base: 1, md: 2 }} spacing="xs">
-          <Card className="monitoring-chart-card monitoring-fabric-chart-card" padding="xs" radius="sm" withBorder><Group justify="space-between" px={4}><div><Text fw={700} size="sm">Total fabric memory</Text><Text c="dimmed" size="xs">Broker + all workers · stacked by process</Text></div><Text c="fabric" fw={800} size="sm">{metric(fabricMemoryTotal, " MiB")}</Text></Group><ReactECharts echarts={echarts} option={fabricMemoryOption} style={{ height: 134 }} onEvents={fabricChartEvents} notMerge /></Card>
-          <Card className="monitoring-chart-card monitoring-fabric-chart-card" padding="xs" radius="sm" withBorder><Group justify="space-between" px={4}><div><Text fw={700} size="sm">Total fabric CPU</Text><Text c="dimmed" size="xs">Broker + all workers · stacked by process</Text></div><Text c="blue" fw={800} size="sm">{metric(fabricCpuTotal, "%")}</Text></Group><ReactECharts echarts={echarts} option={fabricCpuOption} style={{ height: 134 }} onEvents={fabricChartEvents} notMerge /></Card>
-        </SimpleGrid>
-
-        <Card className="monitoring-detail-card" padding="xs" radius="sm" withBorder>
-          <Group className="monitoring-detail-toolbar" justify="space-between" wrap="nowrap" px={4}>
-            <Group gap="sm" wrap="nowrap"><Select aria-label="Select monitored worker" data={latest?.workers.map((worker) => ({ value: worker.id, label: worker.name })) ?? []} value={selected?.id ?? null} onChange={(value) => value && setSelectedId(value)} placeholder="Select worker" searchable size="xs" w={230} /><Badge color={statusColor[selected?.status ?? "unknown"]} size="sm" variant="light">{selected?.status ?? "unknown"}</Badge><Text c="dimmed" size="xs">{selected?.service ?? "No service"}</Text></Group>
-            <Group gap="md" wrap="nowrap"><Text c="dimmed" size="xs">CPU <b>{metric(selected?.cpu_percent, "%")}</b></Text><Text c="dimmed" size="xs">Memory <b>{metric(selected?.memory_mbyte, " MiB")}</b></Text><Text c="dimmed" size="xs">Worker jobs <b>{workerDatabaseLoading ? "…" : workerDatabase ? compactNumber(workerDatabase.returned_jobs) : "Unknown"}</b></Text></Group>
+      <Card className="monitoring-worker-db-card" padding="xs" radius="sm" withBorder>
+        <Group className="monitoring-worker-db-layout" justify="space-between" wrap="nowrap">
+          <Group gap="xs" wrap="nowrap">
+            <ThemeIcon color="gray" size="md" variant="light"><IconDatabase size={16} /></ThemeIcon>
+            <div className="monitoring-worker-db-title"><Text fw={700} size="xs">{selected?.name ?? "Worker"} job database</Text><Text c="dimmed" size="xs">Recent worker jobs{jobs.updatedAt ? ` · updated ${jobs.updatedAt}` : ""}</Text></div>
           </Group>
-          <SimpleGrid className="monitoring-detail-grid" cols={{ base: 1, md: 3 }} spacing="xs">
-            <div className="monitoring-mini-chart"><Group className="monitoring-mini-chart-header" gap={5}><IconDatabase color="#4bbbad" size={14} /><Text fw={700} size="xs">Memory trend</Text></Group><ReactECharts echarts={echarts} option={selectedMemoryOption} style={{ height: 154 }} notMerge lazyUpdate /></div>
-            <div className="monitoring-mini-chart"><Group className="monitoring-mini-chart-header" gap={5}><IconCpu color="#6ea8fe" size={14} /><Text fw={700} size="xs">CPU trend</Text></Group><ReactECharts echarts={echarts} option={selectedCpuOption} style={{ height: 154 }} notMerge lazyUpdate /></div>
-            <div className="monitoring-mini-chart"><Group className="monitoring-mini-chart-header" justify="space-between"><Group gap={5}><IconBriefcase color="#d07cf2" size={14} /><div><Text fw={700} size="xs">Fabric job activity</Text><Text c="dimmed" size="xs">Positive changes per interval</Text></div></Group><Text c="dimmed" size="xs">Avg {metric(database?.avg_completion_seconds, " s")}</Text></Group><ReactECharts echarts={echarts} option={jobsOption} style={{ height: 154 }} notMerge lazyUpdate /></div>
-          </SimpleGrid>
-        </Card>
-
-        <Card className="monitoring-worker-db-card" padding="xs" radius="sm" withBorder>
-          <Group className="monitoring-worker-db-layout" justify="space-between" wrap="nowrap">
-            <Group gap="xs" wrap="nowrap">
-              <ThemeIcon color="gray" size="md" variant="light"><IconDatabase size={16} /></ThemeIcon>
-              <div className="monitoring-worker-db-title"><Text fw={700} size="xs">{selected?.name ?? "Worker"} job database</Text><Text c="dimmed" size="xs">Recent worker jobs{workerDatabaseUpdatedAt ? ` · updated ${workerDatabaseUpdatedAt}` : ""}</Text></div>
+          {jobs.loading ? <Loader size="xs" /> : jobs.error ? <Text c="red" size="xs">{jobs.error}</Text> : (
+            <Group className="monitoring-worker-db-stats" gap="lg" wrap="nowrap">
+              <div className="monitoring-worker-db-metric"><b>{compactNumber(workerDatabase?.returned_jobs ?? 0)}</b><span>{workerDatabase?.potentially_truncated ? `latest ${workerDatabase.window_limit}` : "jobs returned"}</span></div>
+              {Object.entries(workerDatabase?.jobs_by_status ?? {}).sort(([left], [right]) => left.localeCompare(right)).map(([status, count]) => <div className="monitoring-worker-db-metric" key={status}><b className={`monitoring-job-status monitoring-job-status-${status.toLowerCase()}`}>{compactNumber(count)}</b><span>{status}</span></div>)}
+              <div className="monitoring-worker-db-metric monitoring-worker-db-tasks"><b>{Object.keys(workerDatabase?.jobs_by_task ?? {}).length}</b><span>{Object.entries(workerDatabase?.jobs_by_task ?? {}).slice(0, 3).map(([task, count]) => `${task} ${count}`).join(" · ") || "tasks"}</span></div>
+              <div className="monitoring-worker-db-metric"><b>{workerDatabase?.newest_job_ts ? new Date(workerDatabase.newest_job_ts).toLocaleTimeString() : "—"}</b><span>latest job</span></div>
             </Group>
-            {workerDatabaseLoading ? <Loader size="xs" /> : workerDatabaseError ? <Text c="red" size="xs">{workerDatabaseError}</Text> : (
-              <Group className="monitoring-worker-db-stats" gap="lg" wrap="nowrap">
-                <div className="monitoring-worker-db-metric"><b>{compactNumber(workerDatabase?.returned_jobs ?? 0)}</b><span>{workerDatabase?.potentially_truncated ? `latest ${workerDatabase.window_limit}` : "jobs returned"}</span></div>
-                {Object.entries(workerDatabase?.jobs_by_status ?? {}).sort(([left], [right]) => left.localeCompare(right)).map(([status, count]) => <div className="monitoring-worker-db-metric" key={status}><b className={`monitoring-job-status monitoring-job-status-${status.toLowerCase()}`}>{compactNumber(count)}</b><span>{status}</span></div>)}
-                <div className="monitoring-worker-db-metric monitoring-worker-db-tasks"><b>{Object.keys(workerDatabase?.jobs_by_task ?? {}).length}</b><span>{Object.entries(workerDatabase?.jobs_by_task ?? {}).slice(0, 3).map(([task, count]) => `${task} ${count}`).join(" · ") || "tasks"}</span></div>
-                <div className="monitoring-worker-db-metric"><b>{workerDatabase?.newest_job_ts ? new Date(workerDatabase.newest_job_ts).toLocaleTimeString() : "—"}</b><span>latest job</span></div>
-              </Group>
-            )}
-          </Group>
-        </Card>
-      </Stack>
-    </div>
+          )}
+        </Group>
+      </Card>
+    </>
   );
 }

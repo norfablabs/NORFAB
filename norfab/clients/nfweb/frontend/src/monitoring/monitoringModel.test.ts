@@ -141,6 +141,36 @@ describe("monitoring history", () => {
       ["2026-08-31T10:00:05Z", null],
     ]);
   });
+
+  it("replaces samples with the same timestamp before applying the history limit", () => {
+    const oldest = snapshot("2026-08-31T10:00:00Z");
+    const middle = snapshot("2026-08-31T10:00:05Z");
+    const newest = snapshot("2026-08-31T10:00:10Z");
+    const updated = { ...newest, duration_ms: 2 };
+
+    expect(mergeMonitoringHistory([middle, newest], [updated, oldest], 2)).toEqual([
+      middle,
+      updated,
+    ]);
+    expect(newerMonitoringSnapshot(newest, updated)).toBe(updated);
+  });
+
+  it("distinguishes measured zero from missing worker metrics in chart data", () => {
+    const idle = worker("idle", 0, null);
+    const history = [
+      snapshot("2026-08-31T10:00:00Z", [idle]),
+      snapshot("2026-08-31T10:00:05Z"),
+    ];
+
+    expect(componentResourceSeries(history, idle.id, "cpu_percent")).toEqual([
+      ["2026-08-31T10:00:00Z", 0],
+      ["2026-08-31T10:00:05Z", null],
+    ]);
+    expect(componentResourceSeries(history, idle.id, "memory_mbyte")).toEqual([
+      ["2026-08-31T10:00:00Z", null],
+      ["2026-08-31T10:00:05Z", null],
+    ]);
+  });
 });
 
 describe("jobStatusActivity", () => {

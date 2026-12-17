@@ -6,7 +6,6 @@ import asyncio
 import logging
 import os
 import signal
-import socket
 import webbrowser
 from ipaddress import ip_address
 from pathlib import Path
@@ -15,39 +14,25 @@ from typing import Callable
 
 import tornado.httpserver
 
+from norfab.clients.nfweb.ai import ChatApplication
 from norfab.clients.nfweb.application import NFWebApplicationModule
 from norfab.clients.nfweb.config import NFWebConfig
+from norfab.clients.nfweb.jobs import JobsApplication
 from norfab.clients.nfweb.monitoring.application import MonitoringApplication
 from norfab.clients.nfweb.server import make_nfweb_application
+from norfab.clients.nfweb.terminal import TerminalApplication
 from norfab.clients.nfweb.topology.application import TopologyApplication
 from norfab.core.nfapi import NorFab
 
 log = logging.getLogger(__name__)
 
 
-def _local_ip_address() -> str:
-    """Return the preferred local IPv4 address without sending network traffic."""
-    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        probe.connect(("192.0.2.1", 9))
-        address = probe.getsockname()[0]
-    except OSError:
-        try:
-            address = socket.gethostbyname(socket.gethostname())
-        except OSError:
-            address = "127.0.0.1"
-    finally:
-        probe.close()
-    return address
-
-
 def _access_url(bind_host: str, port: int) -> str:
     """Build a browser URL for a concrete interface behind a wildcard bind."""
     bind_address = ip_address(bind_host)
-    access_host = _local_ip_address() if bind_address.is_unspecified else bind_host
-    url_host = (
-        f"[{access_host}]" if ip_address(access_host).version == 6 else access_host
-    )
+    if bind_address.is_unspecified:
+        bind_host = "127.0.0.1" if bind_address.version == 4 else "::1"
+    url_host = f"[{bind_host}]" if bind_address.version == 6 else bind_host
     return f"http://{url_host}:{port}"
 
 
@@ -154,6 +139,11 @@ async def serve(
             TopologyApplication.create(client, config.topology, database_path)
         )
         applications.append(MonitoringApplication.create(client, config.monitoring))
+        applications.append(
+            TerminalApplication(inventory, str(nf.inventory.base_dir), nf.broker_endpoint)
+        )
+        applications.append(JobsApplication(client, config.monitoring.request_timeout))
+        applications.append(ChatApplication(client))
         web_application = make_nfweb_application(applications, footer=config.footer)
         server = tornado.httpserver.HTTPServer(web_application)
         bind_host = str(config.host)

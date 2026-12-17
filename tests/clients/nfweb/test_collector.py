@@ -6,16 +6,17 @@ from typing import Any, Iterator
 import pytest
 
 from norfab.clients.nfweb.topology.collector import TopologyCollector
-from norfab.clients.nfweb.topology.config import TopologyConfig
+from norfab.clients.nfweb.topology.config import TopologyConfig, TopologyLayersConfig
 from norfab.clients.nfweb.topology.history import TopologyHistoryStore
 from norfab.clients.nfweb.topology.layers import (
     CollectionContext,
     InterfacesLayer,
+    InventoryLayer,
     LLDPLayer,
     _submit_job,
     discover_device_options,
 )
-from norfab.clients.nfweb.topology.models import LayerPatch
+from norfab.clients.nfweb.topology.models import LayerPatch, TopologyLogEntry
 
 
 class CompletedFuture:
@@ -334,11 +335,11 @@ class TestTopologyCollector:
 
         asyncio.run(exercise())
 
-    def test_progress_log_ids_match_persisted_snapshot(self, tmp_path: Path) -> None:
+    def test_progress_logs_match_persisted_snapshot(self, tmp_path: Path) -> None:
         async def exercise() -> None:
             entered = asyncio.Event()
             release = asyncio.Event()
-            entries = []
+            entries: list[TopologyLogEntry] = []
 
             class SlowLayer:
                 name = "topology"
@@ -351,7 +352,7 @@ class TestTopologyCollector:
                     await release.wait()
                     return LayerPatch(name=self.name)
 
-            async def on_log(entry: Any) -> None:
+            async def on_log(entry: TopologyLogEntry) -> None:
                 entries.append(entry)
 
             history = TopologyHistoryStore(tmp_path / "progress.sqlite")
@@ -371,10 +372,17 @@ class TestTopologyCollector:
                 release.set()
                 snapshot = await task
                 assert snapshot is not None
-                assert [entry.id for entry in entries] == [
-                    entry.id for entry in history.logs(["r1"])
+                persisted = history.logs(["r1"])
+                assert [entry.id for entry in persisted] == [
+                    f"{snapshot.snapshot_id}:event:0",
+                    f"{snapshot.snapshot_id}:event:1",
                 ]
-                assert len(entries) == 2
+                assert [
+                    entry.model_dump(exclude={"collected_at"}) for entry in entries
+                ] == [entry.model_dump(exclude={"collected_at"}) for entry in persisted]
+                assert all(
+                    entry.collected_at == snapshot.collected_at for entry in persisted
+                )
             finally:
                 history.close()
 
@@ -448,6 +456,51 @@ class TestTopologyCollector:
         assert {link.source, link.target} == {"r1", "r2"}
         assert link.metrics["source_output_utilization"] == 27
         assert link.health == "critical"
+
+    @pytest.mark.parametrize("bgp_enabled", [True, False])
+    def test_inventory_layer_preserves_list_and_mapping_records(
+        self, bgp_enabled: bool
+    ) -> None:
+        client = FakeClient()
+        config = TopologyConfig(layers=TopologyLayersConfig(bgp=bgp_enabled))
+        context = CollectionContext(config=config, devices=["r1", "r2"])
+
+        patch = asyncio.run(InventoryLayer().collect(client, context))
+
+        assert patch.errors == []
+        assert client.calls == [("nornir", "get_inventory", {"FL": ["r1", "r2"]})]
+        assert context.ip_to_device == {"10.0.0.1": "r1", "10.0.0.2": "r2"}
+        assert [
+            (
+                link.source,
+                link.target,
+                link.attributes["source_interface"],
+                link.attributes["target_interface"],
+            )
+            for link in patch.links
+            if link.layer == "topology" and "cid" not in link.attributes
+        ] == [
+            ("r1", "r2", "Ethernet1", "Ethernet1"),
+            ("r2", "r1", "Ethernet1", "Ethernet1"),
+        ]
+        assert [
+            (link.attributes["cid"], link.source, link.target)
+            for link in patch.links
+            if "cid" in link.attributes
+        ] == [("INET-001", "r1", "provider-a"), ("WAN-002", "r2", "provider-b")]
+        bgp_links = [link for link in patch.links if link.layer == "bgp"]
+        if bgp_enabled:
+            assert [(link.source, link.target) for link in bgp_links] == [
+                ("r1", "r2"),
+                ("r2", "r1"),
+            ]
+            assert [link.attributes["peer_group"] for link in bgp_links] == [
+                "FABRIC",
+                "FABRIC",
+            ]
+            assert {link.id for link in bgp_links} == {"bgp:10.0.0.1--10.0.0.2"}
+        else:
+            assert bgp_links == []
 
     def test_collector_merges_live_layers_and_interface_health(
         self, tmp_path: Path

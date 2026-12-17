@@ -4,6 +4,7 @@ import { IconAlertTriangle } from "@tabler/icons-react";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  fallback?: (error: Error, retry: () => void) => ReactNode;
 }
 
 interface ErrorBoundaryState {
@@ -26,6 +27,9 @@ export default class ErrorBoundary extends Component<
 
   render() {
     if (!this.state.error) return this.props.children;
+    if (this.props.fallback) {
+      return this.props.fallback(this.state.error, () => this.setState({ error: null }));
+    }
     return (
       <Center component="main" className="fatal-error">
         <Stack maw={640}>
